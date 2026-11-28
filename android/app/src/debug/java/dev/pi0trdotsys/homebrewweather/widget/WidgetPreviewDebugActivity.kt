@@ -48,6 +48,13 @@ class WidgetPreviewDebugActivity : Activity() {
 
         seedFakeData(FAKE_WIDGET_ID)
 
+        // `--ez reapply true` checks what a launcher does with two renders of the live scene in a row (see reapplyCheck).
+        if (intent.getBooleanExtra("reapply", false)) {
+            reapplyCheck()
+            finish()
+            return
+        }
+
         // `--es shot <name>` shows that one README picture in a real window, at (SHOT_LEFT_DP, SHOT_TOP_DP), on
         // black, so it can be screenshotted and cropped (the offscreen export below lets a few text views go
         // missing, which a real window does not).
@@ -104,18 +111,7 @@ class WidgetPreviewDebugActivity : Activity() {
                 WidgetPrefs.setCachedWeather(
                     this,
                     FAKE_WIDGET_ID,
-                    when (data) {
-                        Data.CALM -> CALM_DAY
-                        Data.EVENTFUL -> EVENTFUL_DAY
-                        Data.EVENING -> EVENING
-                        Data.STORM -> EVENTFUL_DAY.copy(currentWeatherCode = 95)
-                        Data.CLEAR_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0)
-                        Data.SUNNY -> CALM_DAY.copy(currentWeatherCode = 0)
-                        Data.OVERCAST -> CALM_DAY.copy(currentWeatherCode = 3)
-                        Data.FOGGY -> CALM_DAY.copy(currentWeatherCode = 45)
-                        Data.RAIN_SOON -> CALM_DAY.copy(currentWeatherCode = 3, currentTemperature = 14.0, utcOffsetSeconds = 0, nowcast = rainInTwentyMinutes())
-                        Data.COLD_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0, currentTemperature = -7.0)
-                    },
+                    weatherFor(data),
                 )
 
                 val rv = if (compact != null) CompactWidgets.build(applicationContext, FAKE_WIDGET_ID, compact)
@@ -246,6 +242,7 @@ class WidgetPreviewDebugActivity : Activity() {
             nowcast = rainInTwentyMinutes(), daily = realDates(CALM_DAY.daily),
         )
         Data.COLD_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0, currentTemperature = -7.0, apparentTemperature = -12.0)
+        Data.SNOWING -> CALM_DAY.copy(currentWeatherCode = 73, currentTemperature = -2.0, apparentTemperature = -6.0)
     }
 
     /** [days] with their dates moved to today and the days after it (UTC), so a forecast read at UTC+0 keeps them. */
@@ -344,6 +341,36 @@ class WidgetPreviewDebugActivity : Activity() {
         }
     }
 
+    /**
+     * A launcher does not inflate a widget again for every update: when the layout is the same it *reapplies* the
+     * new RemoteViews' actions to the view it already has. This applies a sunny render of the live scene, then
+     * reapplies a snowy one, and logs how many frames the scene's flipper holds after each (tag ReapplyCheck).
+     */
+    private fun reapplyCheck() {
+        WeatherWidgetProvider.debugForceOfflineCache = true
+        try {
+            WidgetPrefs.setCity(this, FAKE_WIDGET_ID, WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false))
+            WidgetPrefs.setLastKnownMinWidthDp(this, FAKE_WIDGET_ID, 368)
+            WidgetPrefs.setLastKnownMinHeightDp(this, FAKE_WIDGET_ID, 176)
+            WidgetPrefs.setBackdrop(this, FAKE_WIDGET_ID, WidgetBackdrop.LIVE)
+            WidgetPrefs.setPlaceState(this, FAKE_WIDGET_ID, Places.State(listOf(WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false)), 0))
+            fun render(data: Data): android.widget.RemoteViews {
+                WidgetPrefs.setCachedWeather(this, FAKE_WIDGET_ID, weatherFor(data))
+                return WeatherWidgetProvider.buildRemoteViews(applicationContext, FAKE_WIDGET_ID)
+            }
+            fun frames(v: View): Int = (v.findViewById<android.widget.ViewFlipper>(R.id.widget_scene_flipper)).childCount
+            val box = FrameLayout(this)
+            val view = render(Data.SUNNY).apply(applicationContext, box)
+            android.util.Log.i("ReapplyCheck", "sunny: ${frames(view)} frames")
+            render(Data.SNOWING).reapply(applicationContext, view)
+            android.util.Log.i("ReapplyCheck", "then snowing (reapplied): ${frames(view)} frames, flipper visible=${view.findViewById<View>(R.id.widget_scene_flipper).visibility == View.VISIBLE}")
+            render(Data.OVERCAST.let { Data.CALM }).reapply(applicationContext, view)
+            android.util.Log.i("ReapplyCheck", "then partly cloudy (reapplied): ${frames(view)} frames")
+        } finally {
+            WeatherWidgetProvider.debugForceOfflineCache = false
+        }
+    }
+
     private fun forceLayoutAll(v: View) {
         v.forceLayout()
         if (v is ViewGroup) for (i in 0 until v.childCount) forceLayoutAll(v.getChildAt(i))
@@ -357,7 +384,7 @@ class WidgetPreviewDebugActivity : Activity() {
         )
     }
 
-    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT }
+    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING }
 
     private data class Preview(
         val label: String,

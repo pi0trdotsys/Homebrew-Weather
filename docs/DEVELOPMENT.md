@@ -131,6 +131,11 @@ alpha, lower with high contrast, rendered at half size so RemoteViews carries li
   seamless by construction (drops fall whole grid heights per loop, flakes sway whole cycles, stars
   glow whole sine periods; a storm flashes once per loop) and tested for that. Each render adds the
   frames with `RemoteViews.addView`; the bitmaps are half-size, so the whole set stays small. It is
+  Every render starts by emptying the flipper (`removeAllViews`) and hiding the backgrounds: a launcher
+  *reapplies* a new RemoteViews to the view it already has instead of inflating it again, and `addView` then
+  stacks the new frames on the old ones, so a widget that went from sunny to snowing kept flipping through the
+  sunny frames too. `adb shell am start -n <debug package>/.widget.WidgetPreviewDebugActivity --ez reapply true`
+  reproduces the reapply and logs the frame count (tag `ReapplyCheck`; it should stay at 8). It is
   opt-in because a flipping widget costs the launcher some battery, and some launchers may ignore
   `ViewFlipper`; stars are left out on paper. Every sky has a scene in this mode (`liveKindOf`): rain,
   storm, snow, a sun with rays that alternate straight and diagonal and glints, drifting clouds

@@ -720,6 +720,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val size = WidgetSize.resolve(context, appWidgetId)
             val texts = CapacitorStorage.lang(context).texts
             val rv = RemoteViews(context.packageName, R.layout.weather_widget)
+            // A launcher does not inflate a widget anew for each update: it *reapplies* these actions to the view
+            // it already has. The animated scene's frames are added with addView, and a reapply adds them again
+            // on top of the old ones, so a widget that was sunny and is now snowing would keep flipping through
+            // the sunny frames too. So every render starts by emptying the flipper (and hiding the backgrounds,
+            // which the branches below switch back on as needed), whichever path it then takes.
+            rv.removeAllViews(R.id.widget_scene_flipper)
+            rv.setViewVisibility(R.id.widget_scene_flipper, View.GONE)
+            rv.setViewVisibility(R.id.widget_backdrop, View.GONE)
             applyMetrics(context, rv, size.metrics(PLACEHOLDER_ROWS))
             val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
