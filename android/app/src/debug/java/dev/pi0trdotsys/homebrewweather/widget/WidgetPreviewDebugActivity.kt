@@ -48,6 +48,27 @@ class WidgetPreviewDebugActivity : Activity() {
 
         seedFakeData(FAKE_WIDGET_ID)
 
+        // `--es shot <name>` shows that one README picture in a real window, at (SHOT_LEFT_DP, SHOT_TOP_DP), on
+        // black, so it can be screenshotted and cropped (the offscreen export below lets a few text views go
+        // missing, which a real window does not).
+        intent.getStringExtra("shot")?.let { name ->
+            showShot(name)
+            return
+        }
+
+        // `adb shell am start -n <pkg>/.widget.WidgetPreviewDebugActivity --ez export true` renders the README's
+        // widget pictures to files/readme/*.png (see exportReadmeShots) and closes again.
+        if (intent.getBooleanExtra("export", false)) {
+            WeatherWidgetProvider.debugForceOfflineCache = true
+            try {
+                exportReadmeShots()
+            } finally {
+                WeatherWidgetProvider.debugForceOfflineCache = false
+            }
+            finish()
+            return
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
@@ -200,6 +221,134 @@ class WidgetPreviewDebugActivity : Activity() {
     private fun dp(value: Int): Int =
         Math.round(value * resources.displayMetrics.density)
 
+    private data class Shot(
+        val name: String,
+        val widthDp: Int,
+        val heightDp: Int,
+        val data: Data,
+        val density: WidgetDensity = WidgetDensity.STANDARD,
+        val appearance: WidgetAppearance = WidgetAppearance.DARK,
+        val backdrop: WidgetBackdrop = WidgetBackdrop.NONE,
+        val compact: CompactKind? = null,
+    )
+
+    private fun weatherFor(data: Data): WeatherApi.WeatherData = when (data) {
+        Data.CALM -> CALM_DAY
+        Data.EVENTFUL -> EVENTFUL_DAY
+        Data.EVENING -> EVENING
+        Data.STORM -> EVENTFUL_DAY.copy(currentWeatherCode = 95)
+        Data.CLEAR_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0)
+        Data.SUNNY -> CALM_DAY.copy(currentWeatherCode = 0)
+        Data.OVERCAST -> CALM_DAY.copy(currentWeatherCode = 3)
+        Data.FOGGY -> CALM_DAY.copy(currentWeatherCode = 45)
+        Data.RAIN_SOON -> CALM_DAY.copy(
+            currentWeatherCode = 3, currentTemperature = 14.0, apparentTemperature = 12.0, utcOffsetSeconds = 0,
+            nowcast = rainInTwentyMinutes(), daily = realDates(CALM_DAY.daily),
+        )
+        Data.COLD_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0, currentTemperature = -7.0, apparentTemperature = -12.0)
+    }
+
+    /** [days] with their dates moved to today and the days after it (UTC), so a forecast read at UTC+0 keeps them. */
+    private fun realDates(days: List<WeatherApi.DailyEntry>): List<WeatherApi.DailyEntry> = days.mapIndexed { i, d ->
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            .format(java.util.Date(System.currentTimeMillis() + i * 86_400_000L))
+        d.copy(date = date, sunrise = d.sunrise?.let { "${date}T${it.substringAfter('T')}" }, sunset = d.sunset?.let { "${date}T${it.substringAfter('T')}" })
+    }
+
+    /**
+     * Renders the pictures the README shows — real widgets, through the production code, at this device's
+     * density — to PNG files in this app's files/readme/. Pull them with
+     * `adb exec-out run-as <pkg> cat files/readme/<name>.png > <name>.png`.
+     */
+    private fun exportReadmeShots() {
+        val dir = java.io.File(filesDir, "readme").apply { mkdirs() }
+        val shots = readmeShots()
+        WidgetPrefs.setCity(this, FAKE_WIDGET_ID, WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false))
+        for (shot in shots) {
+            WidgetPrefs.setLastKnownMinWidthDp(this, FAKE_WIDGET_ID, shot.widthDp)
+            WidgetPrefs.setLastKnownMinHeightDp(this, FAKE_WIDGET_ID, shot.heightDp)
+            WidgetPrefs.setDensity(this, FAKE_WIDGET_ID, shot.density)
+            WidgetPrefs.setAppearance(this, FAKE_WIDGET_ID, shot.appearance)
+            WidgetPrefs.setBackdrop(this, FAKE_WIDGET_ID, shot.backdrop)
+            WidgetPrefs.setPlaceState(this, FAKE_WIDGET_ID, Places.State(listOf(WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false)), 0))
+            WidgetPrefs.setCachedWeather(this, FAKE_WIDGET_ID, weatherFor(shot.data))
+            val rv = if (shot.compact != null) CompactWidgets.build(applicationContext, FAKE_WIDGET_ID, shot.compact)
+            else WeatherWidgetProvider.buildRemoteViews(applicationContext, FAKE_WIDGET_ID)
+            // No banner in a picture: it is a transient overlay.
+            if (shot.compact == null) rv.setViewVisibility(R.id.widget_status_banner, View.GONE)
+
+            val w = dp(shot.widthDp)
+            val h = dp(shot.heightDp)
+            val container = FrameLayout(this)
+            container.addView(rv.apply(applicationContext, container))
+            // Two layout passes: some views only get their final size on the second (a host does this on its own).
+            repeat(2) {
+                forceLayoutAll(container)
+                container.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                container.layout(0, 0, w, h)
+            }
+            val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            container.draw(android.graphics.Canvas(bmp))
+            java.io.File(dir, "${shot.name}.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    private fun readmeShots(): List<Shot> = listOf(
+            Shot("full", 368, 176, Data.EVENTFUL, WidgetDensity.FULL),
+            Shot("calm", 368, 176, Data.CALM),
+            Shot("rain", 368, 176, Data.RAIN_SOON),
+            Shot("paper", 368, 176, Data.EVENTFUL, WidgetDensity.FULL, WidgetAppearance.PAPER),
+            Shot("paper-sunny", 368, 176, Data.SUNNY, appearance = WidgetAppearance.PAPER),
+            Shot("live-storm", 368, 176, Data.STORM, backdrop = WidgetBackdrop.LIVE),
+            Shot("live-night", 368, 176, Data.CLEAR_NIGHT, backdrop = WidgetBackdrop.LIVE),
+            Shot("live-sun", 368, 176, Data.SUNNY, backdrop = WidgetBackdrop.LIVE),
+            Shot("city", 368, 176, Data.CALM, backdrop = WidgetBackdrop.CITY),
+            Shot("temp-rain", 72, 72, Data.RAIN_SOON, compact = CompactKind.TEMP),
+            Shot("temp-quiet", 72, 72, Data.CALM, compact = CompactKind.TEMP),
+            Shot("temp-cold", 72, 72, Data.COLD_NIGHT, compact = CompactKind.TEMP),
+            Shot("temp-paper", 72, 72, Data.SUNNY, appearance = WidgetAppearance.PAPER, compact = CompactKind.TEMP),
+            Shot("strip", 360, 72, Data.RAIN_SOON, compact = CompactKind.STRIP),
+            Shot("strip-sunny", 360, 72, Data.SUNNY, appearance = WidgetAppearance.PAPER, compact = CompactKind.STRIP),
+            Shot("strip-night", 360, 72, Data.COLD_NIGHT, compact = CompactKind.STRIP),
+        )
+
+    private fun showShot(name: String) {
+        val all = readmeShots()
+        val shot = all.first { it.name == name }
+        // A different fake widget per picture: the footer line varies with the widget id, like it does between real widgets.
+        val widgetId = FAKE_WIDGET_ID - all.indexOf(shot) * 3
+        WeatherWidgetProvider.debugForceOfflineCache = true
+        try {
+            WidgetPrefs.setCity(this, widgetId, WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false))
+            WidgetPrefs.setLastKnownMinWidthDp(this, widgetId, shot.widthDp)
+            WidgetPrefs.setLastKnownMinHeightDp(this, widgetId, shot.heightDp)
+            WidgetPrefs.setDensity(this, widgetId, shot.density)
+            WidgetPrefs.setAppearance(this, widgetId, shot.appearance)
+            WidgetPrefs.setBackdrop(this, widgetId, shot.backdrop)
+            WidgetPrefs.setPlaceState(this, widgetId, Places.State(listOf(WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false)), 0))
+            WidgetPrefs.setCachedWeather(this, widgetId, weatherFor(shot.data))
+            val rv = if (shot.compact != null) CompactWidgets.build(applicationContext, widgetId, shot.compact)
+            else WeatherWidgetProvider.buildRemoteViews(applicationContext, widgetId)
+            if (shot.compact == null) rv.setViewVisibility(R.id.widget_status_banner, View.GONE)
+            val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+            val box = FrameLayout(this)
+            box.addView(rv.apply(applicationContext, box))
+            root.addView(box, FrameLayout.LayoutParams(dp(shot.widthDp), dp(shot.heightDp)).apply {
+                leftMargin = dp(SHOT_LEFT_DP)
+                topMargin = dp(SHOT_TOP_DP)
+            })
+            setContentView(root)
+        } finally {
+            WeatherWidgetProvider.debugForceOfflineCache = false
+        }
+    }
+
+    private fun forceLayoutAll(v: View) {
+        v.forceLayout()
+        if (v is ViewGroup) for (i in 0 until v.childCount) forceLayoutAll(v.getChildAt(i))
+    }
+
     private fun seedFakeData(fakeWidgetId: Int) {
         WidgetPrefs.setCity(
             this,
@@ -225,6 +374,8 @@ class WidgetPreviewDebugActivity : Activity() {
 
     companion object {
         private const val FAKE_WIDGET_ID = -777
+        private const val SHOT_LEFT_DP = 8
+        private const val SHOT_TOP_DP = 90
 
         private val FAKE_PLACES = listOf(
             WidgetCity(lat = 52.2297, lon = 21.0122, name = "Warszawa-Śródmieście", isLive = false),
@@ -286,7 +437,7 @@ class WidgetPreviewDebugActivity : Activity() {
             windGustKmh = 71.0,
             pollen = WeatherApi.PollenReading(birch = 150.0, grass = 12.0),
             official = listOf(
-                WeatherApi.OfficialWarning("harness", "Silny wiatr", 2, "2026-07-31T15:00", "2026-08-01T01:00", "Prognozuje się silny wiatr."),
+                WeatherApi.OfficialWarning("harness", "Frost", 1, "2026-07-31T15:00", "2026-08-01T01:00", "Frost is forecast."),
             ),
             daily = listOf(
                 WeatherApi.DailyEntry("2026-07-31", 61, 22.0, 14.0, 70, precipitationSumMm = 11.0, uvIndexMax = 9.0, windGustMaxKmh = 71.0, sunrise = "2026-07-31T05:31", sunset = "2026-07-31T21:05"),

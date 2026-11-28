@@ -42,7 +42,7 @@ class DebugLiveReceiver : BroadcastReceiver() {
         }
         val steps = (0 until 12).map { i ->
             val wet = i >= wetFrom && (mode != "falling" || i < 5)
-            RainNowcast.Step(WeatherApi.localMinuteIso(quarter + i * 15 * 60_000L, 0), if (wet) 1.4 else 0.0)
+            RainNowcast.Step(WeatherApi.localMinuteIso(quarter + i * 15 * 60_000L, 0), if (wet) 0.2 else 0.0)
         }
         val weather = WeatherApi.WeatherData(
             isDay = true, currentWeatherCode = 3, currentTemperature = 14.0,

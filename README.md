@@ -10,7 +10,7 @@
 
 <br/><br/>
 
-<img src="docs/screenshot-widget.png" width="78%" alt="Homebrew Weather widget on a home screen: Estepona, 22°, a storm from 7 to 19, four-day forecast" />
+<img src="docs/img/hero.png" width="92%" alt="Homebrew Weather widgets: a 4×2 with a four-day forecast and a 24-hour curve, a 4×1 strip, and four 1×1 temperatures" />
 
 <br/><br/>
 
@@ -18,74 +18,181 @@
 &nbsp;
 [![beta](https://img.shields.io/github/v/release/pi0trdotsys/Homebrew-Weather?include_prereleases&style=for-the-badge&label=&color=0a0f0a&labelColor=0a0f0a)](https://github.com/pi0trdotsys/Homebrew-Weather/releases)
 
-</div>
-
 <br/>
 
+</div>
+
 ```
-01  ─  rain, pinned to its day      today up top, other days under their column: ▽ 7–19
-02  ─  quiet on quiet days          a dry day is a number and four days, nothing more
-03  ─  tap a day, see its hours     the widget opens the app on that day
-04  ─  mornings and evenings        a brief at breakfast, tomorrow at dinner
-05  ─  rain heads-up, both ends     before it starts, and before a long spell stops
-06  ─  fits whatever you give it    any size; a calmer day gets bigger type, not gaps
-07  ─  your language, your tone     polski · english  ·  clean · sigma · rude
-08  ─  how much, not just whether   "downpour 15–19" or "drizzle", with the millimetres
-09  ─  warnings are not jokes       storm, hail, gale, extreme heat: plain and immediate
-10  ─  one widget, several places   tap the city name to switch: home, work, anywhere
-11  ─  a line for the next 24 hours temperature and rain on one curve (full density)
-12  ─  the sun, when it matters     "sunset in 40 min", only in that last hour
-13  ─  a tip or a fact, not a joke  well-being tips, or what happened on this day
-14  ─  a map of the city behind it  terrain contours, or a skyline on flat land (per widget)
-15  ─  rain, to the minute          "rain in about 10 min", from the 15-minute forecast
-16  ─  pollen, when it's high       birch, grass...: on the widget and in the brief
-17  ─  official warnings (Poland)   IMGW's, beside the ones worked out from the forecast
-18  ─  warm to cold, in colour       the temperature runs cyan → amber → red: number, curve, chart
-19  ─  day and night on the curve    a night band, and the sun where it rises and sets
-20  ─  paper or terminal             light "paper" for a bright wallpaper, or switch with the sun
-21  ─  icons, not words              wind, UV, pollen, rain, warnings as tiny pixel glyphs
-22  ─  the sky behind the numbers    rain streaks, snow, a flash in a storm, stars at night
-23  ─  ...and it can move            a *live* mode loops it, in every weather (rain, storm, snow, sun, clouds, fog, stars)
-24  ─  smaller widgets               1×1 (just the temperature) and a 4×1 strip, same alerts
-25  ─  the temperature in the bar    a small pixel number in the status bar, if you want it
-26  ─  a rain countdown              "rain in 10 min", ticking; a live update chip on Android 16+
+01  ─  quiet by default        a calm day is a number and four days, nothing more
+02  ─  three sizes              4×2 · 4×1 strip · 1×1 temperature
+03  ─  it speaks up            rain in 20 min. a storm. high pollen. then it stops talking
+04  ─  made to be looked at     terminal, paper, a city behind the numbers, weather that moves
+05  ─  yours alone              no account, no ads, no tracking, no cloud
 ```
 
 <br/>
 
 <div align="center">
 
-### Get it
+### quiet until it matters
 
 </div>
 
-1. Grab the **APK** from the [latest release](https://github.com/pi0trdotsys/Homebrew-Weather/releases/latest) and open it on your phone.
-2. Long-press your home screen → **Widgets** → **Homebrew Weather**.
-3. Pick a city and a density (*minimal*, *standard* or *full*). That's it. It refreshes on its own.
+A settled day is a temperature and the days ahead. The widget adds a line only when
+it has earned one: **rain in twenty minutes**, a **storm**, **high pollen**, a **warning** from the weather
+service. Then it goes quiet again.
 
-Tap the widget to open the full forecast for that city, or tap a day to see its hours.
-With several places on a widget, rain and storms are watched for all of them, not just the one on show.
-To keep more than one place on a widget, open its setup, switch on *add as another place*
-and pick another city; from then on tapping the city name switches between them (the
-**≡** next to it opens the setup).
-The picker also has a **1×1** (only the temperature, plus one line when something is going on) and a **4×1 strip** (icon,
-temperature, the place and the sky, the next 24 hours). In **./settings** you can switch on the temperature in the status
-bar and the rain countdown, which is on by default and shows only while rain is near.
-Can't find the widget picker? **./settings** has an *add widget* button that asks your launcher
-to pin one. The widget's setup also offers a *Material You* colour theme (Android 12+), a *city map* background
-(terrain contours around the city, or a pixel skyline where the land is flat), a *weather*
-background (rain, snow, storms and stars drawn behind the numbers, moving only while it
-precipitates), an *appearance* choice (dark, light paper, or paper by day and dark at night), and
-**./settings** a *high contrast* option for the dim text, in the app and on the widget.
-Language, brief and evening times, alert thresholds, tone and what the footer says (a joke, a
-well-being tip, or an event from this day in history) are under **./settings**,
-along with a button that sends one of each notification so you can see them right away.
-It shares only the outdoor temperature with Kropi (the hydration tracker), no location.
+<div align="center">
 
-> **Updating from beta.11 or earlier?** Uninstall the old version once, then install:
-> beta.12 is signed with a new key, and Android won't replace an app signed with a
-> different one. From beta.12 onwards, new versions install right over the top and your
-> widgets stay put.
+<img src="docs/img/quiet.png" width="92%" alt="Left: a widget saying rain in about 25 minutes. Right: an ordinary sunny day on the light paper look." />
+
+<sub>a rain heads-up &nbsp;·&nbsp; an ordinary sunny day</sub>
+
+</div>
+
+<br/>
+
+```
+rain, to the minute       "rain in about 20 min", read from the 15-minute forecast
+rain, in its day          today up top, other days under their column: ▽ 7–19
+how much, not just if     "downpour 15–19" or "drizzle", with the millimetres
+the next 24 hours         one line: temperature, rain, the night, sunrise and sunset
+warnings, not jokes       storm, hail, gale, extreme heat: plain and immediate
+official warnings         the Polish IMGW's, beside the ones worked out from the forecast
+air, pollen, UV, gusts    only when they are high enough to matter
+the sun                   "sunset in 40 min", only in that last hour
+```
+
+<br/>
+
+<div align="center">
+
+### three sizes
+
+</div>
+
+Pick the one that fits your screen, and resize it freely.
+
+```
+4×2   the whole picture     today, the next days, a 24-hour curve, the exceptions   (minimal · standard · full)
+4×1   a strip               icon, temperature, the place, the sky, and the next 24 hours
+1×1   just the number       the temperature in its colour — cyan to amber to red — and one line when it matters
+```
+
+The temperature keeps one colour scale everywhere, on the widget, the curve and the app, so a glance tells
+you cold from warm before you read a digit. Tap any widget to open the app on its city; on the 4×2, tap a day to see its hours.
+
+<br/>
+
+<div align="center">
+
+### made to be looked at
+
+</div>
+
+<div align="center">
+
+<img src="docs/img/looks.png" width="92%" alt="Four 4×2 widgets: a light paper look, a storm with rain streaks, a clear night with stars, and a skyline behind the numbers" />
+
+<sub>paper &nbsp;·&nbsp; a storm &nbsp;·&nbsp; a clear night &nbsp;·&nbsp; the city behind it</sub>
+
+</div>
+
+<br/>
+
+```
+paper or terminal         a light "paper" look for a bright wallpaper, the dark terminal, or paper by day and dark by night
+a city behind the numbers terrain contours of where you are, or a pixel skyline on flat land
+weather that moves        rain falls, storms flash, snow drifts, the sun glints, clouds drift, fog slides, stars twinkle
+Material You              your phone's own accent colours, on Android 12 and up
+high contrast             brighter secondary text, in the app and on the widget
+```
+
+The moving backgrounds are opt-in per widget, so a quiet home screen stays quiet.
+
+<br/>
+
+<div align="center">
+
+### in the status bar
+
+</div>
+
+<div align="center">
+
+<img src="docs/img/notifications.png" width="62%" alt="A status bar chip counting down to the rain, and two notifications: rain in about 15 minutes, and the temperature" />
+
+</div>
+
+<br/>
+
+```
+rain countdown            "rain in about 10 min", ticking down by itself, until the rain has stopped
+                          on Android 16 and newer it is a live update with a chip in the status bar
+temperature in the bar    a small pixel number up there, if you want it (off by default)
+a heads-up before rain    and one before a long spell is about to stop
+a morning brief           one summary instead of five alerts; optionally tomorrow in a line each evening
+```
+
+Alerts follow every place a widget holds, not just the one on show, and each one can be switched off in **./settings**.
+Warnings about storms, hail, gales and extreme heat are always plain and immediate.
+
+<br/>
+
+<div align="center">
+
+### the app
+
+</div>
+
+<div align="center">
+
+<img src="docs/img/app.png" width="34%" alt="The dashboard: Wrocław, -1 degrees, a 24-hour chart with the night shaded and the sun marked, and the seven-day forecast" />
+
+</div>
+
+<br/>
+
+The widget's home. A scrubbable 24-hour chart with the night shaded and the sunrise and sunset marked,
+the seven-day forecast, and, if you like, a skyline or the terrain of your city behind it. **./settings** is where you choose the
+language (polski or english), the tone, when the brief arrives and how sensitive the alerts are.
+
+<br/>
+
+<div align="center">
+
+### a line of its own
+
+</div>
+
+The last line of the widget is yours to choose:
+
+```
+a joke             clean, sigma or rude. hundreds of lines in each voice, and none repeats until it has shown them all
+a well-being tip   a glass of water, shade, a stretch, matched to the weather
+on this day       a real event from history, from Wikipedia
+```
+
+Hot days, freezing ones, Mondays, Fridays and weekends each have lines of their own.
+
+<br/>
+
+<div align="center">
+
+### get it
+
+</div>
+
+1. Grab the **APK** from the [latest release](https://github.com/pi0trdotsys/Homebrew-Weather/releases/latest) and open it on your phone (Android 7 or newer).
+2. Long-press your home screen → **Widgets** → **Homebrew Weather**, and pick a size. Or tap **add widget** in **./settings**.
+3. Pick a city and a look. That is it. It refreshes on its own.
+
+Want several places on one widget? Open its setup, switch on *add as another place*, and from then on tapping the
+city name switches between them.
+
+> **Updating from beta.11 or earlier?** Uninstall the old version once, then install: beta.12 is signed with a
+> new key, and Android will not replace an app signed with a different one. From beta.12 onwards, new versions
+> install right over the top and your widgets stay put.
 
 <br/>
 
@@ -94,8 +201,8 @@ It shares only the outdoor temperature with Kropi (the hydration tracker), no lo
 <sub>
 
 **private by default**: no account, no ads, no tracking, no server of ours, no cloud backup  
-weather straight from [Open-Meteo](https://open-meteo.com/) · location is optional, a city name works too  
-polski or english, your pick · still in beta, so rough edges are expected
+weather from [Open-Meteo](https://open-meteo.com/) · official warnings from IMGW · "on this day" from Wikipedia  
+location is optional, a city name works too · polski or english · still in beta, so rough edges are expected
 
 <br/>
 
