@@ -13,8 +13,10 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            if (WeatherWidgetProvider.allWidgetIds(context).isNotEmpty()) {
+            if (WeatherWidgetProvider.allWidgetIds(context).isNotEmpty() || CapacitorStorage.statusBarTempEnabled(context)) {
                 WeatherWorker.enqueuePeriodic(context)
+            }
+            if (WeatherWidgetProvider.weatherWidgetIds(context).isNotEmpty()) {
                 BlinkAlarm.start(context)
             }
         }

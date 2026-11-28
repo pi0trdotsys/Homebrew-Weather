@@ -310,6 +310,12 @@
             android:progressTint="#33ff66"
             android:thumbTint="#33ff66" />
 
+        <LinearLayout
+            android:id="@+id/density_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
         <!-- Density: how much the widget shows (see WidgetDensity.kt). Standard
              is the default and shows only what's out of the ordinary today;
              full is every readout, always; minimal is temperature + 4 days
@@ -379,6 +385,7 @@
             android:fontFamily="monospace"
             android:textColor="#4a6a4a"
             android:textSize="11sp" />
+        </LinearLayout>
 
         <!-- Per-widget light/dark look: the original dark terminal, warm "paper" for a
              bright wallpaper, or paper by day and dark by night. -->
@@ -451,6 +458,12 @@
             android:fontFamily="monospace"
             android:textColor="#4a6a4a"
             android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/backdrop_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
         <!-- Per-widget background: the "city map" (terrain contours, or a skyline
              on flat land), or none. Applies immediately, like the rest. -->
@@ -537,6 +550,7 @@
             android:fontFamily="monospace"
             android:textColor="#4a6a4a"
             android:textSize="12sp" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

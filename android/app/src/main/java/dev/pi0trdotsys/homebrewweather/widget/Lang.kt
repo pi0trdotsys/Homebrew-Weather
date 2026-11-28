@@ -176,6 +176,17 @@ interface Texts {
     val channelUv: Pair<String, String>
     val channelGust: Pair<String, String>
     val channelSevere: Pair<String, String>
+    val channelStatusTemperature: Pair<String, String>
+    val channelLiveRain: Pair<String, String>
+
+    /** Title of the countdown card before rain: [minutes] is rounded for speech, 0 meaning "any moment". */
+    fun liveRainStartTitle(minutes: Int): String
+
+    /** Title while it rains; [endsInMinutes] is null when the forecast shows no end. */
+    fun liveRainOngoingTitle(endsInMinutes: Int?): String
+
+    /** "about 1.2 mm", for the line under the title ([amount] is already formatted). */
+    fun liveRainAmount(amount: String): String
     val testPrefix: String
     val testNoRain: String
 
@@ -443,6 +454,16 @@ object PlTexts : Texts {
     override val channelUv = "Promieniowanie UV" to "Wysoki indeks UV (gdy brief jest wyłączony)"
     override val channelGust = "Porywy wiatru" to "Przekroczony próg porywów (gdy brief jest wyłączony)"
     override val channelSevere = "Ostrzeżenia" to "Burza, grad, silny wiatr i upał — od razu, zawsze poważnie"
+    override val channelStatusTemperature = "Temperatura w pasku" to "Aktualna temperatura jako mała liczba w pasku stanu"
+    override val channelLiveRain = "Odliczanie do deszczu" to "Na żywo: ile minut do deszczu i kiedy przestanie"
+
+    override fun liveRainStartTitle(minutes: Int) =
+        if (minutes <= 0) "Deszcz za moment" else "Deszcz za ok. $minutes min"
+
+    override fun liveRainOngoingTitle(endsInMinutes: Int?) =
+        if (endsInMinutes == null) "Pada" else "Pada, koniec za ok. $endsInMinutes min"
+
+    override fun liveRainAmount(amount: String) = "ok. $amount mm"
     override val testPrefix = "[test] "
     override val testNoRain = "w najbliższych godzinach nie pada — tak wyglądałoby ostrzeżenie"
 
@@ -714,6 +735,16 @@ object EnTexts : Texts {
     override val channelUv = "UV radiation" to "High UV index (when the brief is off)"
     override val channelGust = "Wind gusts" to "Gust threshold crossed (when the brief is off)"
     override val channelSevere = "Warnings" to "Storm, hail, strong wind and extreme heat — immediate, always serious"
+    override val channelStatusTemperature = "Temperature in the status bar" to "The current temperature as a small number in the status bar"
+    override val channelLiveRain = "Rain countdown" to "Live: how many minutes to the rain, and when it stops"
+
+    override fun liveRainStartTitle(minutes: Int) =
+        if (minutes <= 0) "Rain any moment" else "Rain in about $minutes min"
+
+    override fun liveRainOngoingTitle(endsInMinutes: Int?) =
+        if (endsInMinutes == null) "Raining" else "Raining, ends in about $endsInMinutes min"
+
+    override fun liveRainAmount(amount: String) = "about $amount mm"
     override val testPrefix = "[test] "
     override val testNoRain = "no rain in the next hours — this is what the heads-up looks like"
 

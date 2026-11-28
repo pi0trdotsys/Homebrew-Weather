@@ -11,8 +11,12 @@ type HbwPlugin = {
   sendTestNotifications(): Promise<{ granted: boolean; sent: number }>;
   refreshWidgets(): Promise<{ count: number }>;
   widgetStatus(): Promise<{ pinSupported: boolean; count: number }>;
-  requestPinWidget(): Promise<{ requested: boolean }>;
+  requestPinWidget(opts?: { kind?: PinKind }): Promise<{ requested: boolean }>;
+  applyLiveNotifications(): Promise<{ granted: boolean }>;
 };
+
+/** Which widget to pin: the main one, the 1x1 temperature or the 4x1 strip. */
+export type PinKind = "main" | "temp" | "strip";
 
 const Hbw = registerPlugin<HbwPlugin>("Hbw");
 
@@ -71,11 +75,20 @@ export async function widgetStatus(): Promise<WidgetStatus> {
  * Asks the launcher to pin a widget (it shows its own confirmation, then opens
  * the widget's setup screen). True if the request was handed over; never throws.
  */
-export async function requestPinWidget(): Promise<boolean> {
+export async function requestPinWidget(kind: PinKind = "main"): Promise<boolean> {
   if (!isNative()) return false;
   try {
-    return (await Hbw.requestPinWidget()).requested === true;
+    return (await Hbw.requestPinWidget({ kind })).requested === true;
   } catch {
     return false;
   }
+}
+
+/**
+ * Tells the native side that the status bar temperature or the rain countdown was switched, so it
+ * posts or removes the notification now and makes sure the periodic refresh runs. Never throws.
+ */
+export function applyLiveNotifications(): void {
+  if (!isNative()) return;
+  Hbw.applyLiveNotifications().catch(() => {});
 }

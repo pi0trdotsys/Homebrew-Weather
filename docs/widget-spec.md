@@ -1018,3 +1018,17 @@ rozmiaru widgetu (`centerCrop`), więc RemoteViews przenosi mało pamięci.
   przez launcher (`ViewFlipper`), bez własnego timera ani alarmu. Deszcz spada, burza błyska raz na
   pętlę, śnieg dryfuje, słońce ma promienie i błyski, chmury płyną, mgła się przesuwa, gwiazdy
   migoczą — każda pogoda ma swoją scenę. Domyślnie wyłączone (większy pobór baterii przez launcher).
+
+## Małe widgety, temperatura w pasku, odliczanie do deszczu (0.6.0-beta.19)
+
+- **1×1:** sama temperatura w kolorze ze skali `TempColor`, największa jak się da w całych pikselach; pod nią jedna
+  linia tylko wtedy, gdy coś się dzieje (deszcz za N min, ostrzeżenie) i da się ją narysować w skali co najmniej 2.
+  Dzień bez wyjątków to sama liczba.
+- **Pasek 4×1:** ikona, temperatura, nazwa miejsca (mniejsza) i co robi niebo (większe), do trzech odczytów w linii meta,
+  a od odpowiedniej szerokości krzywa 24 h.
+- Oba rysowane czcionką pikselową jako jeden obrazek na rozmiar nadany przez launcher; ten sam wygląd (motyw, papier,
+  przezroczystość), te same alerty co główny widget. Dotknięcie otwiera aplikację na ich mieście.
+- **Temperatura w pasku stanu:** stałe, ciche powiadomienie z liczbą narysowaną czcionką pikselową jako ikoną; domyślnie
+  wyłączone, zdjęcie go palcem wyłącza ustawienie. Na ekranie blokady tylko liczba, bez miasta.
+- **Odliczanie do deszczu:** „Deszcz za ok. 10 min” z licznikiem wstecz tykającym samym systemem, od godziny przed deszczem
+  do jego końca; „Pada, koniec za ok. 20 min”, gdy pada. Android 16+: live update z chipem w pasku stanu.

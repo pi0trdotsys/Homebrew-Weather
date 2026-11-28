@@ -131,6 +131,12 @@ export type NotificationSettings = {
   // Storm, hail, gale and extreme heat, derived from the forecast. Always sent
   // immediately — never folded into the brief.
   severeEnabled: boolean;
+  // The temperature as a small number in the status bar (an ongoing, silent
+  // notification; swiping it away switches this off). Off by default: it is permanent.
+  statusBarTempEnabled: boolean;
+  // A countdown to the rain ("rain in 10 min", ticking), from an hour before it
+  // starts until it stops. On Android 16+ it is a live update with a status bar chip.
+  liveRainEnabled: boolean;
   // One morning summary instead of separate high/low/swing/AQI alerts; the
   // thresholds above then decide what the brief mentions (MorningBrief.kt).
   briefEnabled: boolean;
@@ -157,6 +163,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   gustThreshold: 60,
   pollenEnabled: true,
   severeEnabled: true,
+  statusBarTempEnabled: false,
+  liveRainEnabled: true,
   briefEnabled: true,
   briefHour: 7,
   eveningEnabled: false,
@@ -179,6 +187,8 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   gustThreshold: "settings:notif-gust-threshold",
   pollenEnabled: "settings:notif-pollen-enabled",
   severeEnabled: "settings:notif-severe-enabled",
+  statusBarTempEnabled: "settings:statusbar-temp-enabled",
+  liveRainEnabled: "settings:live-rain-enabled",
   briefEnabled: "settings:brief-enabled",
   briefHour: "settings:brief-hour",
   eveningEnabled: "settings:evening-enabled",

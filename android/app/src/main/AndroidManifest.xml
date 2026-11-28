@@ -56,6 +56,31 @@
                 android:resource="@xml/weather_widget_info" />
         </receiver>
 
+        <!-- The 1x1 temperature widget and the 4x1 strip (CompactWidgets). -->
+        <receiver
+            android:name=".widget.TempWidgetProvider"
+            android:label="Homebrew Weather 1x1"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/temp_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.StripWidgetProvider"
+            android:label="Homebrew Weather 4x1"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/strip_widget_info" />
+        </receiver>
+
         <activity
             android:name=".widget.WidgetConfigureActivity"
             android:exported="true"
@@ -64,6 +89,10 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".widget.StatusBarDismissReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".widget.BootReceiver"
@@ -82,4 +111,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+: lets the rain countdown be a "live update" with a status bar chip. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 </manifest>

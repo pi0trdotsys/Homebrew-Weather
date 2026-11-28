@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
 import { useWidgetStatus } from "@/hooks/useWidgetStatus";
-import { requestPinWidget } from "@/lib/native";
+import { requestPinWidget, type PinKind } from "@/lib/native";
 
 const PIN_DISMISSED_KEY = "brew-wx:pin-dismissed";
 
@@ -10,16 +10,22 @@ const PIN_DISMISSED_KEY = "brew-wx:pin-dismissed";
 export function AddWidgetButton({
   onRequested,
   className = "",
+  kind = "main",
+  label,
 }: {
   onRequested?: () => void;
   className?: string;
+  /** Which widget to pin: the main one, the 1x1 temperature or the 4x1 strip. */
+  kind?: PinKind;
+  /** Replaces the default "[ add widget ]". */
+  label?: string;
 }) {
   const { t } = useI18n();
   const [state, setState] = useState<"idle" | "asking" | "confirm" | "refused">("idle");
 
   const add = async () => {
     setState("asking");
-    const requested = await requestPinWidget();
+    const requested = await requestPinWidget(kind);
     setState(requested ? "confirm" : "refused");
     if (requested) onRequested?.();
   };
@@ -32,7 +38,7 @@ export function AddWidgetButton({
         disabled={state === "asking"}
         className="border border-[color:var(--phosphor)] px-3 py-1.5 text-xs uppercase tracking-widest hover:bg-[color:var(--phosphor)] hover:text-black disabled:opacity-50"
       >
-        {state === "asking" ? t.widgetAdding : t.widgetAdd}
+        {state === "asking" ? t.widgetAdding : (label ?? t.widgetAdd)}
       </button>
       {state === "confirm" && (
         <span

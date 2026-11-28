@@ -13,5 +13,10 @@
             android:exported="true"
             android:label="Widget Preview (DEBUG)"
             android:theme="@style/AppTheme.NoActionBar" />
+
+        <!-- DEV-ONLY: triggers LiveNotifications.refresh() from adb (DebugLiveReceiver). -->
+        <receiver
+            android:name=".widget.DebugLiveReceiver"
+            android:exported="true" />
     </application>
 </manifest>

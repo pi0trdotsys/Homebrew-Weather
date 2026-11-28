@@ -1,0 +1,136 @@
+package dev.pi0trdotsys.homebrewweather.widget
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * The layout of the two small widgets: the 1x1 that is only a temperature, and the 4x1 strip.
+ *
+ * Both are one picture the size of the footprint the host gave them, drawn in the pixel font
+ * (the same way as the main widget's rain row and meta line), so there is no sp scaling to
+ * fight, nothing clips, and the type is as large as the footprint allows in whole pixels. This
+ * file is the pure part — where everything goes, and how text is fitted — so it is tested without
+ * a device (CompactArtTest); [CompactWidgets] does the drawing and the RemoteViews.
+ */
+object CompactArt {
+
+    /** A rectangle in pixels. */
+    data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
+        val right get() = x + w
+        val bottom get() = y + h
+    }
+
+    // ---------------------------------------------------------------- the temperature
+
+    /** "18°", "–3°"; "--°" while there is no temperature. (The font's long dash reads better as a minus.) */
+    fun temperatureText(celsius: Double): String =
+        if (celsius.isNaN()) "--°" else "${Math.round(celsius)}°".replace('-', '–')
+
+    // ---------------------------------------------------------------- the 1x1
+
+    /**
+     * Where things go in the 1x1: the temperature as large as it fits, and — only if there is
+     * one to show and room for it — a single readout (rain coming, a warning) in a band under it,
+     * the pair centred vertically.
+     */
+    class TempLayout(val scale: Int, val temperature: Box, val readout: Box?)
+
+    fun layoutTemp(w: Int, h: Int, text: String, hasReadout: Boolean): TempLayout {
+        val pad = max(2, (min(w, h) * 0.07f).roundToInt())
+        val availW = max(1, w - 2 * pad)
+        val availH = max(1, h - 2 * pad)
+        val bandH = if (hasReadout) (availH * 0.27f).toInt() else 0
+        // A readout needs seven pixel rows at the very least.
+        val withReadout = hasReadout && bandH >= PixelFont.ROWS
+        val gap = if (withReadout) max(1, availH / 12) else 0
+        val tempMaxH = availH - if (withReadout) bandH + gap else 0
+
+        val units = max(1, PixelFont.widthUnits(text))
+        val scale = max(1, min(availW / units, tempMaxH / PixelFont.ROWS))
+        val tempW = units * scale
+        val tempH = PixelFont.ROWS * scale
+
+        val blockH = tempH + if (withReadout) gap + bandH else 0
+        val top = pad + (availH - blockH) / 2
+        val temperature = Box(pad + (availW - tempW) / 2, top, tempW, tempH)
+        val readout = if (withReadout) Box(pad, top + tempH + gap, availW, bandH) else null
+        return TempLayout(scale, temperature, readout)
+    }
+
+    // ---------------------------------------------------------------- the 4x1 strip
+
+    /**
+     * The strip, left to right: the weather icon, the temperature, a block of up to three rows of
+     * text (the place, what the sky is doing, and a readout line), and — when the strip is wide
+     * enough — the next 24 hours as a small curve.
+     */
+    class StripLayout(
+        val icon: Box,
+        val temperature: Box,
+        val tempScale: Int,
+        val text: Box,
+        val rowScale: Int,
+        val rows: Int,
+        val curve: Box?,
+    )
+
+    fun layoutStrip(w: Int, h: Int, tempText: String, wantCurve: Boolean, wantMetaRow: Boolean): StripLayout {
+        val pad = max(3, (h * 0.08f).roundToInt())
+        val innerH = max(1, h - 2 * pad)
+
+        val iconSize = max(8, (innerH * 0.62f).roundToInt())
+        val icon = Box(pad, pad + (innerH - iconSize) / 2, iconSize, iconSize)
+
+        val units = max(1, PixelFont.widthUnits(tempText))
+        val tempScale = max(1, min((w * 0.27f).toInt() / units, (innerH * 0.58f).toInt() / PixelFont.ROWS))
+        val tempW = units * tempScale
+        val tempH = PixelFont.ROWS * tempScale
+        val temperature = Box(icon.right + pad, pad + (innerH - tempH) / 2, tempW, tempH)
+
+        val restLeft = temperature.right + pad * 2
+        val rest = max(0, w - pad - restLeft)
+
+        // The curve goes in only when what is left is wide relative to the strip's height.
+        val curveW = if (wantCurve && rest >= (h * 2.6f).toInt()) (rest * 0.42f).toInt() else 0
+        val textW = max(0, rest - if (curveW > 0) curveW + pad else 0)
+        val curve = if (curveW > 0) Box(w - pad - curveW, pad, curveW, innerH) else null
+
+        val rows = if (wantMetaRow && innerH >= 3 * PixelFont.ROWS * 2 + 4) 3 else 2
+        // The tallest type that fits `rows` rows with a gap between them, but never huge.
+        val rowScale = (innerH / (rows * PixelFont.ROWS + (rows - 1) * 2)).coerceIn(1, 4)
+        val textH = rows * PixelFont.ROWS * rowScale + (rows - 1) * max(1, rowScale)
+        val text = Box(restLeft, pad + (innerH - textH) / 2, textW, textH)
+        return StripLayout(icon, temperature, tempScale, text, rowScale, rows, curve)
+    }
+
+    // ---------------------------------------------------------------- fitting text
+
+    /** [text] as the font will draw it (accents folded), shortened with ".." until it is at most [maxWidthPx] at [scale]. */
+    fun ellipsize(text: String, maxWidthPx: Int, scale: Int): String {
+        val clean = PixelFont.sanitize(text).trim()
+        if (PixelFont.widthUnits(clean) * scale <= maxWidthPx) return clean
+        var s = clean
+        while (s.isNotEmpty() && PixelFont.widthUnits("$s..") * scale > maxWidthPx) s = s.dropLast(1)
+        return if (s.isEmpty()) "" else "${s.trimEnd()}.."
+    }
+
+    /**
+     * The scale for rows of [texts] in a block [maxWidthPx] wide: the largest up to [maxScale] at
+     * which the longest fits whole, but not below [minScale], where the rest is shortened instead.
+     */
+    fun rowScale(texts: List<String>, maxWidthPx: Int, maxScale: Int, minScale: Int = 2): Int {
+        val floor = min(minScale, maxScale)
+        for (s in maxScale downTo floor) {
+            if (texts.all { PixelFont.widthUnits(PixelFont.sanitize(it).trim()) * s <= maxWidthPx }) return s
+        }
+        return max(1, floor)
+    }
+
+    /** Draws [bitmap] into [box], centred and without scaling. */
+    fun drawCentred(canvas: Canvas, bitmap: Bitmap, box: Box) {
+        canvas.drawBitmap(bitmap, (box.x + (box.w - bitmap.width) / 2).toFloat(), (box.y + (box.h - bitmap.height) / 2).toFloat(), null)
+    }
+}

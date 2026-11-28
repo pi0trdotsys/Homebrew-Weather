@@ -57,7 +57,7 @@ class WidgetPreviewDebugActivity : Activity() {
 
         WeatherWidgetProvider.debugForceOfflineCache = true
         try {
-            SIZES.forEach { (label, w, h, hideBanner, density, data, places, appearance, backdrop) ->
+            SIZES.forEach { (label, w, h, hideBanner, density, data, places, appearance, backdrop, compact) ->
                 root.addView(
                     caption(
                         "${w}x${h}dp · ${density.label} · ${data.name.lowercase()} — $label",
@@ -92,10 +92,13 @@ class WidgetPreviewDebugActivity : Activity() {
                         Data.SUNNY -> CALM_DAY.copy(currentWeatherCode = 0)
                         Data.OVERCAST -> CALM_DAY.copy(currentWeatherCode = 3)
                         Data.FOGGY -> CALM_DAY.copy(currentWeatherCode = 45)
+                        Data.RAIN_SOON -> CALM_DAY.copy(currentWeatherCode = 3, currentTemperature = 14.0, utcOffsetSeconds = 0, nowcast = rainInTwentyMinutes())
+                        Data.COLD_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0, currentTemperature = -7.0)
                     },
                 )
 
-                val rv = WeatherWidgetProvider.buildRemoteViews(applicationContext, FAKE_WIDGET_ID)
+                val rv = if (compact != null) CompactWidgets.build(applicationContext, FAKE_WIDGET_ID, compact)
+                else WeatherWidgetProvider.buildRemoteViews(applicationContext, FAKE_WIDGET_ID)
                 // The status banner is a real content overlay by design, so one
                 // render per size with it hidden proves the rows underneath have
                 // no independent clipping.
@@ -205,7 +208,7 @@ class WidgetPreviewDebugActivity : Activity() {
         )
     }
 
-    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY }
+    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT }
 
     private data class Preview(
         val label: String,
@@ -217,6 +220,7 @@ class WidgetPreviewDebugActivity : Activity() {
         val places: Boolean = false,
         val appearance: WidgetAppearance = WidgetAppearance.DARK,
         val backdrop: WidgetBackdrop = WidgetBackdrop.NONE,
+        val compact: CompactKind? = null,
     )
 
     companion object {
@@ -330,7 +334,26 @@ class WidgetPreviewDebugActivity : Activity() {
             },
         )
 
+        /** Fifteen-minute steps from the real clock: dry for the next ~20 minutes, then wet. */
+        private fun rainInTwentyMinutes(): List<RainNowcast.Step> {
+            val now = System.currentTimeMillis()
+            val quarter = now - now % (15 * 60_000L)
+            return (0 until 12).map { i ->
+                RainNowcast.Step(WeatherApi.localMinuteIso(quarter + i * 15 * 60_000L, 0), if (i < 2) 0.0 else 1.2)
+            }
+        }
+
         private val SIZES = listOf(
+            Preview("1x1 temperature, a warning to show", 72, 72, compact = CompactKind.TEMP),
+            Preview("1x1 temperature, rain in 20 min", 72, 72, data = Data.RAIN_SOON, compact = CompactKind.TEMP),
+            Preview("1x1 temperature, quiet day", 72, 72, data = Data.CALM, compact = CompactKind.TEMP),
+            Preview("1x1 temperature, cold night", 72, 72, data = Data.COLD_NIGHT, compact = CompactKind.TEMP),
+            Preview("1x1 temperature on paper, 110dp", 110, 110, data = Data.RAIN_SOON, appearance = WidgetAppearance.PAPER, compact = CompactKind.TEMP),
+            Preview("4x1 strip, a lot going on", 300, 72, compact = CompactKind.STRIP),
+            Preview("4x1 strip, rain in 20 min", 368, 72, data = Data.RAIN_SOON, compact = CompactKind.STRIP),
+            Preview("4x1 strip, quiet day, narrow", 250, 56, data = Data.CALM, compact = CompactKind.STRIP),
+            Preview("4x1 strip on paper", 368, 72, data = Data.SUNNY, appearance = WidgetAppearance.PAPER, compact = CompactKind.STRIP),
+            Preview("4x1 strip, cold night", 300, 72, data = Data.COLD_NIGHT, compact = CompactKind.STRIP),
             Preview("live scene: sun", 368, 176, data = Data.SUNNY, backdrop = WidgetBackdrop.LIVE),
             Preview("live scene: partly cloudy", 368, 176, data = Data.CALM, backdrop = WidgetBackdrop.LIVE),
             Preview("live scene: overcast", 368, 176, data = Data.OVERCAST, backdrop = WidgetBackdrop.LIVE),

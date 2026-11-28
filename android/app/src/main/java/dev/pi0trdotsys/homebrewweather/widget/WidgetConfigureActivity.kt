@@ -467,6 +467,12 @@ class WidgetConfigureActivity : Activity() {
         appearanceHint = findViewById(R.id.appearance_hint)
         appearanceButtons.forEach { (a, btn) -> btn.setOnClickListener { selectAppearance(a) } }
         highlightSelectedAppearance(WidgetPrefs.getAppearance(this, appWidgetId))
+
+        // The 1x1 and the 4x1 have no rows to thin out and no room for a background picture.
+        if (CompactWidgets.kindOf(this, appWidgetId) != null) {
+            findViewById<View>(R.id.density_section).visibility = View.GONE
+            findViewById<View>(R.id.backdrop_section).visibility = View.GONE
+        }
     }
 
     private fun selectAppearance(appearance: WidgetAppearance) {

@@ -184,6 +184,14 @@ const EN = {
     "// high pollen goes into the morning brief and onto the widget — data for Europe only",
   uvGustNote:
     "// UV and gusts go into the morning brief; with the brief off, each is its own alert",
+  statusTempToggle: "temperature in the status bar",
+  statusTempNote:
+    "// a small number in the status bar, in the pixel font; swipe it away to switch it off",
+  liveRainToggle: "rain countdown",
+  liveRainNote:
+    '// "rain in 10 min", ticking down from an hour before the rain until it stops (Android 16+: a chip in the status bar)',
+  widgetAdd1x1: "[ add 1×1 ]",
+  widgetAdd4x1: "[ add 4×1 ]",
   severeSettingsNote:
     "// severe warnings are always sent immediately, brief or not — in Poland they also include the official IMGW warnings",
   threshold: "↳ threshold",
@@ -359,6 +367,14 @@ const PL: Strings = {
   pollenNote: "// wysokie pylenie trafia do porannego briefu i na widget — dane tylko dla Europy",
   uvGustNote:
     "// UV i porywy trafiają do porannego briefu; przy wyłączonym briefie każde to osobny alert",
+  statusTempToggle: "temperatura w pasku stanu",
+  statusTempNote:
+    "// mała liczba w pasku stanu, czcionką pikselową; zdejmij ją palcem, żeby wyłączyć",
+  liveRainToggle: "odliczanie do deszczu",
+  liveRainNote:
+    "// „deszcz za 10 min”, odliczane od godziny przed deszczem do jego końca (Android 16+: chip w pasku stanu)",
+  widgetAdd1x1: "[ dodaj 1×1 ]",
+  widgetAdd4x1: "[ dodaj 4×1 ]",
   severeSettingsNote:
     "// ostrzeżenia o groźnej pogodzie zawsze przychodzą od razu, z briefem czy bez — w Polsce obejmują też oficjalne ostrzeżenia IMGW",
   threshold: "↳ próg",

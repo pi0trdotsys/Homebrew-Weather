@@ -46,6 +46,9 @@
 21  ─  icons, not words              wind, UV, pollen, rain, warnings as tiny pixel glyphs
 22  ─  the sky behind the numbers    rain streaks, snow, a flash in a storm, stars at night
 23  ─  ...and it can move            a *live* mode loops it, in every weather (rain, storm, snow, sun, clouds, fog, stars)
+24  ─  smaller widgets               1×1 (just the temperature) and a 4×1 strip, same alerts
+25  ─  the temperature in the bar    a small pixel number in the status bar, if you want it
+26  ─  a rain countdown              "rain in 10 min", ticking; a live update chip on Android 16+
 ```
 
 <br/>
@@ -65,6 +68,9 @@ With several places on a widget, rain and storms are watched for all of them, no
 To keep more than one place on a widget, open its setup, switch on *add as another place*
 and pick another city; from then on tapping the city name switches between them (the
 **≡** next to it opens the setup).
+The picker also has a **1×1** (only the temperature, plus one line when something is going on) and a **4×1 strip** (icon,
+temperature, the place and the sky, the next 24 hours). In **./settings** you can switch on the temperature in the status
+bar and the rain countdown, which is on by default and shows only while rain is near.
 Can't find the widget picker? **./settings** has an *add widget* button that asks your launcher
 to pin one. The widget's setup also offers a *Material You* colour theme (Android 12+), a *city map* background
 (terrain contours around the city, or a pixel skyline where the land is flat), a *weather*

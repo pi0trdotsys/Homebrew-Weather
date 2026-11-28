@@ -51,6 +51,9 @@ class WeatherWorker(context: Context, params: WorkerParameters) : Worker(context
                 }
             }
         }
+        // The ongoing notifications (temperature in the status bar, the rain countdown) follow the
+        // forecasts just refreshed.
+        LiveNotifications.refresh(context)
         return Result.success()
     }
 
@@ -111,6 +114,22 @@ class WeatherWorker(context: Context, params: WorkerParameters) : Worker(context
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(RECHECK_NAME, ExistingWorkPolicy.KEEP, request)
+        }
+
+        private const val LIVE_RECHECK_NAME = "weather_live_rain_recheck"
+
+        /**
+         * Like [scheduleRecheck], for the rain countdown: it has to keep going every few minutes for as long
+         * as rain is near, including when asked from inside a recheck itself — which a KEEP policy would
+         * drop (the running work *is* the existing one). So this appends instead: the next run starts after
+         * this one has finished, and the countdown chain goes on until [LiveNotifications.LiveRain.active] says no.
+         */
+        fun scheduleLiveRecheck(context: Context, minutes: Long) {
+            val request = OneTimeWorkRequest.Builder(WeatherWorker::class.java)
+                .setInitialDelay(minutes, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(LIVE_RECHECK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         fun cancelPeriodic(context: Context) {

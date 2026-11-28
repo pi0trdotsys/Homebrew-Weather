@@ -2,6 +2,7 @@ package dev.pi0trdotsys.homebrewweather
 
 import android.Manifest
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.os.Build
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -13,8 +14,12 @@ import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import dev.pi0trdotsys.homebrewweather.widget.CapacitorStorage
 import dev.pi0trdotsys.homebrewweather.widget.DeviceGeocoder
+import dev.pi0trdotsys.homebrewweather.widget.LiveNotifications
+import dev.pi0trdotsys.homebrewweather.widget.StripWidgetProvider
+import dev.pi0trdotsys.homebrewweather.widget.TempWidgetProvider
 import dev.pi0trdotsys.homebrewweather.widget.WeatherApi
 import dev.pi0trdotsys.homebrewweather.widget.WeatherNotifier
+import dev.pi0trdotsys.homebrewweather.widget.WeatherWorker
 import dev.pi0trdotsys.homebrewweather.widget.WeatherWidgetProvider
 import dev.pi0trdotsys.homebrewweather.widget.WidgetCity
 import dev.pi0trdotsys.homebrewweather.widget.WidgetPrefs
@@ -132,13 +137,34 @@ class HbwPlugin : Plugin() {
             call.resolve(JSObject().apply { put("requested", false) })
             return
         }
+        // Which widget: the main one, or the 1x1 temperature or 4x1 strip.
+        val component = when (call.getString("kind")) {
+            "temp" -> ComponentName(context, TempWidgetProvider::class.java)
+            "strip" -> ComponentName(context, StripWidgetProvider::class.java)
+            else -> WeatherWidgetProvider.componentName(context)
+        }
         val requested = try {
-            AppWidgetManager.getInstance(context)
-                .requestPinAppWidget(WeatherWidgetProvider.componentName(context), null, null)
+            AppWidgetManager.getInstance(context).requestPinAppWidget(component, null, null)
         } catch (e: Exception) {
             false
         }
         call.resolve(JSObject().apply { put("requested", requested) })
+    }
+
+    /**
+     * The status bar temperature and the rain countdown follow their settings: called after either is
+     * switched. Makes sure the periodic refresh runs (the temperature needs it even with no widget),
+     * then brings the notifications up to date off the main thread.
+     */
+    @PluginMethod
+    fun applyLiveNotifications(call: PluginCall) {
+        if (CapacitorStorage.statusBarTempEnabled(context) || WeatherWidgetProvider.allWidgetIds(context).isNotEmpty()) {
+            WeatherWorker.enqueuePeriodic(context)
+        } else {
+            WeatherWidgetProvider.cancelWorkIfNoWidgets(context)
+        }
+        Thread { LiveNotifications.refresh(context) }.start()
+        call.resolve(statusObject())
     }
 
     private fun canPinWidget(): Boolean =

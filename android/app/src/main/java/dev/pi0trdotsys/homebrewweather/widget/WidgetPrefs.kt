@@ -480,6 +480,8 @@ object CapacitorStorage {
     private const val NOTIF_POLLEN_ENABLED_KEY = "settings:notif-pollen-enabled"
     private const val FOOTER_SOURCE_KEY = "settings:footer-source"
     private const val HIGH_CONTRAST_KEY = "settings:high-contrast"
+    private const val STATUSBAR_TEMP_KEY = "settings:statusbar-temp-enabled"
+    private const val LIVE_RAIN_KEY = "settings:live-rain-enabled"
     private const val CITIES_KEY = "brew-wx:cities"
     private const val BRIEF_ENABLED_KEY = "settings:brief-enabled"
     private const val BRIEF_HOUR_KEY = "settings:brief-hour"
@@ -560,6 +562,17 @@ object CapacitorStorage {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return FooterSource.fromStorage(prefs.getString(FOOTER_SOURCE_KEY, null))
     }
+
+    /** The temperature as a number in the status bar (see [LiveNotifications.StatusBarTemperature]); off by default, it is permanent. */
+    fun statusBarTempEnabled(context: Context): Boolean = getBool(context, STATUSBAR_TEMP_KEY, false)
+
+    /** Written by the notification's own dismiss action: swiping it away turns the setting off. */
+    fun setStatusBarTempEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(STATUSBAR_TEMP_KEY, enabled.toString()).apply()
+    }
+
+    /** The countdown card for rain that is near (see [LiveNotifications.LiveRain]); on by default. */
+    fun liveRainEnabled(context: Context): Boolean = getBool(context, LIVE_RAIN_KEY, true)
 
     /** Brighter secondary text on the widget; off by default (see [HighContrast]). */
     fun highContrast(context: Context): Boolean = getBool(context, HIGH_CONTRAST_KEY, false)

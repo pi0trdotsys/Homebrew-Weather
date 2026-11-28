@@ -30,6 +30,7 @@ import {
   ensureNotificationPermission,
   isNative,
   refreshWidgets,
+  applyLiveNotifications,
   sendTestNotifications,
 } from "@/lib/native";
 
@@ -52,6 +53,8 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "uvEnabled",
   "gustEnabled",
   "severeEnabled",
+  "statusBarTempEnabled",
+  "liveRainEnabled",
 ];
 
 export const Route = createFileRoute("/settings")({
@@ -246,6 +249,19 @@ function Settings() {
   useEffect(() => {
     if (loaded) saveNotificationSettings(notif);
   }, [notif, loaded]);
+
+  // The status bar temperature and the rain countdown act at once: once the new value is stored,
+  // the native side posts or removes the notification (and keeps the refresh running).
+  const firstLive = useRef(true);
+  useEffect(() => {
+    if (!loaded) return;
+    if (firstLive.current) {
+      firstLive.current = false;
+      return;
+    }
+    void saveNotificationSettings(notif).then(applyLiveNotifications);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notif.statusBarTempEnabled, notif.liveRainEnabled]);
 
   const patch = (p: Partial<NotificationSettings>) => {
     setNotif((prev) => ({ ...prev, ...p }));
@@ -464,6 +480,22 @@ function Settings() {
             <p className="px-1 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
               {t.severeSettingsNote}
             </p>
+            <Toggle
+              label={t.statusTempToggle}
+              checked={notif.statusBarTempEnabled}
+              onChange={(v) => patch({ statusBarTempEnabled: v })}
+            />
+            <p className="px-1 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
+              {t.statusTempNote}
+            </p>
+            <Toggle
+              label={t.liveRainToggle}
+              checked={notif.liveRainEnabled}
+              onChange={(v) => patch({ liveRainEnabled: v })}
+            />
+            <p className="px-1 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
+              {t.liveRainNote}
+            </p>
             <button
               type="button"
               onClick={() => void sendTest()}
@@ -555,7 +587,11 @@ function Settings() {
             {t.widgetSection}
           </div>
           {widget?.pinSupported ? (
-            <AddWidgetButton />
+            <span className="flex flex-wrap items-center gap-2">
+              <AddWidgetButton />
+              <AddWidgetButton kind="temp" label={t.widgetAdd1x1} />
+              <AddWidgetButton kind="strip" label={t.widgetAdd4x1} />
+            </span>
           ) : (
             <p className="px-1 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
               {t.widgetManualHint}

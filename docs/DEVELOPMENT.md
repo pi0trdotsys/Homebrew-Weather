@@ -141,6 +141,32 @@ alpha, lower with high contrast, rendered at half size so RemoteViews carries li
   Polish letters; anything else is folded or shown as `?`). `ic_launcher_monochrome` is the themed
   (Android 13+) launcher icon.
 
+### Small widgets, status bar temperature, rain countdown
+
+- `TempWidgetProvider` (1x1) and `StripWidgetProvider` (4x1) are separate providers sharing the main widget's
+  fetch, cache, per-widget prefs (place, theme, appearance, opacity) and configure screen. Each is *one picture*
+  the size of its footprint, drawn in the pixel font (`CompactWidgets`, layout in `CompactArt`, tested in
+  `CompactArtTest`): no sp scaling, nothing clips. The 1x1 shows the temperature and, only if there is one
+  that reads at scale 2 or more, a single readout (rain in N min, a warning); the strip adds the icon, the place,
+  the sky, up to three readouts and the 24 h curve when it is wide enough. `buildRemoteViews` routes by
+  `CompactWidgets.kindOf` (the provider class of the id), so the worker, the configure screen and alerts need
+  no change; `allWidgetIds` covers all three kinds, `weatherWidgetIds` only the main one (the blink tick and the
+  animated scene are its alone). The periodic worker stops only when no widget of any kind is left.
+- `LiveNotifications` posts two ongoing, silent notifications from the places the app already runs:
+  the **status bar temperature** (a white-on-transparent bitmap of the number in `PixelFont` as the small
+  icon; opt-in; swiping it away turns the setting off through `StatusBarDismissReceiver`) and the **rain
+  countdown** (`LiveRain.choose` picks the place where it rains now, else the nearest start within 60 minutes, from
+  a forecast no older than 45 minutes; the clock is the system's own chronometer counting down to the start, so
+  it ticks without us; on Android 16+ it also asks to be a "live update" with `android.requestPromotedOngoing`
+  and gets a status bar chip). The channels are default importance with no sound, vibration or light: recent
+  Android hides the icons of low-importance ("silent") notifications from the status bar, which defeats the
+  point. While rain is near the worker re-checks every 10 minutes (`scheduleLiveRecheck`, append policy so
+  it chains from inside a re-check). Settings: `settings:statusbar-temp-enabled` (off) and
+  `settings:live-rain-enabled` (on), applied through `Hbw.applyLiveNotifications`.
+- Checking it without waiting for rain: the debug build has a receiver,
+  `adb shell am broadcast -n dev.pi0trdotsys.homebrewweather.debug/dev.pi0trdotsys.homebrewweather.widget.DebugLiveReceiver --es mode rain`
+  (`rain`, `falling`, `dry`), which feeds the notifications a made-up Wrocław forecast.
+
 ### Rain by the minute, pollen, official warnings
 
 All three ride on the refresh the widget already makes; `WeatherRepository` fetches them together,

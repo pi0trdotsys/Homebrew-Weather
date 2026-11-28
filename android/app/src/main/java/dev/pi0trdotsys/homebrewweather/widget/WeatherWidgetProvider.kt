@@ -74,8 +74,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        WeatherWorker.cancelPeriodic(context)
         BlinkAlarm.stop(context)
+        cancelWorkIfNoWidgets(context)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -133,9 +133,27 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         fun componentName(context: Context) = ComponentName(context, WeatherWidgetProvider::class.java)
 
-        /** All currently-placed widget ids, e.g. for the periodic worker. */
-        fun allWidgetIds(context: Context): IntArray =
+        /** The main widget's ids: the ones the blink tick and the animated scene act on. */
+        fun weatherWidgetIds(context: Context): IntArray =
             AppWidgetManager.getInstance(context).getAppWidgetIds(componentName(context))
+
+        /** Every currently-placed widget id of any kind (main, 1x1, 4x1), e.g. for the periodic worker. */
+        fun allWidgetIds(context: Context): IntArray {
+            val manager = AppWidgetManager.getInstance(context)
+            return (listOf(componentName(context)) + CompactWidgets.components(context))
+                .flatMap { manager.getAppWidgetIds(it).toList() }
+                .toIntArray()
+        }
+
+        /**
+         * Stops the periodic refresh when the last widget of any kind is gone — unless something else
+         * still needs it (the status bar temperature, see [LiveNotifications.StatusBarTemperature]).
+         */
+        fun cancelWorkIfNoWidgets(context: Context) {
+            if (allWidgetIds(context).isEmpty() && !LiveNotifications.StatusBarTemperature.enabled(context)) {
+                WeatherWorker.cancelPeriodic(context)
+            }
+        }
 
         /** Kicks off a background fetch + RemoteViews push for a single widget instance. */
         fun refreshWidget(
@@ -164,6 +182,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 try {
                     val rv = buildRemoteViews(context, appWidgetId, announce)
                     appWidgetManager.updateAppWidget(appWidgetId, rv)
+                    // The status bar temperature and the rain countdown follow this render's forecast.
+                    LiveNotifications.refresh(context)
                 } catch (e: Exception) {
                     // Best-effort widget; swallow so a single bad refresh never crashes the host process.
                 }
@@ -178,7 +198,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val cursorOn = BlinkPrefs.toggle(context)
             val frame = BlinkPrefs.advanceFrame(context)
             val appWidgetManager = AppWidgetManager.getInstance(context)
-            allWidgetIds(context).forEach { id ->
+            weatherWidgetIds(context).forEach { id ->
                 val rv = RemoteViews(context.packageName, R.layout.weather_widget)
                 rv.setViewVisibility(R.id.widget_cursor, if (cursorOn) View.VISIBLE else View.GONE)
 
@@ -264,7 +284,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
          * and persists the refreshed WidgetCity so the offline-fallback cache
          * and header label stay current too.
          */
-        private fun resolveEffectiveCity(context: Context, appWidgetId: Int, storedCity: WidgetCity): WidgetCity {
+        internal fun resolveEffectiveCity(context: Context, appWidgetId: Int, storedCity: WidgetCity): WidgetCity {
             if (!storedCity.isLive) return storedCity
             val location = bestEffortLastKnownLocation(context) ?: return storedCity
 
@@ -401,7 +421,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
          * directly rather than adding new ones (per WidgetTheme.kt's doc
          * comment). Falls back to [WidgetTheme.PHOSPHOR_GREEN] (green/"healthy")
          * whenever [computeComfortScore] can't compute a score at all. */
-        private fun computeHealthTheme(weather: WeatherApi.WeatherData): WidgetTheme {
+        internal fun computeHealthTheme(weather: WeatherApi.WeatherData): WidgetTheme {
             val score = computeComfortScore(weather) ?: return WidgetTheme.PHOSPHOR_GREEN
             return when {
                 score >= 75 -> WidgetTheme.PHOSPHOR_GREEN
@@ -410,7 +430,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun isOnline(context: Context): Boolean {
+        internal fun isOnline(context: Context): Boolean {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
             val network = cm.activeNetwork ?: return false
             val caps = cm.getNetworkCapabilities(network) ?: return false
@@ -681,6 +701,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
          * [announce] false renders without sending notifications — used when the user has just
          * switched the widget to another place (see ACTION_NEXT_PLACE). */
         fun buildRemoteViews(context: Context, appWidgetId: Int, announce: Boolean = true): RemoteViews {
+            // The 1x1 and the 4x1 are their own widgets, drawn in one piece (see CompactWidgets).
+            CompactWidgets.kindOf(context, appWidgetId)?.let { return CompactWidgets.build(context, appWidgetId, it, announce) }
             // One layout for every size. What changes per instance is the size
             // ladder applied to it (WidgetMetrics) and which rows that ladder's
             // tier keeps — see applyMetrics(). The footprint it's derived from
