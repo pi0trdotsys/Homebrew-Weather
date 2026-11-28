@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Toggle } from "@/components/Toggle";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Lang } from "@/lib/i18n";
 import {
   checkForUpdate,
   installUpdate,
@@ -15,6 +15,15 @@ const BUTTON =
   "border border-[color:var(--phosphor)] px-3 py-1.5 text-xs uppercase tracking-widest hover:bg-[color:var(--phosphor)] hover:text-black disabled:opacity-50";
 const NOTE = "px-1 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]";
 
+/** "28 Nov, 14:20": when the last successful check was, in the app's language. */
+const checkedAt = (ms: number, lang: Lang) =>
+  new Date(ms).toLocaleString(lang === "pl" ? "pl-PL" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 const megabytes = (bytes?: number) =>
   bytes && bytes > 0 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : "";
 
@@ -24,7 +33,7 @@ const megabytes = (bytes?: number) =>
  * Android app: a browser has nothing to update.
  */
 export function UpdatePanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [checking, setChecking] = useState(false);
@@ -106,6 +115,9 @@ export function UpdatePanel() {
           {info?.current ? t.updateCurrent(info.current) : t.updateChecking}
         </p>
         {info?.state === "current" && <p className={NOTE}>{t.updateUpToDate}</p>}
+        {info && info.lastCheckedAt > 0 && (
+          <p className={NOTE}>{t.updateChecked(checkedAt(info.lastCheckedAt, lang))}</p>
+        )}
         {available && (
           <p className="px-1 text-sm text-[color:var(--amber)]">
             {t.updateAvailable(info.latest ?? "", megabytes(info.sizeBytes))}

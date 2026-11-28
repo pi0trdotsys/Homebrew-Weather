@@ -395,7 +395,7 @@ checks three things:
 6. Tag it and push the tag:
 
    ```bash
-   git tag v0.6.0-beta.21 && git push origin v0.6.0-beta.21
+   git tag v0.6.0-beta.22 && git push origin v0.6.0-beta.22
    ```
 
    `.github/workflows/release.yml` then runs the tests, builds and signs the APK with the key

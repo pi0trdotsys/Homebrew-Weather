@@ -189,6 +189,7 @@ const EN = {
   updateNote:
     "// asks GitHub's public list of releases, at most twice a day; nothing about you or your phone is sent",
   updateCurrent: (v: string) => `installed: ${v}`,
+  updateChecked: (when: string) => `last checked: ${when}`,
   updateUpToDate: "// you are up to date",
   updateChecking: "checking…",
   updateAvailable: (v: string, size: string) => `// new version ${v}${size ? ` (${size})` : ""}`,
@@ -395,6 +396,7 @@ const PL: Strings = {
   updateNote:
     "// pyta publiczną listę wydań na GitHubie, najwyżej dwa razy dziennie; nic o Tobie ani o telefonie nie jest wysyłane",
   updateCurrent: (v: string) => `zainstalowana: ${v}`,
+  updateChecked: (when: string) => `ostatnie sprawdzenie: ${when}`,
   updateUpToDate: "// masz najnowszą wersję",
   updateChecking: "sprawdzam…",
   updateAvailable: (v: string, size: string) => `// nowa wersja ${v}${size ? ` (${size})` : ""}`,
