@@ -172,6 +172,28 @@ alpha, lower with high contrast, rendered at half size so RemoteViews carries li
   `adb shell am broadcast -n dev.pi0trdotsys.homebrewweather.debug/dev.pi0trdotsys.homebrewweather.widget.DebugLiveReceiver --es mode rain`
   (`rain`, `falling`, `dry`), which feeds the notifications a made-up Wrocław forecast.
 
+### In-app updates
+
+The app finds, downloads and installs its own new versions (`update/`): `AppVersion` (semver ordering,
+`0.6.0-beta.20`), `ReleaseFeed` (GitHub's "list releases" answer → the newest release above the installed
+version; betas only for someone already on a beta; the APK link must be under
+`https://github.com/pi0trdotsys/Homebrew-Weather/releases/download/`), `UpdateChecker` (one GET of
+`api.github.com/repos/<repo>/releases`, with a User-Agent naming only the feature and nothing about the person;
+at most every 12 hours, 1 hour after a failure; one "new version" notification per version, from the periodic
+refresh) and `UpdateInstaller` (download into the cache with a size cap, SHA-256 against the `digest` GitHub reports
+for the asset, then package name, version, a version code above the installed one and the **same signing key**
+before `PackageInstaller` is asked; Android still shows its confirmation, and asks once to allow installs from the app).
+The screen is `UpdatePanel` in ./settings and `UpdateBanner` on the dashboard; the setting is
+`settings:update-check-enabled` (on).
+
+What a release has to look like for this to work: a tag that parses as a version (`v0.6.0-beta.21`), not a
+draft, with an `.apk` asset in the project's own downloads (the Release workflow does exactly that). A debug build
+skips the package, version and key checks (it is a different package with a different key), and can pretend to be an older
+version: put `debug_installed_version` (say `0.6.0-beta.1`) in `shared_prefs/update_prefs.xml` of the debug app, then
+`adb shell am broadcast -n <debug package>/.widget.DebugLiveReceiver --es mode update` posts the notification. The
+real download-and-install can be tried from ./settings; Google Play Protect then offers to send the APK to Google for a
+scan, which is not something to accept on a test device by reflex.
+
 ### The README pictures
 
 `docs/img/` holds the pictures the README shows. The widgets in them are real: the debug build's

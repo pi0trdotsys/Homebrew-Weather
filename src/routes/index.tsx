@@ -13,6 +13,7 @@ import { TerminalOutput } from "@/components/TerminalOutput";
 import { LocationBar } from "@/components/LocationBar";
 import { Welcome } from "@/components/Welcome";
 import { AddWidgetPrompt } from "@/components/AddWidget";
+import { UpdateBanner } from "@/components/UpdateBanner";
 import { ChannelStatic } from "@/components/fx/ChannelStatic";
 import { pickFooterJoke } from "@/lib/jokes.generated";
 import { dayOfWeek } from "@/lib/line-picker";
@@ -339,6 +340,8 @@ function Index() {
           onRemoveCity={removeCity}
         />
       )}
+
+      <UpdateBanner />
 
       {coords && <AddWidgetPrompt />}
 

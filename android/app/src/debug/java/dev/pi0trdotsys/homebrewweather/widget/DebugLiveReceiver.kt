@@ -22,6 +22,14 @@ class DebugLiveReceiver : BroadcastReceiver() {
         Thread {
             try {
                 val app = context.applicationContext
+                if (mode == "update") {
+                    // The "new version" notification: pretend an older version is installed first (see
+                    // UpdateChecker.installedVersion) and clear what it remembers of earlier checks.
+                    app.getSharedPreferences("update_prefs", Context.MODE_PRIVATE).edit()
+                        .putString("debug_installed_version", "0.6.0-beta.1").remove("notified_tag").remove("last_success").remove("last_attempt").apply()
+                    dev.pi0trdotsys.homebrewweather.update.UpdateChecker.checkAndNotify(app)
+                    return@Thread
+                }
                 LiveNotifications.debugSources = mode?.let { listOf(fake(it)) }
                 LiveNotifications.refresh(app)
             } finally {

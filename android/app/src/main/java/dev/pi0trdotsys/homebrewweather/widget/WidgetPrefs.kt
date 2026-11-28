@@ -481,6 +481,7 @@ object CapacitorStorage {
     private const val FOOTER_SOURCE_KEY = "settings:footer-source"
     private const val HIGH_CONTRAST_KEY = "settings:high-contrast"
     private const val STATUSBAR_TEMP_KEY = "settings:statusbar-temp-enabled"
+    private const val UPDATE_CHECK_KEY = "settings:update-check-enabled"
     private const val LIVE_RAIN_KEY = "settings:live-rain-enabled"
     private const val CITIES_KEY = "brew-wx:cities"
     private const val BRIEF_ENABLED_KEY = "settings:brief-enabled"
@@ -562,6 +563,9 @@ object CapacitorStorage {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return FooterSource.fromStorage(prefs.getString(FOOTER_SOURCE_KEY, null))
     }
+
+    /** Look for new versions of the app now and then, and say so once (see update/UpdateChecker); on by default. */
+    fun updateCheckEnabled(context: Context): Boolean = getBool(context, UPDATE_CHECK_KEY, true)
 
     /** The temperature as a number in the status bar (see [LiveNotifications.StatusBarTemperature]); off by default, it is permanent. */
     fun statusBarTempEnabled(context: Context): Boolean = getBool(context, STATUSBAR_TEMP_KEY, false)

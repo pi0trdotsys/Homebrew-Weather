@@ -178,6 +178,9 @@ interface Texts {
     val channelSevere: Pair<String, String>
     val channelStatusTemperature: Pair<String, String>
     val channelLiveRain: Pair<String, String>
+    val channelUpdates: Pair<String, String>
+    fun updateAvailableTitle(version: String): String
+    val updateAvailableText: String
 
     /** Title of the countdown card before rain: [minutes] is rounded for speech, 0 meaning "any moment". */
     fun liveRainStartTitle(minutes: Int): String
@@ -456,6 +459,9 @@ object PlTexts : Texts {
     override val channelSevere = "Ostrzeżenia" to "Burza, grad, silny wiatr i upał — od razu, zawsze poważnie"
     override val channelStatusTemperature = "Temperatura w pasku" to "Aktualna temperatura jako mała liczba w pasku stanu"
     override val channelLiveRain = "Odliczanie do deszczu" to "Na żywo: ile minut do deszczu i kiedy przestanie"
+    override val channelUpdates = "Nowe wersje" to "Kiedy pojawi się nowa wersja aplikacji"
+    override fun updateAvailableTitle(version: String) = "Nowa wersja $version"
+    override val updateAvailableText = "Otwórz aplikację, żeby ją zaktualizować."
 
     override fun liveRainStartTitle(minutes: Int) =
         if (minutes <= 0) "Deszcz za moment" else "Deszcz za ok. $minutes min"
@@ -737,6 +743,9 @@ object EnTexts : Texts {
     override val channelSevere = "Warnings" to "Storm, hail, strong wind and extreme heat — immediate, always serious"
     override val channelStatusTemperature = "Temperature in the status bar" to "The current temperature as a small number in the status bar"
     override val channelLiveRain = "Rain countdown" to "Live: how many minutes to the rain, and when it stops"
+    override val channelUpdates = "New versions" to "When a new version of the app is out"
+    override fun updateAvailableTitle(version: String) = "New version $version"
+    override val updateAvailableText = "Open the app to update it."
 
     override fun liveRainStartTitle(minutes: Int) =
         if (minutes <= 0) "Rain any moment" else "Rain in about $minutes min"

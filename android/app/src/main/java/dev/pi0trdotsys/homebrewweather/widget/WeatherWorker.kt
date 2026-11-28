@@ -54,6 +54,12 @@ class WeatherWorker(context: Context, params: WorkerParameters) : Worker(context
         // The ongoing notifications (temperature in the status bar, the rain countdown) follow the
         // forecasts just refreshed.
         LiveNotifications.refresh(context)
+        // A new version of the app, at most every twelve hours and said once (see UpdateChecker).
+        try {
+            dev.pi0trdotsys.homebrewweather.update.UpdateChecker.checkAndNotify(context)
+        } catch (e: Exception) {
+            // best-effort
+        }
         return Result.success()
     }
 

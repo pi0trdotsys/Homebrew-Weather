@@ -297,3 +297,16 @@ export async function saveNotificationSettings(s: NotificationSettings): Promise
     ),
   );
 }
+
+// Looking for new versions of the app now and then (the native side reads the same key:
+// WidgetPrefs.kt's CapacitorStorage.updateCheckEnabled). On unless the user turns it off.
+export const UPDATE_CHECK_KEY = "settings:update-check-enabled";
+
+export async function loadUpdateCheck(): Promise<boolean> {
+  const { value } = await Preferences.get({ key: UPDATE_CHECK_KEY });
+  return value == null ? true : value === "true";
+}
+
+export async function saveUpdateCheck(on: boolean): Promise<void> {
+  await Preferences.set({ key: UPDATE_CHECK_KEY, value: String(on) });
+}

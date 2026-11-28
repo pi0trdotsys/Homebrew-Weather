@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 // The native half of the app (android/.../HbwPlugin.kt), reachable only inside
 // the Android app. In a browser every call here is a no-op that says so —
@@ -13,6 +13,25 @@ type HbwPlugin = {
   widgetStatus(): Promise<{ pinSupported: boolean; count: number }>;
   requestPinWidget(opts?: { kind?: PinKind }): Promise<{ requested: boolean }>;
   applyLiveNotifications(): Promise<{ granted: boolean }>;
+  checkForUpdate(opts?: { force?: boolean }): Promise<UpdateInfo>;
+  installUpdate(): Promise<{ state: "started" | "needs-permission" | "none" }>;
+  addListener(event: string, handler: (data: never) => void): Promise<PluginListenerHandle>;
+};
+
+/** What the native side knows about updates: see HbwPlugin.checkForUpdate. */
+export type UpdateInfo = {
+  state: "disabled" | "current" | "available" | "error";
+  current: string | null;
+  /** Whether Android lets this app start an install (the "install unknown apps" switch). */
+  canInstall: boolean;
+  /** Epoch ms of the last successful check; 0 if never. */
+  lastCheckedAt: number;
+  latest?: string;
+  tag?: string;
+  notes?: string;
+  sizeBytes?: number;
+  pageUrl?: string;
+  message?: string;
 };
 
 /** Which widget to pin: the main one, the 1x1 temperature or the 4x1 strip. */
@@ -91,4 +110,56 @@ export async function requestPinWidget(kind: PinKind = "main"): Promise<boolean>
 export function applyLiveNotifications(): void {
   if (!isNative()) return;
   Hbw.applyLiveNotifications().catch(() => {});
+}
+
+/**
+ * Looks for a newer version of the app: quietly (the native side rate-limits it to twice a day and
+ * honours the setting) or, with `force`, right now. Null outside the Android app or on any failure.
+ */
+export async function checkForUpdate(force = false): Promise<UpdateInfo | null> {
+  if (!isNative()) return null;
+  try {
+    return await Hbw.checkForUpdate({ force });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Starts downloading and installing the version the last check found: `started` (progress comes through
+ * {@link onUpdateEvents}), `needs-permission` (Android's "install unknown apps" screen was opened) or `none`.
+ */
+export async function installUpdate(): Promise<
+  "started" | "needs-permission" | "none" | "unavailable"
+> {
+  if (!isNative()) return "unavailable";
+  try {
+    return (await Hbw.installUpdate()).state;
+  } catch {
+    return "unavailable";
+  }
+}
+
+export type UpdateStatus = {
+  status: "downloading" | "verifying" | "installing" | "needs-confirmation" | "done" | "failed";
+  detail: string | null;
+};
+
+/** Listens to an update in progress; returns the function that stops listening. */
+export async function onUpdateEvents(handlers: {
+  status: (s: UpdateStatus) => void;
+  progress: (done: number, total: number) => void;
+}): Promise<() => void> {
+  if (!isNative()) return () => {};
+  try {
+    const a = await Hbw.addListener("updateStatus", handlers.status as (d: never) => void);
+    const b = await Hbw.addListener("updateProgress", ((d: { done: number; total: number }) =>
+      handlers.progress(d.done, d.total)) as (d: never) => void);
+    return () => {
+      void a.remove();
+      void b.remove();
+    };
+  } catch {
+    return () => {};
+  }
 }

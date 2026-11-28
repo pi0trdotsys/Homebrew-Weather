@@ -94,6 +94,11 @@
             android:name=".widget.StatusBarDismissReceiver"
             android:exported="false" />
 
+        <!-- The package installer's answers to an in-app update (update/UpdateInstaller.kt). -->
+        <receiver
+            android:name=".update.UpdateStatusReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.BootReceiver"
             android:exported="false">
@@ -113,4 +118,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 16+: lets the rain countdown be a "live update" with a status bar chip. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- In-app updates: starting the system installer for the app's own new APK (the user still confirms). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

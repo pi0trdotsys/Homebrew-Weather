@@ -28,6 +28,7 @@
 03  ─  it speaks up            rain in 20 min. a storm. high pollen. then it stops talking
 04  ─  made to be looked at     terminal, paper, a city behind the numbers, weather that moves
 05  ─  yours alone              no account, no ads, no tracking, no cloud
+06  ─  updates itself, if you ask  a note when a new version is out, and one tap to install it
 ```
 
 <br/>
@@ -187,6 +188,11 @@ Hot days, freezing ones, Mondays, Fridays and weekends each have lines of their 
 2. Long-press your home screen → **Widgets** → **Homebrew Weather**, and pick a size. Or tap **add widget** in **./settings**.
 3. Pick a city and a look. That is it. It refreshes on its own.
 
+**Staying up to date.** The app looks at this project's public list of releases at most twice a day and tells you
+once when a new version is out. In **./settings → updates** one tap downloads it, checks it, and hands it to Android,
+which asks you to confirm (the first time it also asks to allow installs from the app). The check is on by default and
+can be switched off there; the button still works.
+
 Want several places on one widget? Open its setup, switch on *add as another place*, and from then on tapping the
 city name switches between them.
 
@@ -201,7 +207,7 @@ city name switches between them.
 <sub>
 
 **private by default**: no account, no ads, no tracking, no server of ours, no cloud backup  
-weather from [Open-Meteo](https://open-meteo.com/) · official warnings from IMGW · "on this day" from Wikipedia  
+weather from [Open-Meteo](https://open-meteo.com/) · official warnings from IMGW · "on this day" from Wikipedia · new versions from GitHub  
 location is optional, a city name works too · polski or english · still in beta, so rough edges are expected
 
 <br/>

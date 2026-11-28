@@ -12,6 +12,9 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import dev.pi0trdotsys.homebrewweather.update.UpdateChecker
+import dev.pi0trdotsys.homebrewweather.update.UpdateEvents
+import dev.pi0trdotsys.homebrewweather.update.UpdateInstaller
 import dev.pi0trdotsys.homebrewweather.widget.CapacitorStorage
 import dev.pi0trdotsys.homebrewweather.widget.DeviceGeocoder
 import dev.pi0trdotsys.homebrewweather.widget.LiveNotifications
@@ -177,6 +180,78 @@ class HbwPlugin : Plugin() {
 
     private fun statusObject() = JSObject().apply {
         put("granted", WeatherNotifier.hasPermission(context))
+    }
+
+    // ---- updates (update/UpdateChecker.kt, update/UpdateInstaller.kt) ----
+
+    private val updateExecutor = Executors.newSingleThreadExecutor()
+
+    override fun load() {
+        UpdateEvents.listener = { status, detail ->
+            notifyListeners("updateStatus", JSObject().apply { put("status", status); put("detail", detail) })
+        }
+        UpdateEvents.progressListener = { done, total ->
+            notifyListeners("updateProgress", JSObject().apply { put("done", done); put("total", total) })
+        }
+    }
+
+    private fun updateState(result: UpdateChecker.Result): JSObject = JSObject().apply {
+        put("current", UpdateChecker.installedVersion(context)?.toString())
+        put("canInstall", UpdateInstaller.canInstall(context))
+        put("lastCheckedAt", UpdateChecker.lastCheckedAt(context))
+        when (result) {
+            is UpdateChecker.Result.Disabled -> put("state", "disabled")
+            is UpdateChecker.Result.Current -> put("state", "current")
+            is UpdateChecker.Result.Failed -> { put("state", "error"); put("message", result.message) }
+            is UpdateChecker.Result.Available -> {
+                put("state", "available")
+                put("latest", result.release.version.toString())
+                put("tag", result.release.tag)
+                put("notes", dev.pi0trdotsys.homebrewweather.update.ReleaseFeed.plainNotes(result.release.notes))
+                put("sizeBytes", result.release.apkSize)
+                put("pageUrl", result.release.pageUrl)
+            }
+        }
+    }
+
+    /** Looks for a newer version: quietly (rate-limited, only if the setting is on) or, with `force`, right now. */
+    @PluginMethod
+    fun checkForUpdate(call: PluginCall) {
+        val force = call.getBoolean("force", false) == true
+        updateExecutor.execute {
+            val result = try {
+                UpdateChecker.check(context, force)
+            } catch (e: Exception) {
+                UpdateChecker.Result.Failed(e.message ?: "update check failed")
+            }
+            call.resolve(updateState(result))
+        }
+    }
+
+    /**
+     * Downloads and installs the version the last check found. Without Android's "install unknown apps" switch for
+     * this app it opens that screen and answers `needs-permission`; otherwise it answers `started` at once and reports
+     * through the `updateProgress` and `updateStatus` events.
+     */
+    @PluginMethod
+    fun installUpdate(call: PluginCall) {
+        val release = UpdateChecker.cachedAvailable(context)
+        if (release == null) {
+            call.resolve(JSObject().apply { put("state", "none") })
+            return
+        }
+        if (!UpdateInstaller.canInstall(context)) {
+            try {
+                (activity ?: context).startActivity(UpdateInstaller.permissionIntent(context))
+            } catch (e: Exception) {
+                // the settings screen is not available on this device; the answer still says what is missing
+            }
+            call.resolve(JSObject().apply { put("state", "needs-permission") })
+            return
+        }
+        UpdateChecker.clearNotification(context)
+        call.resolve(JSObject().apply { put("state", "started") })
+        updateExecutor.execute { UpdateInstaller.update(context, release) }
     }
 
     companion object {
