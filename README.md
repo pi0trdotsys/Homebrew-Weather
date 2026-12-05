@@ -8,6 +8,8 @@
 
 <sub>A pixel-art weather widget for Android that speaks up only when the sky has something to say.</sub>
 
+**Terminal-style weather app with pixel icons and CRT glow · Pogoda w stylu terminala z pikselowymi ikonami i poświatą CRT**
+
 <br/><br/>
 
 <img src="docs/img/hero.png" width="92%" alt="Homebrew Weather widgets: a 4×2 with a four-day forecast and a 24-hour curve, a 4×1 strip, and four 1×1 temperatures" />
@@ -17,6 +19,9 @@
 [![Download APK](https://img.shields.io/badge/download-APK-33ff66?style=for-the-badge&labelColor=0a0f0a)](https://github.com/pi0trdotsys/Homebrew-Weather/releases/latest)
 &nbsp;
 [![beta](https://img.shields.io/github/v/release/pi0trdotsys/Homebrew-Weather?include_prereleases&style=for-the-badge&label=&color=0a0f0a&labelColor=0a0f0a)](https://github.com/pi0trdotsys/Homebrew-Weather/releases)
+
+[![License](https://img.shields.io/github/license/pi0trdotsys/Homebrew-Weather)](LICENSE)
+[![CI](https://github.com/pi0trdotsys/Homebrew-Weather/actions/workflows/ci.yml/badge.svg)](https://github.com/pi0trdotsys/Homebrew-Weather/actions/workflows/ci.yml)
 
 <br/>
 
@@ -29,6 +34,31 @@
 04  ─  made to be looked at     terminal, paper, a city behind the numbers, weather that moves
 05  ─  yours alone              no account, no ads, no tracking, no cloud
 06  ─  updates itself, if you ask  a note when a new version is out, and one tap to install it
+```
+
+<br/>
+
+## Features
+
+- Pixel-art Android home-screen widget in three sizes: 4×2, 4×1 strip and 1×1 temperature
+- Speaks up only when needed: rain nowcast, storms, pollen, UV, gusts and warnings (including the Polish IMGW's)
+- Light "paper" and dark terminal looks, optional moving backgrounds, Material You colours and a high-contrast mode
+- Status-bar rain countdown (live update on Android 16+), morning brief and per-place alerts
+- Companion app with a scrubbable 24-hour chart and a seven-day forecast, in Polish or English
+- Optional last line on the widget: jokes, well-being tips or "on this day" events
+- Private by default: no account, no ads, no tracking, no backend
+
+## Tech stack
+
+TanStack Start, React 19, Tailwind v4 and Capacitor for the app; native Kotlin for the widget, background refresh and notifications; weather data from Open-Meteo; Bun for tooling; GitHub Actions for CI and releases.
+
+## Getting started
+
+Install the APK as described under **get it** below. To work on the code (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)):
+
+```bash
+bun install
+bun run dev:bun
 ```
 
 <br/>
@@ -217,3 +247,11 @@ location is optional, a city name works too · polski or english · still in bet
 </sub>
 
 </div>
+
+## Project status
+
+Active (still in beta).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
