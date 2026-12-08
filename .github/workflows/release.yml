@@ -38,7 +38,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install
 
@@ -59,11 +59,11 @@ jobs:
           bun run build:capacitor
           bun x cap sync android
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Restore the signing key
         env:
@@ -115,7 +115,7 @@ jobs:
           cp "$built" "$apk"
           echo "path=$apk" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: homebrew-weather-v${{ steps.version.outputs.version }}
           path: ${{ steps.apk.outputs.path }}
