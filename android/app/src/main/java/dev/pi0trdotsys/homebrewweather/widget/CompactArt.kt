@@ -106,6 +106,77 @@ object CompactArt {
         return StripLayout(icon, temperature, tempScale, text, rowScale, rows, curve)
     }
 
+    // ---------------------------------------------------------------- the wide layout
+
+    /**
+     * Whether a footprint of [widthDp] x [heightDp] is one the tall main layout wastes: wide and short, which
+     * is what a 4x2 widget becomes when the home screen is turned to landscape. Pure.
+     */
+    fun isWide(widthDp: Int, heightDp: Int): Boolean =
+        widthDp >= WIDE_MIN_WIDTH_DP && heightDp < WIDE_BELOW_HEIGHT_DP && widthDp >= (heightDp * WIDE_MIN_RATIO).toInt()
+
+    const val WIDE_MIN_WIDTH_DP = 400
+    const val WIDE_BELOW_HEIGHT_DP = 140
+    const val WIDE_MIN_RATIO = 2.6f
+
+    /**
+     * The landscape layout: the strip's left half (icon, temperature, place, the sky, a readout line) and, in the width
+     * the strip would leave empty, the next four days as columns of label, icon, temperatures and rain.
+     * [days] are the four column boxes, left to right; the first is today's.
+     */
+    class WideLayout(val strip: StripLayout, val days: List<Box>, val daySeparatorTop: Int, val daySeparatorBottom: Int)
+
+    fun layoutWide(w: Int, h: Int, tempText: String, wantMetaRow: Boolean): WideLayout {
+        val base = layoutStrip(w, h, tempText, wantCurve = false, wantMetaRow = wantMetaRow)
+        val pad = max(3, (h * 0.08f).roundToInt())
+        val innerH = max(1, h - 2 * pad)
+        // Smaller than the strip's: here the width is shared with four days, and the sky's sentence matters more than
+        // a number the size of the widget.
+        val iconSize = max(8, (innerH * 0.5f).roundToInt())
+        val icon = Box(pad, pad + (innerH - iconSize) / 2, iconSize, iconSize)
+        val units = max(1, PixelFont.widthUnits(tempText))
+        val tempScale = max(1, min(base.tempScale, (innerH * 0.42f).toInt() / PixelFont.ROWS))
+        val tempW = units * tempScale
+        val tempH = PixelFont.ROWS * tempScale
+        val temperature = Box(icon.right + pad, pad + (innerH - tempH) / 2, tempW, tempH)
+        val restLeft = temperature.right + pad * 2
+        val rest = max(0, w - pad - restLeft)
+        val textW = (rest * 0.40f).toInt()
+        val daysLeft = restLeft + textW + pad
+        val daysW = max(0, w - pad - daysLeft)
+        val col = daysW / 4
+        val days = List(4) { Box(daysLeft + it * col, pad, col, innerH) }
+        val text = Box(restLeft, base.text.y, textW, base.text.h)
+        val strip = StripLayout(icon, temperature, tempScale, text, base.rowScale, base.rows, null)
+        return WideLayout(strip, days, pad, pad + innerH)
+    }
+
+    /** What one day column holds, top to bottom, sized to its box: scale of the text and the icon's size. */
+    class DayColumn(val scale: Int, val iconSize: Int, val labelY: Int, val iconY: Int, val tempY: Int, val popY: Int?)
+
+    fun layoutDayColumn(box: Box, tempText: String, wantPop: Boolean, maxScale: Int = 4): DayColumn {
+        val gap = max(1, box.h / 40)
+        val textW = max(1, box.w - 2 * gap * 2)
+        val rows = if (wantPop) 3 else 2
+        var scale = max(1, min(textW / max(1, PixelFont.widthUnits(tempText)), maxScale))
+        // the icon takes what the text rows leave, but at least a third of the column
+        var icon = box.h - rows * PixelFont.ROWS * scale - (rows + 1) * gap
+        while (icon < box.h / 3 && scale > 1) {
+            scale--
+            icon = box.h - rows * PixelFont.ROWS * scale - (rows + 1) * gap
+        }
+        icon = icon.coerceIn(8, max(8, min(box.w - 2 * gap, box.h / 2)))
+        val total = rows * PixelFont.ROWS * scale + icon + (rows + 1) * gap
+        var y = box.y + (box.h - total) / 2 + gap
+        val labelY = y
+        y += PixelFont.ROWS * scale + gap
+        val iconY = y
+        y += icon + gap
+        val tempY = y
+        y += PixelFont.ROWS * scale + gap
+        return DayColumn(scale, icon, labelY, iconY, tempY, if (wantPop) y else null)
+    }
+
     // ---------------------------------------------------------------- fitting text
 
     /** [text] as the font will draw it (accents folded), shortened with ".." until it is at most [maxWidthPx] at [scale]. */

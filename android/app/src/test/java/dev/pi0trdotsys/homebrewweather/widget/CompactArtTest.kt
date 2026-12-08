@@ -1,6 +1,7 @@
 package dev.pi0trdotsys.homebrewweather.widget
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -113,5 +114,52 @@ class CompactArtTest {
         val tight = CompactArt.rowScale(listOf("Warszawa", "downpour 15–19"), 150, 4)
         assertTrue(tight in 1..4)
         assertTrue(PixelFont.widthUnits("downpour 15–19") * tight <= 150 || tight == 2)
+    }
+
+    @Test
+    fun `a wide short footprint is the landscape one, a portrait 4x2 is not`() {
+        assertTrue(CompactArt.isWide(640, 90))
+        assertTrue(CompactArt.isWide(520, 110))
+        assertFalse(CompactArt.isWide(368, 176))
+        assertFalse(CompactArt.isWide(368, 110)) // too narrow for its height
+        assertFalse(CompactArt.isWide(640, 200)) // tall enough for the main layout
+        assertFalse(CompactArt.isWide(300, 80))
+    }
+
+    @Test
+    fun `the wide layout puts four day columns to the right of the text, inside it`() {
+        // 4x or more as wide as tall, which is what a landscape 4x2 is (about 640 x 90 dp)
+        for ((w, h) in listOf(1000 to 250, 1300 to 300, 1700 to 270, 1920 to 270, 2100 to 300)) {
+            run {
+                for (meta in listOf(false, true)) {
+                    val l = CompactArt.layoutWide(w, h, "18°", meta)
+                    val tag = "${w}x$h meta=$meta"
+                    assertEquals(4, l.days.size)
+                    assertTrue("text before days $tag", l.strip.text.right <= l.days.first().x)
+                    l.days.forEach { assertTrue("day $tag", inside(it, w, h)) }
+                    l.days.zipWithNext().forEach { (a, b) -> assertTrue("columns do not overlap $tag", a.right <= b.x) }
+                    assertTrue(l.days.first().w >= h / 4)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a day column fits its pieces, top to bottom, inside the box`() {
+        for (h in listOf(160, 220, 300)) {
+            for (w in listOf(120, 180, 260)) {
+                for (pop in listOf(false, true)) {
+                    val box = CompactArt.Box(10, 6, w, h)
+                    val c = CompactArt.layoutDayColumn(box, "-22°/-14°", pop)
+                    val tag = "${w}x$h pop=$pop"
+                    assertTrue(tag, c.labelY >= box.y)
+                    assertTrue(tag, c.labelY < c.iconY && c.iconY < c.tempY)
+                    assertTrue(tag, c.iconY + c.iconSize <= c.tempY)
+                    val last = (c.popY ?: c.tempY) + PixelFont.ROWS * c.scale
+                    assertTrue("$tag bottom $last vs ${box.bottom}", last <= box.bottom)
+                    assertTrue(c.scale >= 1 && c.iconSize >= 8)
+                }
+            }
+        }
     }
 }

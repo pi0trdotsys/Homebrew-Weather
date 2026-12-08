@@ -73,9 +73,32 @@ data class WidgetSize(val widthDp: Int, val heightDp: Int) {
          * them yet (every value 0 — normal for an instance that has never been
          * measured, e.g. between placement and first layout).
          */
+        /**
+         * Whether the screen is in portrait *right now*. Read from the display itself, not from
+         * `context.resources.configuration`: a widget provider's application context learns of a
+         * rotation late, and the host reports the new size options before that. Reading the stale
+         * orientation picked the *other* pair of the four options, so after landscape and back to
+         * portrait the widget was drawn for the landscape footprint (too wide and short) until
+         * something else refreshed it. The display's real size changes with the rotation itself.
+         */
+        fun isPortrait(context: Context): Boolean {
+            val display = try {
+                (context.getSystemService(Context.DISPLAY_SERVICE) as? android.hardware.display.DisplayManager)
+                    ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+            } catch (e: Exception) {
+                null
+            }
+            if (display != null) {
+                val size = android.graphics.Point()
+                @Suppress("DEPRECATION")
+                display.getRealSize(size)
+                if (size.x > 0 && size.y > 0) return size.x <= size.y
+            }
+            return context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        }
+
         fun fromOptions(context: Context, options: Bundle): WidgetSize? {
-            val portrait =
-                context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+            val portrait = isPortrait(context)
 
             val width = options.getInt(
                 if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH

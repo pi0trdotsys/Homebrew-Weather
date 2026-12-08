@@ -104,9 +104,21 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             WidgetPrefs.setLastKnownMinHeightDp(context, appWidgetId, size.heightDp)
         }
         refreshWidget(context, appWidgetManager, appWidgetId)
+        // A rotation reaches the host's options before everything else has settled; look once more a moment
+        // later, from the then-current options, so the widget never stays on the footprint of the other orientation.
+        settleHandler.postDelayed({
+            try {
+                refreshWidget(context, appWidgetManager, appWidgetId, announce = false)
+            } catch (e: Exception) {
+                // best-effort
+            }
+        }, SETTLE_DELAY_MS)
     }
 
     companion object {
+        private val settleHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        private const val SETTLE_DELAY_MS = 700L
+
         const val ACTION_REFRESH = "dev.pi0trdotsys.homebrewweather.ACTION_REFRESH"
         const val ACTION_BLINK_TICK = "dev.pi0trdotsys.homebrewweather.ACTION_BLINK_TICK"
         const val ACTION_NEXT_PLACE = "dev.pi0trdotsys.homebrewweather.ACTION_NEXT_PLACE"
@@ -165,6 +177,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             // Quick "refreshing…" feedback (cheap partial update, no network) before
             // the background fetch completes — matches the web mockup's refreshing state.
             try {
+                // The spinner is a partial update of the *tall* layout's views; the small and wide layouts have none of them.
+                if (CompactWidgets.kindOf(context, appWidgetId) != null || CompactWidgets.useWide(context, appWidgetId)) throw IllegalStateException("no spinner here")
                 val spinner = RemoteViews(context.packageName, R.layout.weather_widget)
                 spinner.setViewVisibility(R.id.widget_refresh_spinner, View.VISIBLE)
                 spinner.setViewVisibility(R.id.widget_status_banner, View.VISIBLE)
@@ -199,6 +213,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val frame = BlinkPrefs.advanceFrame(context)
             val appWidgetManager = AppWidgetManager.getInstance(context)
             weatherWidgetIds(context).forEach { id ->
+                // A widget drawn in the wide layout has none of these views: its picture is redrawn by the next render.
+                if (CompactWidgets.useWide(context, id)) return@forEach
                 val rv = RemoteViews(context.packageName, R.layout.weather_widget)
                 rv.setViewVisibility(R.id.widget_cursor, if (cursorOn) View.VISIBLE else View.GONE)
 
@@ -437,7 +453,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         }
 
-        private fun dowAbbrev(isoDate: String, texts: Texts): String {
+        internal fun dowAbbrev(isoDate: String, texts: Texts): String {
             return try {
                 val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
                 val date = sdf.parse(isoDate) ?: return "?"
@@ -595,7 +611,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         /** A storm has to stand out from plain rain at a glance; a chance
          * (no likely window) stays quiet. */
-        private fun popColor(pal: Palette, style: WidgetContent.PopStyle): Int = when (style) {
+        internal fun popColor(pal: Palette, style: WidgetContent.PopStyle): Int = when (style) {
             WidgetContent.PopStyle.THUNDER -> pal.color(R.color.widget_amber)
             WidgetContent.PopStyle.SNOW -> pal.color(R.color.widget_snow)
             WidgetContent.PopStyle.RAIN -> pal.color(R.color.widget_cyan)
@@ -703,6 +719,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         fun buildRemoteViews(context: Context, appWidgetId: Int, announce: Boolean = true): RemoteViews {
             // The 1x1 and the 4x1 are their own widgets, drawn in one piece (see CompactWidgets).
             CompactWidgets.kindOf(context, appWidgetId)?.let { return CompactWidgets.build(context, appWidgetId, it, announce) }
+            // A footprint that is wide and short (landscape) is drawn in the wide layout: the tall one would shrink its type
+            // to fit the height and leave the width empty. The size is re-read on every render, so turning back to portrait
+            // brings the tall layout back with it.
+            if (CompactWidgets.useWide(context, appWidgetId)) return CompactWidgets.build(context, appWidgetId, CompactKind.WIDE, announce)
             // One layout for every size. What changes per instance is the size
             // ladder applied to it (WidgetMetrics) and which rows that ladder's
             // tier keeps — see applyMetrics(). The footprint it's derived from

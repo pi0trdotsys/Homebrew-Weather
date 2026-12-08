@@ -25,6 +25,9 @@ enum class CompactKind(
 
     /** 4x1: icon, temperature, the place and what the sky is doing, the next 24 hours. */
     STRIP("Strip 4x1", 280, 70),
+
+    /** Not a widget of its own: the main widget when its footprint is wide and short (landscape). */
+    WIDE("Wide", 640, 90),
 }
 
 /** The 1x1 temperature widget. */
@@ -89,6 +92,16 @@ object CompactWidgets {
             StripWidgetProvider::class.java.name -> CompactKind.STRIP
             else -> null
         }
+    }
+
+    /**
+     * Whether the *main* widget [appWidgetId] should be drawn in the wide layout now: its footprint is wide and short
+     * (a 4x2 turned landscape), where the tall layout can only shrink its type and leave the width empty.
+     */
+    fun useWide(context: Context, appWidgetId: Int): Boolean {
+        if (kindOf(context, appWidgetId) != null) return false
+        val size = WidgetSize.resolve(context, appWidgetId)
+        return CompactArt.isWide(size.widthDp, size.heightDp)
     }
 
     /** Components of the small widgets, for listing their ids. */
@@ -217,6 +230,11 @@ object CompactWidgets {
         val bitmap = when (kind) {
             CompactKind.TEMP -> drawTemp(context, widthPx, heightPx, weather, content, pal, dimmed, now)
             CompactKind.STRIP -> drawStrip(context, widthPx, heightPx, city.name, weather, content, pal, lookTheme, dimmed)
+            CompactKind.WIDE -> drawWide(
+                context, widthPx, heightPx, city.name, weather, content,
+                WidgetContent.build(weather, WidgetDensity.STANDARD, offline = !online, texts = texts, pollen = pollen),
+                texts, pal, lookTheme, dimmed,
+            )
         }
         rv.setImageViewBitmap(R.id.widget_compact_img, bitmap)
         rv.setContentDescription(
@@ -250,7 +268,7 @@ object CompactWidgets {
                 val l = CompactArt.layoutTemp(widthPx, heightPx, text, hasReadout = false)
                 PixelFont.draw(canvas, text, l.temperature.x, l.temperature.y, color, l.scale)
             }
-            CompactKind.STRIP -> {
+            CompactKind.STRIP, CompactKind.WIDE -> {
                 val l = CompactArt.layoutStrip(widthPx, heightPx, text, wantCurve = false, wantMetaRow = false)
                 PixelFont.draw(canvas, text, l.temperature.x, l.temperature.y, color, l.tempScale)
             }
@@ -329,7 +347,7 @@ object CompactWidgets {
         val primary = pal.color(theme.primaryColorRes)
         // What the sky is doing gets the larger type; the place is a smaller line above it.
         val heroScale = CompactArt.rowScale(listOf(content.heroLine), layout.text.w, layout.rowScale)
-        val cityScale = CompactArt.rowScale(listOf(cityName), layout.text.w, maxOf(1, heroScale - 1), minScale = 2)
+        val cityScale = CompactArt.rowScale(listOf(cityName), layout.text.w, maxOf(2, heroScale - 1), minScale = 2)
         val metaScale = cityScale
         val gap = maxOf(1, cityScale)
         val heights = buildList {
@@ -351,6 +369,102 @@ object CompactWidgets {
         layout.curve?.let { box ->
             WidgetGraphics.tempCurve(context, box.w, box.h, weather.hourly, weather.daily, pal)?.let {
                 canvas.drawBitmap(it, box.x.toFloat(), box.y.toFloat(), null)
+            }
+        }
+        return WidgetGraphics.sized(context, bmp)
+    }
+
+    /**
+     * The landscape layout (see [CompactArt.layoutWide]): the strip's icon, temperature, place and sky, and the next four
+     * days to the right, each a column of label, icon, temperatures and — if rain is coming that day — the hours.
+     * [content] is the quiet one (the sentence under the number), [detail] the standard one (readouts, rain hours).
+     */
+    fun drawWide(
+        context: Context,
+        widthPx: Int,
+        heightPx: Int,
+        cityName: String,
+        weather: WeatherApi.WeatherData,
+        content: WidgetContent,
+        detail: WidgetContent,
+        texts: Texts,
+        pal: Palette,
+        theme: WidgetTheme,
+        dimmed: Boolean,
+    ): Bitmap {
+        val bmp = Bitmap.createBitmap(max1(widthPx), max1(heightPx), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val tempText = CompactArt.temperatureText(weather.currentTemperature)
+        val readouts = detail.metaReadouts
+        val layout = CompactArt.layoutWide(widthPx, heightPx, tempText, wantMetaRow = readouts.isNotEmpty())
+        val s = layout.strip
+
+        // left half: exactly the strip's
+        val kind = Wmo.wmoToKind(weather.currentWeatherCode)
+        val iconKind = if (!weather.isDay && (kind == "sun" || kind == "partly")) "moon" else kind
+        canvas.drawBitmap(WidgetGraphics.icon(context, iconKind, s.icon.w, BlinkPrefs.frame(context), pal.paper), s.icon.x.toFloat(), s.icon.y.toFloat(), null)
+        val base = pal.large(TempColor.argb(weather.currentTemperature))
+        PixelFont.draw(canvas, tempText, s.temperature.x, s.temperature.y, if (dimmed) HighContrast.dim(base, pal.background) else base, s.tempScale)
+        val dim = pal.dim(theme.dimColorRes)
+        val primary = pal.color(theme.primaryColorRes)
+        val heroScale = CompactArt.rowScale(listOf(content.heroLine), s.text.w, s.rowScale)
+        val cityScale = CompactArt.rowScale(listOf(cityName), s.text.w, maxOf(2, heroScale - 1), minScale = 2)
+        val gap = maxOf(1, cityScale)
+        val heights = buildList {
+            add(PixelFont.ROWS * cityScale)
+            add(PixelFont.ROWS * heroScale)
+            if (s.rows == 3) add(PixelFont.ROWS * cityScale)
+        }
+        var y = s.text.y + (s.text.h - (heights.sum() + (heights.size - 1) * gap)) / 2
+        PixelFont.draw(canvas, CompactArt.ellipsize(cityName, s.text.w, cityScale), s.text.x, y, dim, cityScale)
+        y += heights[0] + gap
+        PixelFont.draw(canvas, CompactArt.ellipsize(content.heroLine, s.text.w, heroScale), s.text.x, y, primary, heroScale)
+        if (s.rows == 3) {
+            y += heights[1] + gap
+            MetaLineArt.render(readouts, s.text.w, heights[2]) { pal.meta(it) }?.let { canvas.drawBitmap(it, s.text.x.toFloat(), y.toFloat(), null) }
+        }
+
+        // right half: the next four days
+        val days = weather.daily.drop(detail.dayOffset).take(4)
+        val line = if (pal.paper) 0x332B3B2B else 0x3355FFFF
+        val washPaint = android.graphics.Paint().apply { color = if (pal.paper) 0x142B3B2B else 0x1055FFFF }
+        val linePaint = android.graphics.Paint().apply { color = line }
+        val amber = pal.color(R.color.widget_amber)
+        val cyan = pal.color(R.color.widget_cyan)
+        val cyanDim = pal.dim(R.color.widget_cyan_dim)
+        val wantPop = detail.dayPop.any { it.isNotBlank() }
+        // One size for the four columns, the smallest any of them needs, so no column's type is larger than its neighbour's.
+        val pairs = layout.days.indices.map { i ->
+            days.getOrNull(i)?.let { "${Math.round(it.tempMax)}°/${Math.round(it.tempMin)}°".replace('-', '–') } ?: "00°/00°"
+        }
+        val sharedScale = layout.days.indices.minOf { CompactArt.layoutDayColumn(layout.days[it], pairs[it], wantPop).scale }
+        layout.days.forEachIndexed { i, box ->
+            val entry = days.getOrNull(i) ?: return@forEachIndexed
+            if (i == 0) canvas.drawRect(box.x.toFloat(), box.y.toFloat(), box.right.toFloat(), box.bottom.toFloat(), washPaint)
+            if (i > 0) canvas.drawRect(box.x.toFloat(), layout.daySeparatorTop.toFloat(), (box.x + 1).toFloat(), layout.daySeparatorBottom.toFloat(), linePaint)
+            val high = "${Math.round(entry.tempMax)}°"
+            val low = "${Math.round(entry.tempMin)}°"
+            val pair = "$high/$low".replace('-', '–')
+            val col = CompactArt.layoutDayColumn(box, pair, wantPop, sharedScale)
+            fun centred(text: String, yy: Int, color: Int, scale: Int) {
+                val clean = CompactArt.ellipsize(text, box.w - 2, scale)
+                PixelFont.draw(canvas, clean, box.x + (box.w - PixelFont.widthUnits(clean) * scale) / 2, yy, color, scale)
+            }
+            val label = if (i == 0) detail.firstDayLabel else WeatherWidgetProvider.dowAbbrev(entry.date, texts)
+            centred(label, col.labelY, primary, maxOf(1, col.scale - 0))
+            val icon = WidgetGraphics.icon(context, Wmo.wmoToKind(entry.weatherCode), col.iconSize, BlinkPrefs.frame(context), pal.paper)
+            canvas.drawBitmap(icon, (box.x + (box.w - icon.width) / 2).toFloat(), col.iconY.toFloat(), null)
+            // high in amber, a dim slash, low in cyan, as in the tall layout
+            val hi = high.replace('-', '–')
+            val lo = low.replace('-', '–')
+            val total = PixelFont.widthUnits(pair) * col.scale
+            var x = box.x + (box.w - total) / 2
+            x = PixelFont.draw(canvas, hi, x, col.tempY, amber, col.scale)
+            x = PixelFont.draw(canvas, "/", x, col.tempY, cyanDim, col.scale)
+            PixelFont.draw(canvas, lo, x, col.tempY, cyan, col.scale)
+            col.popY?.let { py ->
+                val pop = detail.dayPop.getOrNull(i).orEmpty().removePrefix("▽ ")
+                if (pop.isNotBlank()) centred(pop, py, WeatherWidgetProvider.popColor(pal, detail.dayPopStyle[i]), col.scale)
             }
         }
         return WidgetGraphics.sized(context, bmp)

@@ -206,6 +206,19 @@ emulator, and its docstring says how to put English and the clean tone into the 
 notifications, made by hand: `adb shell am broadcast -n <debug package>/.widget.DebugLiveReceiver --es mode rain`
 posts them from a made-up forecast. Keep other apps' notifications out of the crop.
 
+### Rotation: which footprint, and the wide layout
+
+A launcher reports four size options (portrait width and height, landscape width and height); `WidgetSize.fromOptions`
+picks the pair for the current orientation, and that orientation is read from the *display's real size*
+(`WidgetSize.isPortrait`), not from the app context's configuration, which learns of a rotation after the host has
+already reported the new sizes — reading it stale drew the widget for the landscape footprint after turning back to
+portrait. A size change is also looked at once more 700 ms later. A footprint that is wide and short
+(`CompactArt.isWide`: at least 400 dp, 2.6 times as wide as tall, under 140 dp tall: a 4x2 turned landscape) is drawn
+by `CompactWidgets.drawWide` instead of the tall layout, which can only shrink its type to fit the height: the strip's
+icon, temperature, place and sky on the left, the next four days as columns on the right. The size is re-read on every
+render, so portrait brings the tall layout back. Partial updates that target the tall layout's views (the blink tick, the
+"refreshing" spinner) skip a widget that is in the wide or small layouts.
+
 ### Rain by the minute, pollen, official warnings
 
 All three ride on the refresh the widget already makes; `WeatherRepository` fetches them together,
