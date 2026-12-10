@@ -1,0 +1,69 @@
+# Turns conventional commits on main into a release PR (version bump in package.json, CHANGELOG.md,
+# a versionCode bump). Merging that PR creates the vX.Y.Z tag and the GitHub release; the existing
+# release.yml is then called directly, because a tag created with the default GITHUB_TOKEN does not
+# trigger the tag-push workflow. Signing and its secrets stay in release.yml and are passed on with
+# "secrets: inherit"; nothing here reads them.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+      prs_created: ${{ steps.rp.outputs.prs_created }}
+      pr: ${{ steps.rp.outputs.pr }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # release-please cannot bump the integer versionCode, and an APK with the same versionCode cannot
+  # update an installed app, so the release PR gets one extra commit that adds 1 (only once per PR).
+  bump-version-code:
+    needs: release-please
+    if: needs.release-please.outputs.prs_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+          fetch-depth: 0
+      - name: Add 1 to versionCode unless the release PR already did
+        run: |
+          git fetch --quiet origin main
+          file=android/app/build.gradle
+          here=$(sed -n 's/^ *versionCode \([0-9][0-9]*\) *$/\1/p' "$file" | head -1)
+          main=$(git show origin/main:"$file" | sed -n 's/^ *versionCode \([0-9][0-9]*\) *$/\1/p' | head -1)
+          echo "versionCode here=$here main=$main"
+          if [ -z "$here" ] || [ -z "$main" ]; then echo "::error::versionCode line not found"; exit 1; fi
+          if [ "$here" -gt "$main" ]; then echo "already bumped"; exit 0; fi
+          sed -i "s/^\( *versionCode \)$here\( *\)$/\1$((here + 1))\2/" "$file"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: bump versionCode to $((here + 1))"
+          git push
+
+  release:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    secrets: inherit
