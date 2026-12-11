@@ -196,7 +196,6 @@ export function fitReport(): FitReport {
   };
 }
 
-
 // Per-widget-instance background fill transparency (mirrors WidgetTransparency.kt).
 export const TRANSPARENCY_LEVELS = [
   { id: "opaque", label: "100%", alpha: 1 },

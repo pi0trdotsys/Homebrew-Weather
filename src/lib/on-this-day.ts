@@ -55,7 +55,7 @@ export function cleanWikitext(raw: string): string {
   s = s.replace(/\{\{\s*link-interwiki\s*\|\s*([^|{}]+?)\s*(?:\|[^{}]*)?\}\}/gi, "$1");
   s = s.replace(/\{\{\s*C\s*\|\s*([^|{}]+?)\s*\}\}/g, "$1°C");
   // Templates nest, so peel the innermost ones until none are left.
-  for (let prev = ""; prev !== s; ) {
+  for (let prev = ""; prev !== s;) {
     prev = s;
     s = s.replace(/\{\{[^{}]*\}\}/g, "");
   }

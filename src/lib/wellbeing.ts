@@ -4,14 +4,7 @@ import { currentHour, EVENING_HOUR } from "./rain-window";
 
 /** What the footer tip should speak to, most pressing first. */
 export type WellbeingSituation =
-  | "air"
-  | "sun"
-  | "hot"
-  | "cold"
-  | "rain"
-  | "wind"
-  | "night"
-  | "calm";
+  "air" | "sun" | "hot" | "cold" | "rain" | "wind" | "night" | "calm";
 
 // Thresholds mirror WellbeingTips.kt (the source of truth for the wording and
 // for this rule): SUN_FROM_UV, HOT_FROM_C, COLD_UP_TO_C, WIND_FROM_GUST_KMH.

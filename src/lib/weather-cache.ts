@@ -18,13 +18,12 @@ export function saveWeatherCache(entry: CachedWeather) {
   try {
     localStorage.setItem(key(entry.lat, entry.lon), JSON.stringify(entry));
     localStorage.setItem(`${PREFIX}last`, key(entry.lat, entry.lon));
-  } catch {}
+  } catch {
+    // storage full or unavailable: the cache is only a convenience
+  }
 }
 
-export function loadWeatherCache(
-  lat: number,
-  lon: number,
-): CachedWeather | null {
+export function loadWeatherCache(lat: number, lon: number): CachedWeather | null {
   try {
     const raw = localStorage.getItem(key(lat, lon));
     if (!raw) return null;

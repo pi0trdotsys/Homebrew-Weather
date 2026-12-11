@@ -175,10 +175,7 @@ export function WidgetMock4x2({
               className="relative z-10 flex shrink-0 items-center justify-between"
               style={{ height: dp(ROWS.hero), gap: dp(LAYOUT.columnGapDp) }}
             >
-              <div
-                className="flex min-w-0 items-center"
-                style={{ gap: dp(LAYOUT.columnGapDp) }}
-              >
+              <div className="flex min-w-0 items-center" style={{ gap: dp(LAYOUT.columnGapDp) }}>
                 <PixelIcon kind={nowKind} size={dp(LAYOUT.heroIconDp)} />
                 <div className="leading-none">
                   <span
@@ -191,9 +188,7 @@ export function WidgetMock4x2({
                   >
                     {Math.round(nowTemp)}°
                   </span>
-                  <span
-                    style={{ fontSize: TYPE_SCALE.heroUnit, color: WIDGET_COLORS.hudCyanDim }}
-                  >
+                  <span style={{ fontSize: TYPE_SCALE.heroUnit, color: WIDGET_COLORS.hudCyanDim }}>
                     C
                   </span>
                   <div
@@ -290,10 +285,7 @@ export function WidgetMock4x2({
                     >
                       {dayLabel(d.date, i)}
                     </div>
-                    <div
-                      className="grid place-items-center"
-                      style={{ height: dp(GRID_ROWS.icon) }}
-                    >
+                    <div className="grid place-items-center" style={{ height: dp(GRID_ROWS.icon) }}>
                       <PixelIcon kind={kind} size={dp(LAYOUT.gridIconDp)} />
                     </div>
                     <div
@@ -332,9 +324,7 @@ export function WidgetMock4x2({
           className="relative z-10 mt-auto flex shrink-0 items-center"
           style={{ height: dp(ROWS.footer) }}
         >
-          <div
-            style={{ ...ELLIPSIS, fontSize: TYPE_SCALE.footer, color: WIDGET_COLORS.amber }}
-          >
+          <div style={{ ...ELLIPSIS, fontSize: TYPE_SCALE.footer, color: WIDGET_COLORS.amber }}>
             {noLoc ? "> tap [city] to configure" : `> ${sigma}`}
           </div>
         </footer>
