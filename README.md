@@ -22,6 +22,7 @@
 
 [![License](https://img.shields.io/github/license/pi0trdotsys/Homebrew-Weather)](LICENSE)
 [![CI](https://github.com/pi0trdotsys/Homebrew-Weather/actions/workflows/ci.yml/badge.svg)](https://github.com/pi0trdotsys/Homebrew-Weather/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/pi0trdotsys/Homebrew-Weather)](https://scorecard.dev/viewer/?uri=github.com/pi0trdotsys/Homebrew-Weather)
 
 <br/>
 
