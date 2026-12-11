@@ -20,6 +20,14 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  # Called by release-please.yml with the tag it has just created (a tag made with the
+  # default GITHUB_TOKEN does not start the tag-push trigger above).
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to build and publish
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -37,17 +45,22 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # The tag being released: the called-with input, or the pushed tag; empty on a manual run.
+      TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || github.ref }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install
 
       - name: The tag matches package.json
         id: version
         run: |
           version=$(bun -e 'console.log(require("./package.json").version)')
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match package.json version v$version"
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match package.json version v$version"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -59,11 +72,11 @@ jobs:
           bun run build:capacitor
           bun x cap sync android
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
       - name: Restore the signing key
         env:
@@ -115,25 +128,25 @@ jobs:
           cp "$built" "$apk"
           echo "path=$apk" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: homebrew-weather-v${{ steps.version.outputs.version }}
           path: ${{ steps.apk.outputs.path }}
           retention-days: 14
 
       - name: Publish the release
-        if: github.ref_type == 'tag'
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           apk="${{ steps.apk.outputs.path }}"
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          if gh release view "$TAG" >/dev/null 2>&1; then
             # A release made by hand first: keep its notes, add (or replace) the APK.
-            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+            gh release upload "$TAG" "$apk" --clobber
           else
             flags=(--generate-notes)
-            case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
-            gh release create "$GITHUB_REF_NAME" "$apk" --title "Homebrew Weather $GITHUB_REF_NAME" "${flags[@]}"
+            case "$TAG" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$TAG" "$apk" --title "Homebrew Weather $TAG" "${flags[@]}"
           fi
 
       - name: Remove the signing key

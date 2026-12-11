@@ -415,7 +415,11 @@ checks three things:
 
 ## Release checklist
 
-1. Bump `version` in `package.json` and `versionCode` in `android/app/build.gradle`.
+Releases are cut by release-please (see [CONTRIBUTING.md](../CONTRIBUTING.md)): it opens a release
+PR that bumps `version` in `package.json`, the manifest and the changelog, and the workflow adds
+the `versionCode` bump. Do not edit those by hand.
+
+1. Open the release PR (branch `release-please--...`) and check out its branch.
 2. Build and test:
 
    ```bash
@@ -432,19 +436,22 @@ checks three things:
    powershell -ExecutionPolicy Bypass -File scripts/readme-widget-shot.ps1
    ```
 
-5. Commit, push, and wait for CI.
-6. Tag it and push the tag:
+5. Wait for CI on the release PR, then merge it.
+6. Merging the release PR makes release-please create the tag and the GitHub release, and the
+   `Release Please` workflow calls `.github/workflows/release.yml` for that tag (a tag made with
+   the default token does not trigger tag-push workflows on its own). Only if release-please is
+   unavailable, tag by hand and push the tag:
 
    ```bash
    git tag v0.6.0-beta.23 && git push origin v0.6.0-beta.23
    ```
 
-   `.github/workflows/release.yml` then runs the tests, builds and signs the APK with the key
+   `.github/workflows/release.yml` runs the tests, builds and signs the APK with the key
    in the Actions secrets, refuses to publish unless it is signed with the release key
    (`EXPECTED_CERT_SHA256` in the workflow) and is the version the tag names, and attaches it
    to the release, creating the release with generated notes if there isn't one. Edit the
    notes afterwards, or write the release yourself first and the workflow will only add the
-   APK. The tag must equal `v` + the `package.json` version.
+   APK. The tag must equal `v` + the `package.json` version (release-please keeps them in sync).
 
    Steps 2 and 3 on your own machine are still worth doing before tagging: the workflow
    proves the build and the signature, not that the update works on a real phone.
