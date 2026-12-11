@@ -451,7 +451,7 @@ object CompactWidgets {
         }
         // the footer, under both halves
         layout.footer?.let { box ->
-            val clean = CompactArt.ellipsize("> $footerText", box.w, layout.footerScale)
+            val clean = CompactArt.ellipsize(footerText.orEmpty(), box.w, layout.footerScale)
             PixelFont.draw(canvas, clean, box.x, box.y, pal.color(R.color.widget_amber), layout.footerScale)
         }
 

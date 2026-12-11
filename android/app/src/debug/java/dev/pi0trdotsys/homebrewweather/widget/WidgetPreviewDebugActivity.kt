@@ -243,6 +243,17 @@ class WidgetPreviewDebugActivity : Activity() {
         )
         Data.COLD_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0, currentTemperature = -7.0, apparentTemperature = -12.0)
         Data.SNOWING -> CALM_DAY.copy(currentWeatherCode = 73, currentTemperature = -2.0, apparentTemperature = -6.0)
+        Data.SIGNALS -> EVENTFUL_DAY.copy(
+            climate = ClimateNote(deltaMaxC = 8.0, firstFrost = true), smog = SmogReading(4, "Wroclaw", 4, 3),
+            utcOffsetSeconds = 0, daily = realDates(EVENTFUL_DAY.daily),
+            hourly = (0 until 24).map { i ->
+                val t = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:00", java.util.Locale.US)
+                    .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+                    .format(java.util.Date(System.currentTimeMillis() + i * 3_600_000L))
+                val pop = EVENTFUL_DAY.hourly.getOrNull(i)?.precipitationProbability ?: 0
+                WeatherApi.HourlyEntry(t, pop, if (pop >= 60) 61 else 2, 12.0 + 6.0 * Math.sin((i - 3) * Math.PI / 12), true, if (pop >= 60) 0.6 else 0.0)
+            },
+        )
     }
 
     /** [days] with their dates moved to today and the days after it (UTC), so a forecast read at UTC+0 keeps them. */
@@ -302,6 +313,9 @@ class WidgetPreviewDebugActivity : Activity() {
             Shot("live-sun", 368, 176, Data.SUNNY, backdrop = WidgetBackdrop.LIVE),
             Shot("city", 368, 176, Data.CALM, backdrop = WidgetBackdrop.CITY),
             Shot("wide", 410, 96, Data.EVENTFUL),
+            Shot("wide-curve", 640, 110, Data.SIGNALS),
+            Shot("full-signals", 368, 176, Data.SIGNALS, WidgetDensity.FULL),
+            Shot("standard-signals", 368, 176, Data.SIGNALS),
             Shot("wide-paper", 410, 110, Data.RAIN_SOON, appearance = WidgetAppearance.PAPER),
             Shot("wide-night", 410, 88, Data.CLEAR_NIGHT),
             Shot("temp-rain", 72, 72, Data.RAIN_SOON, compact = CompactKind.TEMP),
@@ -387,7 +401,7 @@ class WidgetPreviewDebugActivity : Activity() {
         )
     }
 
-    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING }
+    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING, SIGNALS }
 
     private data class Preview(
         val label: String,
