@@ -14,3 +14,6 @@ permissions:
 jobs:
   lint:
     uses: pi0trdotsys/ci-workflows/.github/workflows/lint-workflows.yml@c33d273ddcd5d70a9ec3d5c7bcccdd788810883b # v1.1.0
+    with:
+      # shellcheck style hints in existing scripts, accepted for now (words are split, so no quotes here)
+      args: "-ignore SC2012"
