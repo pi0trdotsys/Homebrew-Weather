@@ -57,6 +57,7 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "severeEnabled",
   "statusBarTempEnabled",
   "liveRainEnabled",
+  "commuteEnabled",
 ];
 
 export const Route = createFileRoute("/settings")({
@@ -508,6 +509,79 @@ function Settings() {
             {"// "}
             {t.toneHints[tone]} · {t.toneApplies}
           </p>
+        </div>
+
+        <div>
+          <div className="mb-2 text-[color:var(--phosphor-dim)] uppercase tracking-widest">
+            {t.signalsSection}
+          </div>
+          <div className="space-y-2">
+            <Toggle
+              label={t.climateToggle}
+              checked={notif.climateEnabled}
+              onChange={(v) => patch({ climateEnabled: v })}
+            />
+            <Toggle
+              label={t.smogToggle}
+              checked={notif.smogEnabled}
+              onChange={(v) => patch({ smogEnabled: v })}
+            />
+            <Toggle
+              label={t.nightSkyToggle}
+              checked={notif.nightSkyEnabled}
+              onChange={(v) => patch({ nightSkyEnabled: v })}
+            />
+            <div className="text-[color:var(--phosphor-dim)] px-1 pt-1 text-sm">
+              {t.activityLabel}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {t.activityNames.map((name, id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => patch({ activity: id })}
+                  aria-pressed={notif.activity === id}
+                  className={
+                    "border px-2 py-2 text-xs uppercase tracking-widest " +
+                    (notif.activity === id
+                      ? "border-[color:var(--phosphor)] bg-[color:var(--phosphor)] text-black"
+                      : "border-[color:var(--phosphor-dim)]/40 hover:border-[color:var(--phosphor)]")
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <Toggle
+              label={t.commuteToggle}
+              checked={notif.commuteEnabled}
+              onChange={(v) => patch({ commuteEnabled: v })}
+            />
+            <HourSelect
+              label={t.from}
+              value={notif.commuteHour}
+              hours={[5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18]}
+              disabled={!notif.commuteEnabled}
+              onChange={(h) => patch({ commuteHour: h })}
+            />
+            <ThresholdInput
+              label={t.commuteHoursLabel}
+              value={notif.commuteHours}
+              disabled={!notif.commuteEnabled}
+              onChange={(v) => patch({ commuteHours: v })}
+              suffix="h"
+              min={1}
+              max={6}
+            />
+            <Toggle
+              label={t.commuteWeekdaysToggle}
+              checked={notif.commuteWeekdays}
+              onChange={(v) => patch({ commuteWeekdays: v })}
+            />
+            <p className="px-1 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
+              {t.signalsNote}
+            </p>
+          </div>
         </div>
 
         <div>

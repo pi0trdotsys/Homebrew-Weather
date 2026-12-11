@@ -222,17 +222,18 @@ object CompactWidgets {
         // The sentence under the number is the quiet one; the exceptions (a warning, wind, UV...) come from
         // the standard density, where the main widget would put them on its meta line.
         val pollen = CapacitorStorage.pollenEnabled(context)
-        val quiet = WidgetContent.build(weather, WidgetDensity.MINIMAL, offline = !online, texts = texts, pollen = pollen)
+        val extras = CapacitorStorage.extras(context)
+        val quiet = WidgetContent.build(weather, WidgetDensity.MINIMAL, offline = !online, texts = texts, pollen = pollen, extras = extras)
         val content = quiet.copy(
-            metaReadouts = WidgetContent.build(weather, WidgetDensity.STANDARD, offline = !online, texts = texts, pollen = pollen).metaReadouts,
+            metaReadouts = WidgetContent.build(weather, WidgetDensity.STANDARD, offline = !online, texts = texts, pollen = pollen, extras = extras).metaReadouts,
         )
         val lookTheme = if (theme == WidgetTheme.AUTO_HEALTH) WeatherWidgetProvider.computeHealthTheme(weather) else theme
         val bitmap = when (kind) {
             CompactKind.TEMP -> drawTemp(context, widthPx, heightPx, weather, content, pal, dimmed, now)
             CompactKind.STRIP -> drawStrip(context, widthPx, heightPx, city.name, weather, content, pal, lookTheme, dimmed)
             CompactKind.WIDE -> drawWide(
-                context, widthPx, heightPx, city.name, weather, content,
-                WidgetContent.build(weather, WidgetDensity.STANDARD, offline = !online, texts = texts, pollen = pollen),
+                context, appWidgetId, widthPx, heightPx, city.name, weather, content,
+                WidgetContent.build(weather, WidgetDensity.STANDARD, offline = !online, texts = texts, pollen = pollen, extras = extras),
                 texts, pal, lookTheme, dimmed,
             )
         }
@@ -379,8 +380,19 @@ object CompactWidgets {
      * days to the right, each a column of label, icon, temperatures and — if rain is coming that day — the hours.
      * [content] is the quiet one (the sentence under the number), [detail] the standard one (readouts, rain hours).
      */
+    /** The footer line the tall layout would show, chosen the same way (see [FooterContent]). */
+    private fun footerLine(context: Context, appWidgetId: Int, texts: Texts, weather: WeatherApi.WeatherData): String? {
+        val seed = (System.currentTimeMillis() / (60 * 60 * 1000L)).toInt() + Math.floorMod(appWidgetId, 997)
+        val kind = Wmo.wmoToKind(weather.currentWeatherCode)
+        return FooterContent.line(
+            context, CapacitorStorage.footerSource(context), CapacitorStorage.tone(context), texts.lang,
+            weather, kind, !weather.isDay, seed,
+        ).takeIf { it.isNotBlank() }
+    }
+
     fun drawWide(
         context: Context,
+        appWidgetId: Int,
         widthPx: Int,
         heightPx: Int,
         cityName: String,
@@ -396,7 +408,14 @@ object CompactWidgets {
         val canvas = Canvas(bmp)
         val tempText = CompactArt.temperatureText(weather.currentTemperature)
         val readouts = detail.metaReadouts
-        val layout = CompactArt.layoutWide(widthPx, heightPx, tempText, wantMetaRow = readouts.isNotEmpty())
+        val density = context.resources.displayMetrics.density
+        val hasCurve = weather.hourly.take(WidgetGraphics.CURVE_HOURS).count { !it.temperature.isNaN() } >= WidgetGraphics.CURVE_MIN_POINTS
+        val footerText = if (heightPx / density >= CompactArt.WIDE_FOOTER_MIN_HEIGHT_DP) footerLine(context, appWidgetId, texts, weather) else null
+        val layout = CompactArt.layoutWide(
+            widthPx, heightPx, tempText, wantMetaRow = readouts.isNotEmpty(),
+            wantCurve = hasCurve && widthPx.toFloat() / heightPx >= CompactArt.WIDE_CURVE_MIN_RATIO,
+            wantFooter = footerText != null,
+        )
         val s = layout.strip
 
         // left half: exactly the strip's
@@ -422,6 +441,18 @@ object CompactWidgets {
         if (s.rows == 3) {
             y += heights[1] + gap
             MetaLineArt.render(readouts, s.text.w, heights[2]) { pal.meta(it) }?.let { canvas.drawBitmap(it, s.text.x.toFloat(), y.toFloat(), null) }
+        }
+
+        // the next 24 hours, with the rain against them
+        layout.curve?.let { box ->
+            WidgetGraphics.tempCurve(context, box.w, box.h, weather.hourly, weather.daily, pal)?.let {
+                canvas.drawBitmap(it, box.x.toFloat(), box.y.toFloat(), null)
+            }
+        }
+        // the footer, under both halves
+        layout.footer?.let { box ->
+            val clean = CompactArt.ellipsize("> $footerText", box.w, layout.footerScale)
+            PixelFont.draw(canvas, clean, box.x, box.y, pal.color(R.color.widget_amber), layout.footerScale)
         }
 
         // right half: the next four days

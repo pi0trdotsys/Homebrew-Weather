@@ -227,7 +227,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 // Read against the real clock, like the full render does.
                 val weather = WidgetPrefs.getCachedWeather(context, id)?.rebasedTo(System.currentTimeMillis())
                 val content = weather?.let {
-                    WidgetContent.build(it, WidgetPrefs.getDensity(context, id), offline = false, texts = CapacitorStorage.lang(context).texts, pollen = CapacitorStorage.pollenEnabled(context))
+                    WidgetContent.build(it, WidgetPrefs.getDensity(context, id), offline = false, texts = CapacitorStorage.lang(context).texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context))
                 }
                 val pal = paletteFor(context, id, weather?.isDay)
                 val rows = content?.rows() ?: WidgetMetrics.Rows.ALL
@@ -997,7 +997,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             // see WidgetContent for the "show the exceptions" rules and
             // WidgetMetrics.Rows for why sizing has to follow content now.
             val density = WidgetPrefs.getDensity(context, appWidgetId)
-            val content = WidgetContent.build(weather, density, offline = !online, texts = texts, pollen = CapacitorStorage.pollenEnabled(context))
+            val content = WidgetContent.build(weather, density, offline = !online, texts = texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context))
             val metrics = size.metrics(content.rows())
             applyMetrics(context, rv, metrics)
 

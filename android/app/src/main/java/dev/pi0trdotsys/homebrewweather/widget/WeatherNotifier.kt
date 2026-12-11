@@ -206,6 +206,26 @@ object WeatherNotifier {
             checkGust(context, scope, city, weather, tone, texts)
         }
         if (CapacitorStorage.eveningEnabled(context)) checkEvening(context, scope, city, weather, texts)
+        if (CapacitorStorage.commuteEnabled(context)) checkCommute(context, scope, city, weather, texts)
+    }
+
+    /** One warning a day, in the 90 minutes before the user's trip, if the trip is wet ([CommuteAlert]). */
+    private fun checkCommute(
+        context: Context,
+        scope: Int,
+        city: WidgetCity,
+        weather: WeatherApi.WeatherData,
+        texts: Texts,
+    ) {
+        val today = todayIso()
+        if (NotifStatePrefs.lastCommuteDate(context, scope) == today) return
+        val now = Calendar.getInstance()
+        val alert = CommuteAlert.evaluate(
+            CapacitorStorage.commuteWindow(context), weather.hourly,
+            now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE), now.get(Calendar.DAY_OF_WEEK) - 1,
+        ) ?: return
+        NotifStatePrefs.setCommuteDate(context, scope, today)
+        notify(context, scope * 100 + 11, CHANNEL_RAIN, titleFor(city), texts.commuteAlert(alert.kind, alert.from, alert.to), city = city)
     }
 
     /**

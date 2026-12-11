@@ -122,6 +122,7 @@ data class WidgetContent(
             texts: Texts = PlTexts,
             nowMillis: Long = System.currentTimeMillis(),
             pollen: Boolean = true,
+            extras: Extras = Extras(),
         ): WidgetContent {
             val nowKind = Wmo.wmoToKind(weather.currentWeatherCode).let {
                 if (!weather.isDay && (it == "sun" || it == "partly")) "moon" else it
@@ -205,13 +206,13 @@ data class WidgetContent(
                 // all four came out the same bar). Only when there are enough hours.
                 showCurve = full && weather.hourly.count { !it.temperature.isNaN() } >= WidgetGraphics.CURVE_MIN_POINTS,
                 metaReadouts = when (density) {
-                    WidgetDensity.FULL -> fullMetaReadouts(weather, texts, nowMillis, pollen)
-                    WidgetDensity.STANDARD -> notableReadouts(weather, texts, nowMillis, pollen).take(NOTABLE_MAX)
+                    WidgetDensity.FULL -> fullMetaReadouts(weather, texts, nowMillis, pollen, extras)
+                    WidgetDensity.STANDARD -> notableReadouts(weather, texts, nowMillis, pollen, extras).take(NOTABLE_MAX)
                     WidgetDensity.MINIMAL -> emptyList()
                 },
                 metaLine = when (density) {
-                    WidgetDensity.FULL -> fullMeta(weather, texts, nowMillis, pollen)
-                    WidgetDensity.STANDARD -> notableMeta(weather, texts, nowMillis, pollen)
+                    WidgetDensity.FULL -> fullMeta(weather, texts, nowMillis, pollen, extras)
+                    WidgetDensity.STANDARD -> notableMeta(weather, texts, nowMillis, pollen, extras)
                     WidgetDensity.MINIMAL -> null
                 },
                 showFooter = !minimal,
@@ -265,6 +266,41 @@ data class WidgetContent(
         /** The meta line holds at most this many ordinary readouts: it is one row wide. */
         const val NOTABLE_MAX = 3
 
+        /** Smog, the day's comparison with the usual, the frost and the sky — what [Extras] asks for, and the data has. */
+        private fun signalReadouts(weather: WeatherApi.WeatherData, texts: Texts, nowMillis: Long, extras: Extras, always: Boolean): List<Readout> {
+            val out = mutableListOf<Readout>()
+            if (extras.smog) {
+                weather.smog?.takeIf { always || it.level >= Smog.NOTABLE_LEVEL }?.let {
+                    out += Readout(MetaGlyph.SMOG, texts.smogLabel(it.level), texts.smog(it.level, it.place), if (it.level >= 4) MetaTint.CRIMSON else if (it.level >= 3) MetaTint.AMBER else MetaTint.DIM)
+                }
+            }
+            if (extras.climate) {
+                weather.climate?.let { c ->
+                    if (c.firstFrost) out += Readout(MetaGlyph.SNOWFLAKE, texts.firstFrostShort, texts.firstFrost, MetaTint.CYAN)
+                    if (ClimateNormals.notable(c.deltaMaxC)) {
+                        val d = c.deltaMaxC.roundToInt()
+                        out += Readout(
+                            MetaGlyph.THERMOMETER, (if (d > 0) "+" else "") + "$d°", texts.vsUsual(d),
+                            if (d > 0) MetaTint.AMBER else MetaTint.CYAN,
+                        )
+                    }
+                }
+            }
+            if (extras.night) {
+                when {
+                    NightSky.stargazing(weather, nowMillis) -> out += Readout(MetaGlyph.MOON, texts.starsShort, texts.stargazing, MetaTint.CYAN)
+                    NightSky.phase(nowMillis) == NightSky.Phase.FULL -> out += Readout(MetaGlyph.MOON, texts.fullMoonShort, texts.fullMoon)
+                    NightSky.phase(nowMillis) == NightSky.Phase.NEW -> out += Readout(MetaGlyph.MOON, texts.newMoonShort, texts.newMoon)
+                }
+            }
+            if (extras.activity != Activity.OFF) {
+                ActivityWindow.best(weather.hourly, extras.activity, localHour(weather) ?: 0)?.let {
+                    out += Readout(MetaGlyph.CLOCK, "${it.from}-${it.to}", texts.goodWindow(extras.activity, it.from, it.to), MetaTint.GREEN)
+                }
+            }
+            return out
+        }
+
         /**
          * The secondary conditions that are out of the ordinary, most useful first
          * (official warning, sun, pollen, rain amount, gusts, UV, feels-like, wind,
@@ -276,11 +312,13 @@ data class WidgetContent(
             texts: Texts = PlTexts,
             nowMillis: Long = System.currentTimeMillis(),
             pollen: Boolean = true,
+            extras: Extras = Extras(),
         ): List<Readout> {
             val out = mutableListOf<Readout>()
             officialReadout(weather, texts)?.let { out += it }
             sunReadout(weather, texts, nowMillis)?.let { out += it }
             if (pollen) pollenReadout(weather, texts)?.let { out += it }
+            out += signalReadouts(weather, texts, nowMillis, extras, always = false)
             remainingTodayMm(weather)?.takeIf { it >= RAIN_AMOUNT_NOTABLE_MM }?.let { out += rainReadout(it, texts) }
             val gust = weather.windGustKmh
             if (!gust.isNaN() && gust >= GUST_NOTABLE_KMH) {
@@ -310,7 +348,8 @@ data class WidgetContent(
             texts: Texts = PlTexts,
             nowMillis: Long = System.currentTimeMillis(),
             pollen: Boolean = true,
-        ): String? = notableReadouts(weather, texts, nowMillis, pollen)
+            extras: Extras = Extras(),
+        ): String? = notableReadouts(weather, texts, nowMillis, pollen, extras)
             .take(NOTABLE_MAX).takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.plain }
 
         private fun officialReadout(weather: WeatherApi.WeatherData, texts: Texts): Readout? =
@@ -365,10 +404,12 @@ data class WidgetContent(
             texts: Texts = PlTexts,
             nowMillis: Long = System.currentTimeMillis(),
             pollen: Boolean = true,
+            extras: Extras = Extras(),
         ): String? = listOfNotNull(
             officialReadout(weather, texts)?.plain,
             sunReadout(weather, texts, nowMillis)?.plain,
             pollenReadout(weather, texts)?.plain.takeIf { pollen },
+            *signalReadouts(weather, texts, nowMillis, extras, always = true).map { it.plain }.toTypedArray(),
             fullReadouts(weather, texts),
         )
             .takeIf { it.isNotEmpty() }?.joinToString("  ·  ")
@@ -384,11 +425,13 @@ data class WidgetContent(
             texts: Texts = PlTexts,
             nowMillis: Long = System.currentTimeMillis(),
             pollen: Boolean = true,
+            extras: Extras = Extras(),
         ): List<Readout> {
             val out = mutableListOf<Readout>()
             officialReadout(weather, texts)?.let { out += it }
             sunReadout(weather, texts, nowMillis)?.let { out += it }
             if (pollen) pollenReadout(weather, texts)?.let { out += it }
+            out += signalReadouts(weather, texts, nowMillis, extras, always = true)
             weather.apparentTemperature.takeIf { !it.isNaN() }?.roundToInt()?.let {
                 out += Readout(MetaGlyph.THERMOMETER, "$it°", "$it°")
             }
@@ -417,3 +460,12 @@ data class WidgetContent(
         )
     }
 }
+
+/** The newer signals the user can switch off, and the one activity they asked for. */
+data class Extras(
+    val climate: Boolean = true,
+    val smog: Boolean = true,
+    val night: Boolean = true,
+    val activity: Activity = Activity.OFF,
+)
+

@@ -145,6 +145,39 @@ class CompactArtTest {
     }
 
     @Test
+    fun `the wide layout adds a curve and a footer without crushing the days or leaving the widget`() {
+        for ((w, h) in listOf(1000 to 250, 1300 to 300, 1700 to 270, 1920 to 270, 2100 to 330)) {
+            val l = CompactArt.layoutWide(w, h, "18°", wantMetaRow = true, wantCurve = true, wantFooter = true)
+            val tag = "${w}x$h"
+            val footer = l.footer!!
+            assertTrue("footer $tag", inside(footer, w, h))
+            assertTrue("footer type is legible $tag", l.footerScale >= 2)
+            l.days.forEach { assertTrue("day $tag", inside(it, w, h)); assertTrue("day clear of footer $tag", it.bottom <= footer.y) }
+            assertTrue("text clear of footer $tag", l.strip.text.bottom <= footer.y)
+            l.curve?.let { c ->
+                assertTrue("curve $tag", inside(c, w, h))
+                assertTrue("curve between text and days $tag", l.strip.text.right <= c.x && c.right <= l.days.first().x)
+                assertTrue("curve clear of footer $tag", c.bottom <= footer.y)
+            }
+            l.days.zipWithNext().forEach { (a, b) -> assertTrue("columns do not overlap $tag", a.right <= b.x) }
+        }
+    }
+
+    @Test
+    fun `without the options the wide layout is what it was`() {
+        val l = CompactArt.layoutWide(1700, 270, "18°", wantMetaRow = true)
+        assertNull(l.curve)
+        assertNull(l.footer)
+    }
+
+    @Test
+    fun `a tight width drops the curve and keeps the days`() {
+        val l = CompactArt.layoutWide(1000, 300, "18°", wantMetaRow = true, wantCurve = true)
+        assertNull("no room for a curve", l.curve)
+        assertEquals(4, l.days.size)
+    }
+
+    @Test
     fun `a day column fits its pieces, top to bottom, inside the box`() {
         for (h in listOf(160, 220, 300)) {
             for (w in listOf(120, 180, 260)) {

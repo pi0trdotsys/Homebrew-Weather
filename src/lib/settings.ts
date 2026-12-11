@@ -145,6 +145,20 @@ export type NotificationSettings = {
   // Off by default: a new notification nobody has asked for yet.
   eveningEnabled: boolean;
   eveningHour: number; // local hour, 0-23
+  // What the widget may say beyond the weather itself (all read by the native side).
+  // Today against the usual for the date, and the first frost of the season.
+  climateEnabled: boolean;
+  // The air index of the nearest state monitoring station (GIOŚ; Poland only).
+  smogEnabled: boolean;
+  // Full and new moon, and a clear dark night worth looking up at.
+  nightSkyEnabled: boolean;
+  // The best window of the day for an activity: 0 off, 1 run, 2 bike, 3 laundry.
+  activity: number;
+  // A warning timed to the user's trip: when it starts, how long, weekdays only.
+  commuteEnabled: boolean;
+  commuteHour: number; // local hour, 0-23
+  commuteHours: number; // 1-6
+  commuteWeekdays: boolean;
 };
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
@@ -169,6 +183,14 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   briefHour: 7,
   eveningEnabled: false,
   eveningHour: 20,
+  climateEnabled: true,
+  smogEnabled: true,
+  nightSkyEnabled: true,
+  activity: 0,
+  commuteEnabled: false,
+  commuteHour: 7,
+  commuteHours: 2,
+  commuteWeekdays: true,
 };
 
 const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
@@ -193,6 +215,14 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   briefHour: "settings:brief-hour",
   eveningEnabled: "settings:evening-enabled",
   eveningHour: "settings:evening-hour",
+  climateEnabled: "settings:climate-enabled",
+  smogEnabled: "settings:smog-enabled",
+  nightSkyEnabled: "settings:night-sky-enabled",
+  activity: "settings:activity",
+  commuteEnabled: "settings:commute-enabled",
+  commuteHour: "settings:commute-hour",
+  commuteHours: "settings:commute-hours",
+  commuteWeekdays: "settings:commute-weekdays",
 };
 
 // The app's voice, applied to the widget footer, notifications and the

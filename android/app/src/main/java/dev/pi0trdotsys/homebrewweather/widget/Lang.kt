@@ -94,6 +94,24 @@ interface Texts {
     fun officialShort(event: String, degree: Int): String
     fun officialTitle(event: String, degree: Int): String
 
+    // ---- signals: air station, climate, sky, activity ---------------------
+    /** GIOŚ index 0..5 as a word: "dobry", "zły". */
+    fun smogLabel(level: Int): String
+    fun smog(level: Int, place: String): String
+    /** [delta] is today's high minus the usual, whole degrees, never 0. */
+    fun vsUsual(delta: Int): String
+    val firstFrostShort: String
+    val firstFrost: String
+    val starsShort: String
+    val stargazing: String
+    val fullMoonShort: String
+    val fullMoon: String
+    val newMoonShort: String
+    val newMoon: String
+    fun goodWindow(activity: Activity, from: Int, to: Int): String
+    /** The notification for [CommuteAlert]. */
+    fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int): String
+
     /** "od 18.11 19:00 do 19.11 01:00" — [from] and [to] are local ISO times. */
     fun officialValidity(from: String, to: String): String
 
@@ -325,6 +343,32 @@ object PlTexts : Texts {
 
     override fun officialShort(event: String, degree: Int) = "IMGW: ${event.lowercase()} $degree°"
     override fun officialTitle(event: String, degree: Int) = "Ostrzeżenie IMGW, $degree. stopnia: ${event.lowercase()}"
+
+    override fun smogLabel(level: Int) = listOf("b. dobry", "dobry", "umiark.", "dostat.", "zły", "b. zły").getOrElse(level) { "?" }
+    override fun smog(level: Int, place: String) =
+        "powietrze: " + listOf("bardzo dobre", "dobre", "umiarkowane", "dostateczne", "złe", "bardzo złe").getOrElse(level) { "?" } +
+            (if (place.isNotBlank()) " ($place)" else "")
+    override fun vsUsual(delta: Int) =
+        if (delta > 0) "o $delta° cieplej niż zwykle" else "o ${-delta}° chłodniej niż zwykle"
+    override val firstFrostShort = "mróz"
+    override val firstFrost = "pierwszy przymrozek sezonu"
+    override val starsShort = "gwiazdy"
+    override val stargazing = "dziś niebo na gwiazdy"
+    override val fullMoonShort = "pełnia"
+    override val fullMoon = "pełnia księżyca"
+    override val newMoonShort = "nów"
+    override val newMoon = "nów księżyca"
+    override fun goodWindow(activity: Activity, from: Int, to: Int) = when (activity) {
+        Activity.RUN -> "dobre okno na bieganie: $from-$to"
+        Activity.BIKE -> "dobre okno na rower: $from-$to"
+        Activity.LAUNDRY -> "pranie wyschnie na dworze: $from-$to"
+        Activity.OFF -> ""
+    }
+    override fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int) = when (kind) {
+        CommuteAlert.Kind.RAIN -> "Deszcz w drodze, $from-$to. Weź parasol."
+        CommuteAlert.Kind.SNOW -> "Śnieg w drodze, $from-$to. Zaplanuj zapas czasu."
+        CommuteAlert.Kind.STORM -> "Burza w drodze, $from-$to. Rozważ inną porę."
+    }
     override fun officialValidity(from: String, to: String) = "od ${shortDateTime(from)} do ${shortDateTime(to)}"
 
     override fun inMinutes(min: Int) = "za $min min"
@@ -609,6 +653,32 @@ object EnTexts : Texts {
     // IMGW's own wording is Polish; the event name stays as the met office wrote it.
     override fun officialShort(event: String, degree: Int) = "IMGW: ${event.lowercase()} $degree°"
     override fun officialTitle(event: String, degree: Int) = "IMGW warning, level $degree: ${event.lowercase()}"
+
+    override fun smogLabel(level: Int) = listOf("v. good", "good", "fair", "poor", "bad", "v. bad").getOrElse(level) { "?" }
+    override fun smog(level: Int, place: String) =
+        "air: " + listOf("very good", "good", "moderate", "unsatisfactory", "bad", "very bad").getOrElse(level) { "?" } +
+            (if (place.isNotBlank()) " ($place)" else "")
+    override fun vsUsual(delta: Int) =
+        if (delta > 0) "$delta° warmer than usual" else "${-delta}° colder than usual"
+    override val firstFrostShort = "frost"
+    override val firstFrost = "first frost of the season"
+    override val starsShort = "stars"
+    override val stargazing = "clear dark sky tonight"
+    override val fullMoonShort = "full"
+    override val fullMoon = "full moon"
+    override val newMoonShort = "new"
+    override val newMoon = "new moon"
+    override fun goodWindow(activity: Activity, from: Int, to: Int) = when (activity) {
+        Activity.RUN -> "good window for a run: $from-$to"
+        Activity.BIKE -> "good window for a ride: $from-$to"
+        Activity.LAUNDRY -> "laundry will dry outside: $from-$to"
+        Activity.OFF -> ""
+    }
+    override fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int) = when (kind) {
+        CommuteAlert.Kind.RAIN -> "Rain on your way, $from-$to. Take an umbrella."
+        CommuteAlert.Kind.SNOW -> "Snow on your way, $from-$to. Allow extra time."
+        CommuteAlert.Kind.STORM -> "Storm on your way, $from-$to. Consider another time."
+    }
     override fun officialValidity(from: String, to: String) = "from ${shortDateTime(from)} to ${shortDateTime(to)}"
 
     override fun inMinutes(min: Int) = "in $min min"

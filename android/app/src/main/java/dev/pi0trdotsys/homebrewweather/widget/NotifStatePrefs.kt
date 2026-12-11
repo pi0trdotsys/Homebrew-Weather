@@ -55,6 +55,14 @@ object NotifStatePrefs {
         prefs(context).edit().putString("brief_date_$appWidgetId", isoDate).apply()
     }
 
+    /** Date the commute warning last went out for this place. */
+    fun lastCommuteDate(context: Context, appWidgetId: Int): String? =
+        prefs(context).getString("commute_date_$appWidgetId", null)
+
+    fun setCommuteDate(context: Context, appWidgetId: Int, isoDate: String) {
+        prefs(context).edit().putString("commute_date_$appWidgetId", isoDate).apply()
+    }
+
     /** Date the evening preview of tomorrow last went out for this widget. */
     fun lastEveningDate(context: Context, appWidgetId: Int): String? =
         prefs(context).getString("evening_date_$appWidgetId", null)

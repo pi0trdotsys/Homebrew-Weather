@@ -124,12 +124,41 @@ object CompactArt {
      * the strip would leave empty, the next four days as columns of label, icon, temperatures and rain.
      * [days] are the four column boxes, left to right; the first is today's.
      */
-    class WideLayout(val strip: StripLayout, val days: List<Box>, val daySeparatorTop: Int, val daySeparatorBottom: Int)
+    class WideLayout(
+        val strip: StripLayout,
+        val days: List<Box>,
+        val daySeparatorTop: Int,
+        val daySeparatorBottom: Int,
+        /** The next 24 hours as a curve, between the text and the days; null when the width is too tight for it. */
+        val curve: Box? = null,
+        /** The footer line across the bottom, in [footerScale]; null when there is no room or nothing to say. */
+        val footer: Box? = null,
+        val footerScale: Int = 0,
+    )
 
-    fun layoutWide(w: Int, h: Int, tempText: String, wantMetaRow: Boolean): WideLayout {
+    /** The curve is worth its width only when the footprint is this much wider than tall. */
+    const val WIDE_CURVE_MIN_RATIO = 4.2f
+
+    /** The footer line needs a height of at least this, in dp, to sit under the columns without crushing them. */
+    const val WIDE_FOOTER_MIN_HEIGHT_DP = 100
+
+    /** The footer's type scale for a widget [h] px tall. */
+    fun footerScaleFor(h: Int): Int = max(2, (h * 0.05f / PixelFont.ROWS).roundToInt())
+
+    fun layoutWide(
+        w: Int,
+        h: Int,
+        tempText: String,
+        wantMetaRow: Boolean,
+        wantCurve: Boolean = false,
+        wantFooter: Boolean = false,
+    ): WideLayout {
         val base = layoutStrip(w, h, tempText, wantCurve = false, wantMetaRow = wantMetaRow)
         val pad = max(3, (h * 0.08f).roundToInt())
-        val innerH = max(1, h - 2 * pad)
+        val footerScale = if (wantFooter) footerScaleFor(h) else 0
+        val footerH = footerScale * PixelFont.ROWS
+        val bodyReserve = if (wantFooter) footerH + pad else 0
+        val innerH = max(1, h - 2 * pad - bodyReserve)
         // Smaller than the strip's: here the width is shared with four days, and the sky's sentence matters more than
         // a number the size of the widget.
         val iconSize = max(8, (innerH * 0.5f).roundToInt())
@@ -142,13 +171,19 @@ object CompactArt {
         val restLeft = temperature.right + pad * 2
         val rest = max(0, w - pad - restLeft)
         val textW = (rest * 0.40f).toInt()
-        val daysLeft = restLeft + textW + pad
+        val rightLeft = restLeft + textW + pad
+        val rightW = max(0, w - pad - rightLeft)
+        // The curve takes a third of what is left of the right-hand side, if it is wanted and the days keep columns wide enough.
+        val curveW = if (wantCurve) (rightW * 0.34f).toInt() else 0
+        val curve = if (curveW >= innerH && rightW - curveW >= innerH * 4 * 0.6f) Box(rightLeft, pad, curveW, innerH) else null
+        val daysLeft = if (curve != null) curve.right + pad else rightLeft
         val daysW = max(0, w - pad - daysLeft)
         val col = daysW / 4
         val days = List(4) { Box(daysLeft + it * col, pad, col, innerH) }
         val text = Box(restLeft, base.text.y, textW, base.text.h)
         val strip = StripLayout(icon, temperature, tempScale, text, base.rowScale, base.rows, null)
-        return WideLayout(strip, days, pad, pad + innerH)
+        val footer = if (wantFooter) Box(pad, h - pad - footerH, w - 2 * pad, footerH) else null
+        return WideLayout(strip, days, pad, pad + innerH, curve, footer, footerScale)
     }
 
     /** What one day column holds, top to bottom, sized to its box: scale of the text and the icon's size. */

@@ -134,6 +134,10 @@ object WeatherApi {
         val pollen: PollenReading? = null,
         // Active or imminent official warnings for the place's county, best-effort (see [ImgwWarnings]).
         val official: List<OfficialWarning> = emptyList(),
+        // Today against the usual, and the first frost (see [ClimateNormals]); null when unknown or off.
+        val climate: ClimateNote? = null,
+        // The nearest state station's air index (see [Smog]); null outside Poland, when unknown or off.
+        val smog: SmogReading? = null,
     ) {
         /**
          * This forecast as it should read *now*, however long ago it was
@@ -193,7 +197,7 @@ object WeatherApi {
      * it moves on to in the evening (WidgetContent.EVENING_HOUR). */
     const val DAILY_DAYS = 5
 
-    private fun httpGetJson(urlStr: String): JSONObject {
+    internal fun httpGetJson(urlStr: String): JSONObject {
         val conn = URL(urlStr).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "GET"

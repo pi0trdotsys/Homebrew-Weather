@@ -69,7 +69,8 @@ bun run dev:bun
 
 </div>
 
-A settled day is a temperature and the days ahead. The widget adds a line only when
+A settled day is a temperature and the days ahead. Turned on its side, a wide widget adds the next
+24 hours as a curve and a line of its own along the bottom. The widget adds a line only when
 it has earned one: **rain in twenty minutes**, a **storm**, **high pollen**, a **warning** from the weather
 service. Then it goes quiet again.
 
@@ -92,6 +93,11 @@ warnings, not jokes       storm, hail, gale, extreme heat: plain and immediate
 official warnings         the Polish IMGW's, beside the ones worked out from the forecast
 air, pollen, UV, gusts    only when they are high enough to matter
 the sun                   "sunset in 40 min", only in that last hour
+against the usual         "8° warmer than usual", "first frost of the season"
+the air, as measured      the nearest state station's index, in Poland, when it turns bad
+the sky at night          full and new moon, and a clear dark night worth looking up at
+a good window             "good window for a run: 18-19" (running, cycling, drying laundry)
+on your way               a warning timed to the trip you choose, in the hour and a half before
 ```
 
 <br/>

@@ -190,10 +190,15 @@ object WeatherRepository {
         val fresh = WeatherApi.fetchWeather(city.lat, city.lon)
         val air = WeatherApi.fetchAirQuality(city.lat, city.lon)
         val official = ImgwWarnings.forPlace(context, city.lat, city.lon, fresh.utcOffsetSeconds, System.currentTimeMillis())
+        // Both are best-effort and, like the rest, fall back to the last good value rather than vanish on a bad request.
+        val climate = if (CapacitorStorage.climateEnabled(context)) ClimateNormals.noteFor(context, city, fresh) ?: cached?.climate else null
+        val smog = if (CapacitorStorage.smogEnabled(context)) Smog.forPlace(context, city.lat, city.lon) ?: cached?.smog else null
         return fresh.copy(
             usAqi = air?.aqi ?: cached?.usAqi?.takeIf { it >= 0 } ?: -1,
             pollen = air?.pollen ?: cached?.pollen,
             official = official ?: cached?.official ?: emptyList(),
+            climate = climate,
+            smog = smog,
         )
     }
 }

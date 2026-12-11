@@ -355,6 +355,16 @@ object WidgetPrefs {
                         )
                     }
                 } ?: emptyList(),
+                climate = o.optJSONObject("climate")?.let { c ->
+                    ClimateNote(
+                        deltaMaxC = if (c.has("d")) c.optDouble("d", Double.NaN) else Double.NaN,
+                        firstFrost = c.optBoolean("f", false),
+                    )
+                },
+                smog = o.optJSONObject("smog")?.let { s ->
+                    SmogReading(s.optInt("l", -1), s.optString("p"), s.optInt("a", -1), s.optInt("b", -1))
+                        .takeIf { it.level in 0..5 }
+                },
             )
         } catch (e: Exception) {
             null
@@ -416,6 +426,15 @@ object WidgetPrefs {
                             .put("f", w.from).put("t", w.to).put("x", w.text))
                     }
                 })
+            }
+            weather.climate?.let { c ->
+                put("climate", JSONObject().apply {
+                    if (!c.deltaMaxC.isNaN()) put("d", c.deltaMaxC)
+                    if (c.firstFrost) put("f", true)
+                })
+            }
+            weather.smog?.let { s ->
+                put("smog", JSONObject().put("l", s.level).put("p", s.place).put("a", s.pm25Level).put("b", s.pm10Level))
             }
             if (weather.currentPrecipitationProbability >= 0) put("currentPop", weather.currentPrecipitationProbability)
             if (weather.maxNext6hPop >= 0) put("next6hPop", weather.maxNext6hPop)
@@ -546,6 +565,31 @@ object CapacitorStorage {
 
     /** Pollen high enough to mention in the brief and on the widget (see [Pollen]). */
     fun pollenEnabled(context: Context): Boolean = getBool(context, NOTIF_POLLEN_ENABLED_KEY, true)
+
+    fun extras(context: Context) = Extras(
+        climate = climateEnabled(context), smog = smogEnabled(context), night = nightSkyEnabled(context), activity = activity(context),
+    )
+
+    /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */
+    fun climateEnabled(context: Context): Boolean = getBool(context, "settings:climate-enabled", true)
+
+    /** The nearest state station's air index, for places in Poland (see [Smog]). */
+    fun smogEnabled(context: Context): Boolean = getBool(context, "settings:smog-enabled", true)
+
+    /** The moon, and a clear dark sky worth looking up at (see [NightSky]). */
+    fun nightSkyEnabled(context: Context): Boolean = getBool(context, "settings:night-sky-enabled", true)
+
+    /** What the "good window today" line is for (see [ActivityWindow]); 0 off, 1 run, 2 bike, 3 laundry. */
+    fun activity(context: Context): Activity =
+        Activity.entries.getOrElse(getDouble(context, "settings:activity", 0.0).toInt()) { Activity.OFF }
+
+    /** The user's trip, for a warning timed to it (see [CommuteAlert]). Off by default. */
+    fun commuteEnabled(context: Context): Boolean = getBool(context, "settings:commute-enabled", false)
+    fun commuteWindow(context: Context): CommuteWindow = CommuteWindow(
+        fromHour = getDouble(context, "settings:commute-hour", 7.0).toInt().coerceIn(0, 23),
+        hours = getDouble(context, "settings:commute-hours", 2.0).toInt().coerceIn(1, 6),
+        weekdaysOnly = getBool(context, "settings:commute-weekdays", true),
+    )
 
     /** Immediate storm / hail / violent-wind / extreme-heat warnings (see
      * [SevereWeather]). On by default: they're the one alert that is about safety. */

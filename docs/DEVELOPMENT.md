@@ -328,6 +328,28 @@ case, English *clean* in sentence case, English *sigma* in lower case. Vary the 
 observations, fake log lines, questions) rather than repeating one gag, and keep context pools free of
 any specific weather since they are mixed with every kind.
 
+### Signals: climate, air station, night sky, activity, commute
+
+Five optional lines that reach the widget as readouts (`WidgetContent.signalReadouts`) and, for the trip, as a
+notification. Each has a switch in the app (`settings:climate-enabled`, `smog-enabled`, `night-sky-enabled`,
+`activity`, `commute-*`); `Extras` carries them into `WidgetContent.build`.
+
+- **`ClimateNormals`** — the usual high for the date is the mean of the last ten years of Open-Meteo's archive, +-3 days
+  around it, fetched once per half-degree cell per year (`climate_prefs`). "First frost" compares today's minimum with the
+  minimums since 1 August (forecast API, `past_days=92`), claimed only from September to 1 December, cached per day. The
+  line appears at +-6 degrees from the usual.
+- **`Smog`** — GIOŚ's v1 API (`api.gios.gov.pl/pjp-api/v1/rest`; the old `/rest` paths were withdrawn in June 2025). One
+  `station/findAll?size=500` request returns all stations (cached 30 days); `aqindex/getIndex/{id}` is asked for up to three
+  stations within 30 km. Index 0-5; the standard density shows it from 3 ("satisfactory"), the full density always. Poland only.
+- **`NightSky`** — moon phase from the mean synodic month (good to about a day); "stargazing" needs dark, clear now and for the
+  next three hours, and a moon under 30 % lit.
+- **`ActivityWindow`** — the longest stretch of today's remaining daylight hours that is dry, calm and in a comfortable
+  temperature range for the chosen activity (profiles in the object); ties go to the one nearest the ideal temperature.
+- **`CommuteAlert`** — once a day per place, in the 90 minutes before the trip, if any trip hour is wet; sent by
+  `WeatherNotifier.checkCommute` on the rain channel.
+
+All of it is pure logic with tests in `SignalsTest`; the network and the cache are the thin edges.
+
 ### Versioning
 
 `versionName` is read from `package.json`, the same field the dashboard displays
@@ -372,6 +394,12 @@ screen. The debug app includes a widget preview harness showing:
 ```bash
 adb shell am start -n dev.pi0trdotsys.homebrewweather.debug/dev.pi0trdotsys.homebrewweather.widget.WidgetPreviewDebugActivity
 ```
+
+### Landscape: curve and footer
+
+Beyond the four day columns, a wide widget (`layoutWide`) adds the next 24 hours as a curve between the text and the days
+when the footprint is at least 4.2 times wider than tall, and the footer line across the bottom from 100 dp of height.
+Neither is drawn when the room would crush the columns (`CompactArtTest`).
 
 ## CI
 
