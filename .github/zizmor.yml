@@ -1,0 +1,13 @@
+# Accepted zizmor findings. Everything else is checked by the lint-workflows job.
+rules:
+  artipacked:
+    ignore:
+      - release-please.yml:42:9 # the job pushes a commit and needs the checkout credentials
+      - release.yml:52:9 # release workflow, left unchanged by the lint rollout; revisit separately
+  cache-poisoning:
+    ignore:
+      - release.yml:55:9 # release build, left unchanged by the lint rollout; revisit separately
+      - release.yml:79:9 # release build, left unchanged by the lint rollout; revisit separately
+  secrets-inherit:
+    ignore:
+      - release-please.yml:66:11 # calls a workflow of this same repository (./), which needs the repo secrets
