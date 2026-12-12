@@ -380,6 +380,22 @@ survives this machine. Older beta.8–beta.11 builds were signed with a differen
 that is why updating from them needs one uninstall. (Secrets named `RELEASE_*` also
 exist in the repo; nothing uses them.)
 
+### Verify a release
+
+Every release built by the Release workflow carries a build provenance attestation for the APK (who built
+it, from which commit and workflow) and a CycloneDX SBOM next to it
+(`homebrew-weather-vX.Y.Z.sbom.cdx.json`, the installed JavaScript packages; Gradle dependencies are not
+in it). Download the APK and check it:
+
+```bash
+gh attestation verify homebrew-weather-vX.Y.Z.apk --repo pi0trdotsys/Homebrew-Weather
+```
+
+The attestation is made only for a tag build, not for a manual run. The signing itself is unchanged. Before
+signing, the workflow's first step checks that the four secrets above exist and names any that do not.
+To try the workflow without publishing, run it by hand from the Actions tab ("Run workflow"): it checks
+the secrets, builds, signs and verifies the APK and leaves it as an artifact; it publishes and attests nothing.
+
 ### Debug build and widget harness
 
 Debug builds carry a `.debug` application id. They install *next to* a release build
