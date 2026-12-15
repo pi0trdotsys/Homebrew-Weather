@@ -1,13 +1,9 @@
 # Accepted zizmor findings. Everything else is checked by the lint-workflows job.
+# Entries are file-level on purpose: a file:line:col pin breaks as soon as an edit shifts the lines.
 rules:
-  artipacked:
-    ignore:
-      - release-please.yml:42:9 # the job pushes a commit and needs the checkout credentials
-      - release.yml:81:9 # release workflow, left unchanged by the lint rollout; revisit separately
   cache-poisoning:
     ignore:
-      - release.yml:84:9 # release build, left unchanged by the lint rollout; revisit separately
-      - release.yml:119:9 # release build, left unchanged by the lint rollout; revisit separately
+      - release.yml # release build, left unchanged by the lint rollout; revisit separately (two steps: the setup-bun and setup-gradle caches)
   secrets-inherit:
     ignore:
-      - release-please.yml:68:11 # calls a workflow of this same repository (./), which needs the repo secrets
+      - release-please.yml # calls a workflow of this same repository (./), which needs the repo secrets
