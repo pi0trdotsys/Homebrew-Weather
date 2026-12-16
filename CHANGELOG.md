@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0-beta.26](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.25...v0.6.0-beta.26) (2026-12-16)
+
+
+### Features
+
+* alert smogowy z najbliższej stacji, raz dziennie w sezonie grzewczym ([68915b2](https://github.com/pi0trdotsys/Homebrew-Weather/commit/68915b203c9ee89a279bb5a1199a5233ef31af53))
+* dolny pasek odczytów z hierarchią, najwyżej dwa kolorowe, ostrzeżenia zawsze głośne ([f28f119](https://github.com/pi0trdotsys/Homebrew-Weather/commit/f28f1193363bbf49be29220532076e99a86ee40f))
+* ekran kondycji widgetu w ustawieniach, wiek odświeżenia, bateria, powiadomienia, autostart producenta ([18790c2](https://github.com/pi0trdotsys/Homebrew-Weather/commit/18790c2eb3fa3bf72d34a5f3a8a955ac06b41fa2))
+* oś czasu pyłków w aplikacji, kiedy dziś będzie najgorzej, z progiem wysokiego stężenia ([0690c92](https://github.com/pi0trdotsys/Homebrew-Weather/commit/0690c92910308fe3eee946c489311e0d4af1e4c3))
+* temperatura w układzie pionowym pikselowym fontem, jak w pozostałych układach ([26fb35a](https://github.com/pi0trdotsys/Homebrew-Weather/commit/26fb35ac7c359cf37d68522bfc3889f89de5363d))
+* tło radarowe widgetu, gdzie teraz pada wokół miasta, włączane osobno dla każdego widgetu ([58a602c](https://github.com/pi0trdotsys/Homebrew-Weather/commit/58a602c94a6ae7162e694ad706d4c2daff5db5c2))
+
 ## [0.6.0-beta.25](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.24...v0.6.0-beta.25) (2026-12-16)
 
 
