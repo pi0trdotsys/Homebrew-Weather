@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0-beta.30](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.29...v0.6.0-beta.30) (2026-12-16)
+
+
+### Features
+
+* kafelek szybkich ustawień z temperaturą ([d136f85](https://github.com/pi0trdotsys/Homebrew-Weather/commit/d136f852cbb252cec2c092f9a3ed973da893aea4))
+* pory roku na żywym tle widgetu, płatki zimą i liście jesienią ([a648016](https://github.com/pi0trdotsys/Homebrew-Weather/commit/a64801648d3a0518827add17c0c9aac732c09f9c))
+* prawdziwa faza księżyca na nocnym tle widgetu ([b6a7030](https://github.com/pi0trdotsys/Homebrew-Weather/commit/b6a70300dd0034cc1bab24bc7a894188d1281f9f))
+* ubiór, porównanie z dniem dzisiejszym i najlepsze godziny w podsumowaniu na jutro ([bc03ada](https://github.com/pi0trdotsys/Homebrew-Weather/commit/bc03adaf8617c0f517041e0f9a8ec342d0846366))
+* wstęp boot, karta pogody do udostępniania i historia trafności prognozy ([edadfff](https://github.com/pi0trdotsys/Homebrew-Weather/commit/edadfff8a53b1ceffb1c986d86999f13a1ca22fb))
+
 ## [0.6.0-beta.29](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.28...v0.6.0-beta.29) (2026-12-16)
 
 
