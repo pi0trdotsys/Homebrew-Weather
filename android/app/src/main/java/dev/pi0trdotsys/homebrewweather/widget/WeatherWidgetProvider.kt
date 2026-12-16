@@ -594,6 +594,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 kind,
                 cityName.lowercase().hashCode(),
                 pal,
+                glow = GoldenHour.forWeather(weather, System.currentTimeMillis()),
                 season = if (CapacitorStorage.seasonalScene(context)) WidgetScene.seasonOf(java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1) else WidgetScene.Season.NONE,
             )
         }

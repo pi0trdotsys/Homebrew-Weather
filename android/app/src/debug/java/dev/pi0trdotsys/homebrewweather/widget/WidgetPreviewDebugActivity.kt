@@ -254,6 +254,15 @@ class WidgetPreviewDebugActivity : Activity() {
             currentWeatherCode = 3, currentTemperature = 14.0, apparentTemperature = 12.0, utcOffsetSeconds = 0,
             nowcast = rainInTwentyMinutes(), daily = realDates(CALM_DAY.daily),
         )
+        // the sun sets at this very minute (UTC clock, offset 0), so the golden-hour glow is at full strength
+        Data.SUNSET -> CALM_DAY.copy(
+            currentWeatherCode = 0, utcOffsetSeconds = 0,
+            daily = realDates(CALM_DAY.daily).let { days ->
+                val now = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm", java.util.Locale.US)
+                    .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
+                listOf(days.first().copy(sunset = now)) + days.drop(1)
+            },
+        )
         Data.COLD_NIGHT -> CALM_DAY.copy(isDay = false, currentWeatherCode = 0, currentTemperature = -7.0, apparentTemperature = -12.0)
         Data.SNOWING -> CALM_DAY.copy(currentWeatherCode = 73, currentTemperature = -2.0, apparentTemperature = -6.0)
         Data.SIGNALS -> EVENTFUL_DAY.copy(
@@ -324,6 +333,7 @@ class WidgetPreviewDebugActivity : Activity() {
             Shot("live-storm", 368, 176, Data.STORM, backdrop = WidgetBackdrop.LIVE),
             Shot("live-night", 368, 176, Data.CLEAR_NIGHT, backdrop = WidgetBackdrop.LIVE),
             Shot("live-sun", 368, 176, Data.SUNNY, backdrop = WidgetBackdrop.LIVE),
+            Shot("live-sunset", 368, 176, Data.SUNSET, backdrop = WidgetBackdrop.LIVE),
             Shot("city", 368, 176, Data.CALM, backdrop = WidgetBackdrop.CITY),
             Shot("wide", 410, 96, Data.EVENTFUL),
             Shot("wide-curve", 640, 110, Data.SIGNALS),
@@ -418,7 +428,7 @@ class WidgetPreviewDebugActivity : Activity() {
         )
     }
 
-    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING, SIGNALS, NONE }
+    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING, SIGNALS, NONE, SUNSET }
 
     private data class Preview(
         val label: String,

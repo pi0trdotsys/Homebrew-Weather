@@ -144,6 +144,19 @@ object WidgetScene {
         return out
     }
 
+    /**
+     * The warm band along the bottom of the scene at golden hour: [strength] 0..1 sets how far up it reaches and how bright
+     * it is, fading upward. Drawn in the sun's colour.
+     */
+    fun glow(cols: Int, rows: Int, strength: Float): List<Mark> {
+        if (strength <= 0.02f || cols < 4 || rows < 6) return emptyList()
+        val band = (rows * (0.25f + 0.35f * strength)).toInt().coerceAtLeast(2)
+        return (0 until band).map { i ->
+            val a = (0x46 * strength * (1f - i.toFloat() / band)).toInt().coerceIn(0, 255)
+            Mark(0, rows - 1 - i, cols, 1, a, 1)
+        }.filter { it.alpha > 2 }
+    }
+
     /** The time of year, for the quiet extras on a calm sky: a few flakes in winter, leaves in autumn. */
     enum class Season { NONE, WINTER, AUTUMN }
 
@@ -229,7 +242,7 @@ object WidgetScene {
      * changes only at the wrap, when the drop re-enters at the top anyway); a flake sways by
      * a whole number of cycles; a star's glow is a whole number of sine periods.
      */
-    fun loop(kind: Kind, cols: Int, rows: Int, frame: Int, frames: Int = LOOP_FRAMES, seed: Int, season: Season = Season.NONE): List<Mark> {
+    fun loop(kind: Kind, cols: Int, rows: Int, frame: Int, frames: Int = LOOP_FRAMES, seed: Int, season: Season = Season.NONE, glow: Float = 0f): List<Mark> {
         if (kind == Kind.NONE || cols < 4 || rows < 4 || frames < 2) return emptyList()
         val phase = Math.floorMod(frame, frames).toDouble() / frames
         val tau = 2 * Math.PI
@@ -294,6 +307,7 @@ object WidgetScene {
             Kind.NONE -> Unit
         }
         if (season != Season.NONE && kind in SEASONAL_KINDS) seasonal(out, season, cols, rows, phase, tau, Mulberry32(seed + 91))
+        if (glow > 0f && kind in SEASONAL_KINDS) out.addAll(0, glow(cols, rows, glow))
         return out
     }
 
@@ -402,10 +416,11 @@ object WidgetScene {
         pal: Palette,
         frames: Int = LOOP_FRAMES,
         season: Season = Season.NONE,
+        glow: Float = 0f,
     ): List<Bitmap> {
         val spec = spec(context, widthPx, heightPx, kind, pal) ?: return emptyList()
         return List(frames) { f ->
-            spec.draw(context, loop(kind, spec.cols, spec.rows, f, frames, seed, season), loopFlash(kind, f, frames), seed)
+            spec.draw(context, loop(kind, spec.cols, spec.rows, f, frames, seed, season, glow), loopFlash(kind, f, frames), seed)
         }
     }
 
