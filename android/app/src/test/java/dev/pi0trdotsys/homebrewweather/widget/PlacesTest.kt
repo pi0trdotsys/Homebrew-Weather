@@ -132,6 +132,9 @@ class PlacesTest {
     fun `the badge says which of how many`() {
         assertEquals("2/3", Places.badge(state(home, work, away, at = 1)))
         assertNull(Places.badge(state(home)))
+        assertEquals("○●○", Places.dots(state(home, work, away, at = 1)))
+        assertNull(Places.dots(state(home)))
+        assertNull("too many to draw", Places.dots(Places.State(List(6) { home }, 0)))
     }
 
     @Test

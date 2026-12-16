@@ -893,7 +893,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             // header says which of how many this is. A single place keeps its
             // old behaviour: the name opens the setup screen.
             val placeState = WidgetPrefs.getPlaceState(context, appWidgetId)
-            val badge = Places.badge(placeState)
+            val badge = Places.dots(placeState) ?: Places.badge(placeState)
             rv.setTextViewText(
                 R.id.widget_header_label,
                 "┌─ $liveMarker${city.name}${badge?.let { " · $it" }.orEmpty()} ─┐",

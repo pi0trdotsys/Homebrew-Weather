@@ -87,6 +87,13 @@ object Places {
     fun next(state: State): State =
         if (!state.canCycle) state else State(state.list, (state.index + 1) % state.list.size)
 
+    /** Up to this many places the header shows one dot each ("○●○"); more than that it falls back to the count. */
+    const val MAX_DOTS = 5
+
+    /** One dot per place with the current one filled, or null when there is nothing to cycle or too many to draw. */
+    fun dots(state: State): String? =
+        if (state.canCycle && state.size <= MAX_DOTS) (0 until state.size).joinToString("") { if (it == state.index) "●" else "○" } else null
+
     /** "2/3" for the header, or null when there is nothing to cycle through. */
     fun badge(state: State): String? =
         if (state.canCycle) "${state.index + 1}/${state.size}" else null
