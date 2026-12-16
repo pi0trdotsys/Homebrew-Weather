@@ -580,6 +580,9 @@ object CapacitorStorage {
     /** A rain heads-up from the radar itself (see [RadarNowcast]). Off unless chosen: it asks RainViewer for the area around the place. */
     fun radarAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-radar-enabled", false)
 
+    /** Flakes in winter and leaves in autumn on a calm live background. On unless switched off. */
+    fun seasonalScene(context: Context): Boolean = getBool(context, "settings:seasonal-scene", true)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */

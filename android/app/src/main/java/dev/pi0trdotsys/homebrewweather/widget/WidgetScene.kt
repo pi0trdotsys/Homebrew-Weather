@@ -40,7 +40,7 @@ object WidgetScene {
         SUN, PARTLY, PARTLY_NIGHT, CLOUD, FOG,
     }
 
-    /** A rectangle in grid cells, with how opaque it is (0–255); [tone] 1 draws it in the warm sun colour instead of the scene's own. */
+    /** A rectangle in grid cells, with how opaque it is (0–255); [tone] 1 draws it in the warm sun colour instead of the scene's own, 2 in snow white. */
     data class Mark(val x: Int, val y: Int, val w: Int, val h: Int, val alpha: Int, val tone: Int = 0)
 
     /** A storm flashes on every this-many-th frame (one a few minutes at the 60 s tick). */
@@ -144,6 +144,37 @@ object WidgetScene {
         return out
     }
 
+    /** The time of year, for the quiet extras on a calm sky: a few flakes in winter, leaves in autumn. */
+    enum class Season { NONE, WINTER, AUTUMN }
+
+    /** The skies that get the extras; rain, snow, storm and fog already have enough going on. */
+    private val SEASONAL_KINDS = setOf(Kind.SUN, Kind.PARTLY, Kind.PARTLY_NIGHT, Kind.CLOUD, Kind.STARS)
+
+    /** [month] is 1..12 in the place's calendar. */
+    fun seasonOf(month: Int): Season = when (month) {
+        12, 1, 2 -> Season.WINTER
+        10, 11 -> Season.AUTUMN
+        else -> Season.NONE
+    }
+
+    /**
+     * A handful of slow flakes (winter) or leaves in the sun's warm colour (autumn), each falling one grid height per loop and
+     * swaying a whole number of cycles, so the loop stays seamless.
+     */
+    private fun seasonal(out: MutableList<Mark>, season: Season, cols: Int, rows: Int, phase: Double, tau: Double, rng: Mulberry32) {
+        val leaves = season == Season.AUTUMN
+        val count = (cols * rows / if (leaves) 380 else 300).coerceIn(3, 24)
+        repeat(count) {
+            val x0 = rng.nextInt(0, cols)
+            val y0 = rng.nextInt(0, rows)
+            val offset = rng.nextDouble() * tau
+            val y = Math.floorMod(y0 + Math.round(phase * rows).toInt(), rows)
+            val sway = if (leaves) 2.0 else 1.0
+            val x = Math.floorMod(x0 + Math.round(sway * Math.sin(tau * phase + offset)).toInt(), cols)
+            if (leaves) out += Mark(x, y, 2, 1, 0x88, 1) else out += Mark(x, y, 1, 1, 0xB0, 2)
+        }
+    }
+
     /** A jagged bolt from the top of the scene, as cells. */
     fun bolt(cols: Int, rows: Int, seed: Int): List<Mark> {
         if (cols < 8 || rows < 8) return emptyList()
@@ -198,7 +229,7 @@ object WidgetScene {
      * changes only at the wrap, when the drop re-enters at the top anyway); a flake sways by
      * a whole number of cycles; a star's glow is a whole number of sine periods.
      */
-    fun loop(kind: Kind, cols: Int, rows: Int, frame: Int, frames: Int = LOOP_FRAMES, seed: Int): List<Mark> {
+    fun loop(kind: Kind, cols: Int, rows: Int, frame: Int, frames: Int = LOOP_FRAMES, seed: Int, season: Season = Season.NONE): List<Mark> {
         if (kind == Kind.NONE || cols < 4 || rows < 4 || frames < 2) return emptyList()
         val phase = Math.floorMod(frame, frames).toDouble() / frames
         val tau = 2 * Math.PI
@@ -262,6 +293,7 @@ object WidgetScene {
             Kind.FOG -> fog(out, cols, rows, phase)
             Kind.NONE -> Unit
         }
+        if (season != Season.NONE && kind in SEASONAL_KINDS) seasonal(out, season, cols, rows, phase, tau, Mulberry32(seed + 91))
         return out
     }
 
@@ -369,10 +401,11 @@ object WidgetScene {
         seed: Int,
         pal: Palette,
         frames: Int = LOOP_FRAMES,
+        season: Season = Season.NONE,
     ): List<Bitmap> {
         val spec = spec(context, widthPx, heightPx, kind, pal) ?: return emptyList()
         return List(frames) { f ->
-            spec.draw(context, loop(kind, spec.cols, spec.rows, f, frames, seed), loopFlash(kind, f, frames), seed)
+            spec.draw(context, loop(kind, spec.cols, spec.rows, f, frames, seed, season), loopFlash(kind, f, frames), seed)
         }
     }
 
@@ -391,6 +424,7 @@ object WidgetScene {
             Kind.FOG -> if (pal.paper) 0x7D8F87 else 0xA8B8B0
             else -> 0xDDEEFF
         }
+        private val flakeRgb = if (pal.paper) 0x6F9CC4 else 0xDFEFFF
         private val boltRgb = if (pal.paper) 0xD98200 else 0xFFD060
         private val washRgb = if (pal.paper) 0xD98200 else 0xFFB000
         private val sunRgb = if (pal.paper) 0xE59400 else 0xFFB000
@@ -409,7 +443,7 @@ object WidgetScene {
                 canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
             }
             for (m in marks) {
-                paint.color = (m.alpha shl 24) or (if (m.tone == 1) sunRgb else base)
+                paint.color = (m.alpha shl 24) or (when (m.tone) { 1 -> sunRgb; 2 -> flakeRgb; else -> base })
                 rect(m)
             }
             if (flash == 2) {

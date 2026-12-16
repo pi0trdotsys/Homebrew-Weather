@@ -14,6 +14,8 @@ import {
   loadAppBackdrop,
   loadCrt,
   loadStripOneThing,
+  loadSeasonalScene,
+  saveSeasonalScene,
   saveStripOneThing,
   saveCrt,
   saveAppBackdrop,
@@ -167,6 +169,7 @@ function Settings() {
   const [backdrop, setBackdrop] = useState(DEFAULT_APP_BACKDROP);
   const [crt, setCrt] = useState(false);
   const [oneThing, setOneThing] = useState(false);
+  const [seasonal, setSeasonal] = useState(true);
   const { status: widget } = useWidgetStatus();
   const [loaded, setLoaded] = useState(false);
   const [testState, setTestState] = useState<string | null>(null);
@@ -181,7 +184,8 @@ function Settings() {
       loadAppBackdrop(),
       loadCrt(),
       loadStripOneThing(),
-    ]).then(([i, n, t, f, c, b, crtOn, one]) => {
+      loadSeasonalScene(),
+    ]).then(([i, n, t, f, c, b, crtOn, one, season]) => {
       setInterval(i);
       setNotif(n);
       setTone(t);
@@ -190,6 +194,7 @@ function Settings() {
       setBackdrop(b);
       setCrt(crtOn);
       setOneThing(one);
+      setSeasonal(season);
       setLoaded(true);
     });
   }, []);
@@ -217,6 +222,11 @@ function Settings() {
     setContrastChoice(on);
     applyContrast(on);
     void saveHighContrast(on).then(refreshWidgets);
+  };
+
+  const changeSeasonal = (on: boolean) => {
+    setSeasonal(on);
+    void saveSeasonalScene(on).then(refreshWidgets);
   };
 
   const changeOneThing = (on: boolean) => {
@@ -681,6 +691,7 @@ function Settings() {
             {t.contrastHint}
           </p>
           <div className="mt-3">
+            <Toggle label={t.seasonalToggle} checked={seasonal} onChange={changeSeasonal} />
             <Toggle label={t.oneThingToggle} checked={oneThing} onChange={changeOneThing} />
             <p className="px-1 pt-2 pb-3 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
               {t.oneThingHint}

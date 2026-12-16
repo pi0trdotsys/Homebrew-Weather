@@ -594,6 +594,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 kind,
                 cityName.lowercase().hashCode(),
                 pal,
+                season = if (CapacitorStorage.seasonalScene(context)) WidgetScene.seasonOf(java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1) else WidgetScene.Season.NONE,
             )
         }
 

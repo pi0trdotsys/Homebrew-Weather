@@ -298,6 +298,18 @@ export async function saveStripOneThing(on: boolean): Promise<void> {
   await Preferences.set({ key: STRIP_ONE_THING_KEY, value: String(on) });
 }
 
+// A few flakes in winter and leaves in autumn on a calm live background. On unless switched off; the widget reads the same key.
+export const SEASONAL_SCENE_KEY = "settings:seasonal-scene";
+
+export async function loadSeasonalScene(): Promise<boolean> {
+  const { value } = await Preferences.get({ key: SEASONAL_SCENE_KEY });
+  return value !== "false";
+}
+
+export async function saveSeasonalScene(on: boolean): Promise<void> {
+  await Preferences.set({ key: SEASONAL_SCENE_KEY, value: String(on) });
+}
+
 // The retro screen on the widget: scan lines, a darker rim and rounded corners over everything. Off unless switched on, and
 // never drawn in high-contrast mode. The widget reads the same key ("true"/"false").
 export const CRT_KEY = "settings:crt";
