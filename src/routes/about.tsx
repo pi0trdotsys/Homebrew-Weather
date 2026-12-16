@@ -56,6 +56,11 @@ function About() {
           {t.aboutData2}
         </p>
         <p>
+          <span className="text-[color:var(--phosphor-dim)]">NETWORK</span>
+          <br />
+          {t.aboutHosts}
+        </p>
+        <p>
           <span className="text-[color:var(--phosphor-dim)]">BUGS</span>
           <br />
           {t.aboutBugs}
