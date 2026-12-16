@@ -79,6 +79,34 @@ class HbwPlugin : Plugin() {
         }
     }
 
+    /** Hands a PNG (base64, no prefix) to Android's share sheet, through the app's own FileProvider. */
+    @PluginMethod
+    fun shareImage(call: PluginCall) {
+        val b64 = call.getString("png")
+        if (b64.isNullOrEmpty()) {
+            call.reject("png is required")
+            return
+        }
+        executor.execute {
+            try {
+                val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
+                val file = java.io.File(dir, "homebrew-weather.png")
+                file.writeBytes(android.util.Base64.decode(b64, android.util.Base64.DEFAULT))
+                val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val chooser = Intent.createChooser(send, null).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                context.startActivity(chooser)
+                call.resolve(JSObject().apply { put("shared", true) })
+            } catch (e: Exception) {
+                call.resolve(JSObject().apply { put("shared", false) })
+            }
+        }
+    }
+
     @PluginMethod
     fun notificationStatus(call: PluginCall) {
         call.resolve(statusObject())

@@ -15,6 +15,11 @@ import { LocationBar } from "@/components/LocationBar";
 import { Welcome } from "@/components/Welcome";
 import { AddWidgetPrompt } from "@/components/AddWidget";
 import { UpdateBanner } from "@/components/UpdateBanner";
+import { BootSplash } from "@/components/BootSplash";
+import { AccuracyCard } from "@/components/AccuracyCard";
+import { ShareCardButton } from "@/components/ShareCardButton";
+import { recordForecast } from "@/lib/forecast-history";
+import { wmoLabelIn } from "@/lib/wmo";
 import { ChannelStatic } from "@/components/fx/ChannelStatic";
 import { pickFooterJoke } from "@/lib/jokes.generated";
 import { dayOfWeek } from "@/lib/line-picker";
@@ -200,6 +205,7 @@ function Index() {
           lat: coords!.lat,
           lon: coords!.lon,
         });
+        recordForecast(coords!.lat, coords!.lon, fresh);
         return fresh;
       } catch (e) {
         const cached = loadWeatherCache(coords!.lat, coords!.lon);
@@ -345,6 +351,7 @@ function Index() {
         />
       )}
 
+      <BootSplash />
       <UpdateBanner />
 
       {coords && <AddWidgetPrompt />}
@@ -389,11 +396,23 @@ function Index() {
                 interval={interval}
                 timezone={view.timezone}
               />
+              <ShareCardButton
+                facts={{
+                  city: coords.name,
+                  temp: view.current.temperature_2m,
+                  label: wmoLabelIn(view.current.weather_code, lang),
+                  high: view.daily.temperature_2m_max[0],
+                  low: view.daily.temperature_2m_min[0],
+                  feels: view.current.apparent_temperature,
+                  when: view.current.time.replace("T", " "),
+                }}
+              />
               {shownDay && (
                 <DayDetail data={view} date={shownDay} onClose={() => setFocusDay(null)} />
               )}
               <HourlyChart data={view} />
               {coords && <PollenTimeline lat={coords.lat} lon={coords.lon} />}
+              <AccuracyCard lat={coords.lat} lon={coords.lon} today={view.daily.time[0]} />
               <div className="grid gap-4 lg:grid-cols-2">
                 <DailyForecast data={view} focusDay={shownDay} onFocusDay={setFocusDay} />
                 <TerminalOutput data={view} joke={footerLine} source={footerAttribution} />

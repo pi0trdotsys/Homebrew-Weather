@@ -340,6 +340,12 @@ const EN = {
   },
   // pollen timeline
   pollenTitle: "pollen today",
+  accuracyTitle: "how the forecast did",
+  accuracySummary: (hits: number, days: number, err: number) =>
+    `the high was within 2° on ${hits} of ${days} days, off by ${err.toFixed(1)}° on average`,
+  shareButton: "share card",
+  shareBusy: "drawing…",
+  shareFailed: "could not share",
   pollenSpecies: {
     alder: "alder",
     birch: "birch",
@@ -641,6 +647,12 @@ const PL: Strings = {
   },
   // pollen timeline
   pollenTitle: "pyłki dzisiaj",
+  accuracyTitle: "jak sprawdziła się prognoza",
+  accuracySummary: (hits: number, days: number, err: number) =>
+    `maksimum w granicach 2° przez ${hits} z ${days} dni, średnio o ${err.toFixed(1)}° obok`,
+  shareButton: "udostępnij kartę",
+  shareBusy: "rysuję…",
+  shareFailed: "nie udało się udostępnić",
   pollenSpecies: {
     alder: "olsza",
     birch: "brzoza",

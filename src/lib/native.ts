@@ -17,6 +17,7 @@ type HbwPlugin = {
   diagLog(): Promise<{ text: string }>;
   clearDiagLog(): Promise<void>;
   openSystemSettings(opts: { target: "battery" | "app" }): Promise<{ opened: boolean }>;
+  shareImage(opts: { png: string }): Promise<{ shared: boolean }>;
   applyLiveNotifications(): Promise<{ granted: boolean }>;
   checkForUpdate(opts?: { force?: boolean }): Promise<UpdateInfo>;
   installUpdate(): Promise<{ state: "started" | "needs-permission" | "none" }>;
@@ -129,6 +130,16 @@ export async function clearDiagLog(): Promise<void> {
     await Hbw.clearDiagLog();
   } catch {
     // nothing to clear
+  }
+}
+
+/** Offers a PNG (base64, no "data:" prefix) to the system share sheet; false if it could not. Never throws. */
+export async function shareImage(png: string): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    return (await Hbw.shareImage({ png })).shared === true;
+  } catch {
+    return false;
   }
 }
 
