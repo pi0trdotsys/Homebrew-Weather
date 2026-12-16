@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0-beta.33](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.32...v0.6.0-beta.33) (2026-12-16)
+
+
+### Features
+
+* ostrzeżenie o upale na jutro wieczorem, według progu upału użytkownika ([716929c](https://github.com/pi0trdotsys/Homebrew-Weather/commit/716929c0a0e92fa2af033e15bea19bdf5ef0f4c8))
+
 ## [0.6.0-beta.32](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.31...v0.6.0-beta.32) (2026-12-16)
 
 
