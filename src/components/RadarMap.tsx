@@ -9,6 +9,7 @@ import {
   clampZoom,
   frameLabel,
   nowIndex,
+  pointToLatLon,
   parseIndex,
   radarTileUrl,
   viewTiles,
@@ -59,7 +60,18 @@ function loadImage(url: string, cache: Tiles): Promise<HTMLImageElement | "missi
   });
 }
 
-export function RadarMap({ lat, lon, name }: { lat: number; lon: number; name: string }) {
+export function RadarMap({
+  lat,
+  lon,
+  name,
+  onPick,
+}: {
+  lat: number;
+  lon: number;
+  name: string;
+  /** A tap on the map picked a spot: offered as the place to look at. */
+  onPick?: (lat: number, lon: number) => void;
+}) {
   const { t } = useI18n();
   const [index, setIndex] = useState<RadarIndex | null>(null);
   const [failed, setFailed] = useState(false);
@@ -67,6 +79,9 @@ export function RadarMap({ lat, lon, name }: { lat: number; lon: number; name: s
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [ready, setReady] = useState(false);
+  const [picked, setPicked] = useState<{ lat: number; lon: number; fx: number; fy: number } | null>(
+    null,
+  );
   const baseRef = useRef<HTMLCanvasElement>(null);
   const radarRef = useRef<HTMLCanvasElement>(null);
   const tiles = useRef<Tiles>(new Map());
@@ -200,7 +215,16 @@ export function RadarMap({ lat, lon, name }: { lat: number; lon: number; name: s
 
   return (
     <div className="space-y-3">
-      <div className="terminal-box relative mx-auto aspect-square w-full max-w-[640px] overflow-hidden">
+      <div
+        className="terminal-box relative mx-auto aspect-square w-full max-w-[640px] cursor-crosshair overflow-hidden"
+        onClick={(e) => {
+          if (!onPick) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          const fx = (e.clientX - r.left) / r.width;
+          const fy = (e.clientY - r.top) / r.height;
+          setPicked({ ...pointToLatLon(lat, lon, zoom, fx, fy), fx, fy });
+        }}
+      >
         {/* the map, tinted to the phosphor; the radar over it in its own colours */}
         <canvas
           ref={baseRef}
@@ -229,6 +253,12 @@ export function RadarMap({ lat, lon, name }: { lat: number; lon: number; name: s
         <div className="pointer-events-none absolute right-2 top-2 bg-black/70 px-2 py-0.5 text-sm tracking-widest text-[color:var(--amber)]">
           {label}
         </div>
+        {picked && (
+          <span
+            className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 border-2 border-[color:var(--amber)]"
+            style={{ left: `${picked.fx * 100}%`, top: `${picked.fy * 100}%` }}
+          />
+        )}
         {!ready && (
           <div className="absolute inset-0 grid place-items-center text-xs uppercase tracking-widest text-[color:var(--phosphor-dim)]">
             {t.radarLoading}
@@ -269,6 +299,23 @@ export function RadarMap({ lat, lon, name }: { lat: number; lon: number; name: s
           {t.radarZoomIn}
         </button>
       </div>
+
+      {onPick && (
+        <div className="mx-auto flex max-w-[640px] items-center gap-3 text-xs">
+          {picked ? (
+            <>
+              <span className="text-[color:var(--phosphor-dim)]">
+                {picked.lat.toFixed(2)}°, {picked.lon.toFixed(2)}°
+              </span>
+              <button type="button" className={btn} onClick={() => onPick(picked.lat, picked.lon)}>
+                {t.radarUsePoint}
+              </button>
+            </>
+          ) : (
+            <span className="text-[color:var(--phosphor-dim)]">{t.radarTapHint}</span>
+          )}
+        </div>
+      )}
 
       <div className="mx-auto flex max-w-[640px] items-center gap-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
         <span>{t.radarLegend}</span>

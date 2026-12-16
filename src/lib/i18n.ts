@@ -284,6 +284,8 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  radarUsePoint: "forecast here",
+  radarTapHint: "// tap the map to look at the weather anywhere on it",
   seasonalToggle: "seasons on the live background: flakes, leaves",
   radarAlertToggle: "rain from the radar — a second opinion next to the forecast",
   radarAlertHint:
@@ -590,6 +592,8 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  radarUsePoint: "pogoda tutaj",
+  radarTapHint: "// dotknij mapy, żeby zobaczyć pogodę w dowolnym jej miejscu",
   seasonalToggle: "pory roku na żywym tle: płatki, liście",
   radarAlertToggle: "deszcz z radaru — druga opinia obok prognozy",
   radarAlertHint:

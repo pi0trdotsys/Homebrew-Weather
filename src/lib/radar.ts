@@ -29,6 +29,30 @@ export function worldPixel(lat: number, lon: number, z: number): { x: number; y:
   };
 }
 
+/** The inverse of [worldPixel]: the place under a point of the world's pixel grid. */
+export function latLonAt(x: number, y: number, z: number): { lat: number; lon: number } {
+  const n = TILE * 2 ** z;
+  const lon = (x / n) * 360 - 180;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+  return { lat, lon };
+}
+
+/**
+ * The place under a tap on the radar view: [fx], [fy] are 0..1 across the picture, which is [span] world pixels square and
+ * centred on ([lat], [lon]) at zoom [z].
+ */
+export function pointToLatLon(
+  lat: number,
+  lon: number,
+  z: number,
+  fx: number,
+  fy: number,
+  span = VIEW_SPAN,
+): { lat: number; lon: number } {
+  const c = worldPixel(lat, lon, z);
+  return latLonAt(c.x + (fx - 0.5) * span, c.y + (fy - 0.5) * span, z);
+}
+
 export type ViewTile = {
   /** Tile column and row, wrapped round the date line, at the zoom asked for. */
   x: number;

@@ -9,6 +9,8 @@ import {
   parseIndex,
   radarTileUrl,
   viewTiles,
+  latLonAt,
+  pointToLatLon,
   worldPixel,
 } from "./radar";
 
@@ -134,5 +136,25 @@ describe("urls and labels", () => {
     expect(clampZoom(2)).toBe(5);
     expect(clampZoom(12)).toBe(8);
     expect(clampZoom(6.6)).toBe(7);
+  });
+});
+
+describe("tap to place", () => {
+  test("the middle of the picture is the place itself", () => {
+    const p = pointToLatLon(51.1, 17.03, 7, 0.5, 0.5);
+    expect(p.lat).toBeCloseTo(51.1, 4);
+    expect(p.lon).toBeCloseTo(17.03, 4);
+  });
+  test("right is east, down is south", () => {
+    const e = pointToLatLon(51.1, 17.03, 7, 0.9, 0.5);
+    const s = pointToLatLon(51.1, 17.03, 7, 0.5, 0.9);
+    expect(e.lon).toBeGreaterThan(17.03);
+    expect(s.lat).toBeLessThan(51.1);
+  });
+  test("it inverts worldPixel", () => {
+    const w = worldPixel(48.2, 16.4, 6);
+    const back = latLonAt(w.x, w.y, 6);
+    expect(back.lat).toBeCloseTo(48.2, 6);
+    expect(back.lon).toBeCloseTo(16.4, 6);
   });
 });

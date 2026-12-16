@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { RadarMap } from "@/components/RadarMap";
 import { useI18n } from "@/lib/i18n";
-import { loadCoords, type Coords } from "@/lib/settings";
+import { loadCoords, saveCoords, type Coords } from "@/lib/settings";
+import { reverseGeocode } from "@/lib/weather-api";
 
 export const Route = createFileRoute("/radar")({
   head: () => ({
@@ -15,7 +16,8 @@ export const Route = createFileRoute("/radar")({
 });
 
 function Radar() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const navigate = useNavigate();
   const [coords, setCoords] = useState<Coords | null | undefined>(undefined);
 
   useEffect(() => {
@@ -41,7 +43,16 @@ function Radar() {
         {coords === undefined ? null : coords === null ? (
           <p className="text-sm text-[color:var(--phosphor-dim)]">{t.radarNoPlace}</p>
         ) : (
-          <RadarMap lat={coords.lat} lon={coords.lon} name={coords.name} />
+          <RadarMap
+            lat={coords.lat}
+            lon={coords.lon}
+            name={coords.name}
+            onPick={async (lat, lon) => {
+              const name = await reverseGeocode(lat, lon, lang);
+              await saveCoords({ lat, lon, name });
+              await navigate({ to: "/" });
+            }}
+          />
         )}
       </div>
       <p className="mt-6 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
