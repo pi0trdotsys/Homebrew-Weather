@@ -284,7 +284,7 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutHosts:
-    "Open-Meteo (weather, air quality, pollen, climate normals, city search), GIOŚ (smog), IMGW (warnings), RainViewer (radar), OpenStreetMap (map tiles; Nominatim turns coordinates into a place name or a Polish county, widget and browser only), Wikipedia (\"on this day\"), GitHub (new versions). Coordinates go to the weather, air and radar services and, rounded to about 5 km, to Nominatim; the others get no location. No account, no ads, no analytics.",
+    'Open-Meteo (weather, air quality, pollen, climate normals, city search), GIOŚ (smog), IMGW (warnings), RainViewer (radar), OpenStreetMap (map tiles; Nominatim turns coordinates into a place name or a Polish county, widget and browser only), Wikipedia ("on this day"), GitHub (new versions). Coordinates go to the weather, air and radar services and, rounded to about 5 km, to Nominatim; the others get no location. No account, no ads, no analytics.',
   aboutBugs: "// TODO: teach it to make coffee",
   radarUsePoint: "forecast here",
   radarTapHint: "// tap the map to look at the weather anywhere on it",
