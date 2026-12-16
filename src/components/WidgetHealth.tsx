@@ -20,6 +20,7 @@ const MARK: Record<Status, string> = { ok: "[ok]", warn: "[!!]", bad: "[xx]" };
 /** What each check's button opens: the battery list, or this app's own page. */
 const ACTION: Partial<Record<Check, "battery" | "app">> = {
   battery: "battery",
+  unused: "app",
   autostart: "app",
   notifications: "app",
 };

@@ -11,9 +11,11 @@ export type HealthFacts = {
   batteryUnrestricted: boolean;
   /** Lower-case maker name, "xiaomi", "samsung", … */
   manufacturer: string;
+  /** Android's "pause app activity if unused" is on for the app (it stops background refreshes after weeks without opening it). */
+  pausedWhenUnused: boolean;
 };
 
-export type Check = "widgets" | "fresh" | "battery" | "notifications" | "autostart";
+export type Check = "widgets" | "fresh" | "battery" | "unused" | "notifications" | "autostart";
 export type Status = "ok" | "warn" | "bad";
 export type Finding = { check: Check; status: Status; value?: string };
 
@@ -63,6 +65,7 @@ export function assess(f: HealthFacts, now: number): Finding[] {
     }
   }
   out.push({ check: "battery", status: f.batteryUnrestricted ? "ok" : "warn" });
+  if (f.pausedWhenUnused) out.push({ check: "unused", status: "warn" });
   out.push({ check: "notifications", status: f.notificationsGranted ? "ok" : "warn" });
   if (needsAutostart(f.manufacturer)) out.push({ check: "autostart", status: "warn" });
   return out;

@@ -155,6 +155,8 @@ class HbwPlugin : Plugin() {
                 put("notificationsGranted", WeatherNotifier.hasPermission(context))
                 put("batteryUnrestricted", power.isIgnoringBatteryOptimizations(context.packageName))
                 put("manufacturer", Build.MANUFACTURER.lowercase())
+                // Android 11+ "pause app activity if unused" (the app's hibernation): on by default, and it stops background refreshes
+                put("pausedWhenUnused", Build.VERSION.SDK_INT >= 30 && !context.packageManager.isAutoRevokeWhitelisted())
             },
         )
     }

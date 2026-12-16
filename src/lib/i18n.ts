@@ -326,6 +326,8 @@ const EN = {
         : "battery: Android may pause the refresh, set the app to unrestricted",
     notifications: (s: string): string =>
       s === "ok" ? "notifications allowed" : "notifications off, no alerts will come",
+    unused: (): string =>
+      'Android pauses apps you do not open for weeks: switch off "pause app activity if unused"',
     autostart: (): string => "your phone's maker has its own switch: allow autostart for this app",
   },
   // pollen timeline
@@ -616,6 +618,8 @@ const PL: Strings = {
         : "bateria: Android może wstrzymywać odświeżanie, ustaw aplikację na „bez ograniczeń”",
     notifications: (s: string): string =>
       s === "ok" ? "powiadomienia włączone" : "powiadomienia wyłączone, alerty nie dojdą",
+    unused: (): string =>
+      "Android wstrzymuje aplikacje nieotwierane od tygodni: wyłącz „wstrzymaj działanie aplikacji, jeśli nie jest używana”",
     autostart: (): string =>
       "producent telefonu ma własny przełącznik: zezwól tej aplikacji na autostart",
   },

@@ -106,6 +106,7 @@ export async function widgetHealth(): Promise<HealthFacts | null> {
       notificationsGranted: h.notificationsGranted === true,
       batteryUnrestricted: h.batteryUnrestricted === true,
       manufacturer: String(h.manufacturer ?? ""),
+      pausedWhenUnused: h.pausedWhenUnused === true,
     };
   } catch {
     return null;

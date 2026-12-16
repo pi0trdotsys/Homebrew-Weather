@@ -10,6 +10,7 @@ const good: HealthFacts = {
   notificationsGranted: true,
   batteryUnrestricted: true,
   manufacturer: "google",
+  pausedWhenUnused: false,
 };
 const by = (f: HealthFacts) => Object.fromEntries(assess(f, NOW).map((x) => [x.check, x.status]));
 
@@ -37,6 +38,11 @@ describe("assess", () => {
     expect(r.battery).toBe("warn");
     expect(r.notifications).toBe("warn");
     expect(overall(assess({ ...good, batteryUnrestricted: false }, NOW))).toBe("warn");
+  });
+
+  test("the unused-app pause is a warning that appears only when it is on", () => {
+    expect("unused" in by(good)).toBe(false);
+    expect(by({ ...good, pausedWhenUnused: true }).unused).toBe("warn");
   });
 
   test("the autostart hint only appears on makers that need it", () => {
