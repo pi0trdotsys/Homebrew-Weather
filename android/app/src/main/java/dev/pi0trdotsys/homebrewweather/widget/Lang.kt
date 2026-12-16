@@ -111,6 +111,10 @@ interface Texts {
     fun goodWindow(activity: Activity, from: Int, to: Int): String
     /** The notification when the nearest station calls the air bad ([level] 4 or 5). */
     fun smogAlert(city: String, level: Int, place: String): String
+    /** "Today, one thing" sentences (see [OneThing]). */
+    fun umbrellaAt(hour: Int): String
+    fun oneHot(maxC: Int): String
+    fun oneFrost(minC: Int): String
     /** The notification for [CommuteAlert]. */
     fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int): String
 
@@ -368,6 +372,9 @@ object PlTexts : Texts {
         Activity.LAUNDRY -> "pranie wyschnie na dworze: $from-$to"
         Activity.OFF -> ""
     }
+    override fun umbrellaAt(hour: Int) = "weź parasol, deszcz około $hour"
+    override fun oneHot(maxC: Int) = "upał dzisiaj, do $maxC°, pij wodę"
+    override fun oneFrost(minC: Int) = "mróz dzisiaj, do $minC°, ubierz się ciepło"
     override fun smogAlert(city: String, level: Int, place: String) =
         "$city: powietrze " + (if (level >= 5) "bardzo złe" else if (level == 4) "złe" else "umiarkowane") + " wg stacji" + (if (place.isNotBlank()) " ($place)" else "") +
             ". Ogranicz wysiłek na zewnątrz i wietrz krótko."
@@ -683,6 +690,9 @@ object EnTexts : Texts {
         Activity.LAUNDRY -> "laundry will dry outside: $from-$to"
         Activity.OFF -> ""
     }
+    override fun umbrellaAt(hour: Int) = "take an umbrella, rain around $hour"
+    override fun oneHot(maxC: Int) = "hot today, up to $maxC°, drink water"
+    override fun oneFrost(minC: Int) = "frost today, down to $minC°, dress warm"
     override fun smogAlert(city: String, level: Int, place: String) =
         "$city: air " + (if (level >= 5) "very bad" else if (level == 4) "bad" else "moderate") + " at the monitoring station" + (if (place.isNotBlank()) " ($place)" else "") +
             ". Go easy outdoors and air the rooms briefly."

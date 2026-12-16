@@ -574,6 +574,9 @@ object CapacitorStorage {
     /** The station level (3 moderate, 4 bad, 5 very bad) from which the smog alert goes out; 4 unless chosen. */
     fun smogAlertLevel(context: Context): Int = getDouble(context, "settings:notif-smog-level", 4.0).toInt().coerceIn(3, 5)
 
+    /** The 4x1 strip says one sentence in big type instead of a row of numbers. Off unless chosen. */
+    fun oneThingStrip(context: Context): Boolean = getBool(context, "settings:strip-one-thing", false)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */

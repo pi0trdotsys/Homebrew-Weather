@@ -13,6 +13,8 @@ import {
   saveHighContrast,
   loadAppBackdrop,
   loadCrt,
+  loadStripOneThing,
+  saveStripOneThing,
   saveCrt,
   saveAppBackdrop,
   DEFAULT_APP_BACKDROP,
@@ -163,6 +165,7 @@ function Settings() {
   const [contrastChoice, setContrastChoice] = useState<boolean | null>(null);
   const [backdrop, setBackdrop] = useState(DEFAULT_APP_BACKDROP);
   const [crt, setCrt] = useState(false);
+  const [oneThing, setOneThing] = useState(false);
   const { status: widget } = useWidgetStatus();
   const [loaded, setLoaded] = useState(false);
   const [testState, setTestState] = useState<string | null>(null);
@@ -176,7 +179,8 @@ function Settings() {
       loadHighContrastChoice(),
       loadAppBackdrop(),
       loadCrt(),
-    ]).then(([i, n, t, f, c, b, crtOn]) => {
+      loadStripOneThing(),
+    ]).then(([i, n, t, f, c, b, crtOn, one]) => {
       setInterval(i);
       setNotif(n);
       setTone(t);
@@ -184,6 +188,7 @@ function Settings() {
       setContrastChoice(c);
       setBackdrop(b);
       setCrt(crtOn);
+      setOneThing(one);
       setLoaded(true);
     });
   }, []);
@@ -211,6 +216,11 @@ function Settings() {
     setContrastChoice(on);
     applyContrast(on);
     void saveHighContrast(on).then(refreshWidgets);
+  };
+
+  const changeOneThing = (on: boolean) => {
+    setOneThing(on);
+    void saveStripOneThing(on).then(refreshWidgets);
   };
 
   const changeCrt = (on: boolean) => {
@@ -662,6 +672,10 @@ function Settings() {
             {t.contrastHint}
           </p>
           <div className="mt-3">
+            <Toggle label={t.oneThingToggle} checked={oneThing} onChange={changeOneThing} />
+            <p className="px-1 pt-2 pb-3 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
+              {t.oneThingHint}
+            </p>
             <Toggle label={t.crtToggle} checked={crt} onChange={changeCrt} />
             <p className="px-1 pt-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
               {t.crtHint}

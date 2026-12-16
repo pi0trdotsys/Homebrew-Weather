@@ -48,6 +48,12 @@ class WidgetPreviewDebugActivity : Activity() {
 
         seedFakeData(FAKE_WIDGET_ID)
 
+        // `--ez onething true|false` switches the strip's "one thing" mode, the way the app's setting does.
+        if (intent.hasExtra("onething")) {
+            getSharedPreferences("CapacitorStorage", MODE_PRIVATE).edit()
+                .putString("settings:strip-one-thing", intent.getBooleanExtra("onething", false).toString()).apply()
+        }
+
         // `--ez crt true|false` switches the retro screen overlay, the way the app's setting does.
         if (intent.hasExtra("crt")) {
             getSharedPreferences("CapacitorStorage", MODE_PRIVATE).edit()

@@ -284,6 +284,9 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  oneThingToggle: "4×1 strip: one sentence, big",
+  oneThingHint:
+    "// the most useful line of the day instead of numbers: a warning, rain, an umbrella, heat or frost",
   smogLevelLabel: "smog alert from level",
   smogLevelNames: ["moderate", "bad", "very bad"],
   backupTitle: "backup",
@@ -577,6 +580,9 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  oneThingToggle: "pasek 4×1: jedno zdanie, duże",
+  oneThingHint:
+    "// najprzydatniejsze zdanie dnia zamiast liczb: ostrzeżenie, deszcz, parasol, upał lub mróz",
   smogLevelLabel: "alert smogowy od poziomu",
   smogLevelNames: ["umiarkowany", "zły", "bardzo zły"],
   backupTitle: "kopia zapasowa",

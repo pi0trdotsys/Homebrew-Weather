@@ -281,6 +281,19 @@ export async function saveHighContrast(on: boolean): Promise<void> {
   await Preferences.set({ key: HIGH_CONTRAST_KEY, value: String(on) });
 }
 
+// The 4x1 strip says one sentence in big type ("take an umbrella, rain around 17") instead of a row of numbers.
+// Off unless switched on; the widget reads the same key ("true"/"false").
+export const STRIP_ONE_THING_KEY = "settings:strip-one-thing";
+
+export async function loadStripOneThing(): Promise<boolean> {
+  const { value } = await Preferences.get({ key: STRIP_ONE_THING_KEY });
+  return value === "true";
+}
+
+export async function saveStripOneThing(on: boolean): Promise<void> {
+  await Preferences.set({ key: STRIP_ONE_THING_KEY, value: String(on) });
+}
+
 // The retro screen on the widget: scan lines, a darker rim and rounded corners over everything. Off unless switched on, and
 // never drawn in high-contrast mode. The widget reads the same key ("true"/"false").
 export const CRT_KEY = "settings:crt";

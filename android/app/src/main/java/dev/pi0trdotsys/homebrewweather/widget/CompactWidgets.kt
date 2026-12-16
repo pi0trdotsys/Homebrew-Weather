@@ -245,7 +245,9 @@ object CompactWidgets {
         val lookTheme = if (theme == WidgetTheme.AUTO_HEALTH) WeatherWidgetProvider.computeHealthTheme(weather) else theme
         val bitmap = when (kind) {
             CompactKind.TEMP -> drawTemp(context, widthPx, heightPx, weather, content, pal, dimmed, now)
-            CompactKind.STRIP -> drawStrip(context, widthPx, heightPx, city.name, weather, content, pal, lookTheme, dimmed)
+            CompactKind.STRIP -> if (CapacitorStorage.oneThingStrip(context)) {
+                drawOneThing(context, widthPx, heightPx, OneThing.pick(weather, texts, now), pal, dimmed)
+            } else drawStrip(context, widthPx, heightPx, city.name, weather, content, pal, lookTheme, dimmed)
             CompactKind.WIDE -> drawWide(
                 context, appWidgetId, widthPx, heightPx, city.name, weather, content,
                 WidgetContent.build(weather, WidgetDensity.STANDARD, offline = !online, texts = texts, pollen = pollen, extras = extras),
@@ -330,6 +332,30 @@ object CompactWidgets {
     }
 
     /** The 4x1: icon, temperature, place and sky (and one readout), and the 24 hour curve if it fits. */
+    /** The strip's "one thing" mode: the day's most useful sentence, as large as the box allows, coloured by what it is. */
+    fun drawOneThing(context: Context, widthPx: Int, heightPx: Int, pick: OneThing.Pick, pal: Palette, dimmed: Boolean): Bitmap {
+        val bmp = Bitmap.createBitmap(max1(widthPx), max1(heightPx), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val pad = maxOf(2, heightPx / 12)
+        val fit = OneThingLayout.fit(pick.text, widthPx - 2 * pad, heightPx - 2 * pad) ?: return bmp
+        val res = when (pick.kind) {
+            OneThing.Kind.WARNING -> R.color.widget_crimson
+            OneThing.Kind.RAIN, OneThing.Kind.UMBRELLA -> R.color.widget_cyan
+            OneThing.Kind.EXTREME -> R.color.widget_amber
+            OneThing.Kind.PLAIN -> R.color.widget_green
+        }
+        val color = pal.color(res).let { if (dimmed) HighContrast.dim(it, pal.background) else it }
+        val lineH = PixelFont.ROWS * fit.scale
+        val total = fit.lines.size * lineH + (fit.lines.size - 1) * OneThingLayout.GAP_ROWS * fit.scale
+        var y = (heightPx - total) / 2
+        for (line in fit.lines) {
+            val x = (widthPx - PixelFont.widthUnits(line) * fit.scale) / 2
+            PixelFont.draw(canvas, line, x, y, color, fit.scale)
+            y += lineH + OneThingLayout.GAP_ROWS * fit.scale
+        }
+        return WidgetGraphics.sized(context, bmp)
+    }
+
     fun drawStrip(
         context: Context,
         widthPx: Int,
