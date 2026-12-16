@@ -147,7 +147,10 @@ object EveningPreview {
     fun isDue(hourNow: Int, eveningHour: Int, alreadySentToday: Boolean, refreshMinutes: Long = 30): Boolean =
         MorningBrief.isDue(hourNow, eveningHour, alreadySentToday, refreshMinutes)
 
-    fun compose(cityName: String, weather: WeatherApi.WeatherData, texts: Texts = PlTexts): MorningBrief.Brief? {
+    /** Degrees of difference in the day's high below which "warmer/colder" is not worth saying. */
+    const val COMPARE_MIN_DEG = 2
+
+    fun compose(cityName: String, weather: WeatherApi.WeatherData, texts: Texts = PlTexts, activity: Activity = Activity.OFF): MorningBrief.Brief? {
         val today = weather.hourly.firstOrNull()?.time?.substringBefore('T')
             ?: weather.daily.firstOrNull()?.date ?: return null
         val tomorrow = weather.daily.firstOrNull { it.date > today } ?: return null
@@ -171,7 +174,20 @@ object EveningPreview {
             else -> texts.kindLabel(Wmo.wmoToKind(tomorrow.weatherCode))
         }
         val line = "$max°/$min° · $weatherPart"
-        return MorningBrief.Brief(title = texts.eveningTitle(cityName), summary = line, full = line)
+        // The longer form: against today, what to wear, and the best hours for the user's activity.
+        val extras = mutableListOf<String>()
+        weather.daily.firstOrNull { it.date == today }?.let { todayDay ->
+            val diff = max - todayDay.tempMax.roundToInt()
+            if (diff >= COMPARE_MIN_DEG) extras += texts.tomorrowWarmer(diff)
+            else if (diff <= -COMPARE_MIN_DEG) extras += texts.tomorrowColder(-diff)
+        }
+        extras += texts.outfit(Outfit.forDay(tomorrow.tempMin, tomorrow.tempMax, tomorrow.windGustMaxKmh))
+        if (activity != Activity.OFF) {
+            ActivityWindow.best(weather.hourly.filter { it.time.startsWith(tomorrow.date) }, activity, 0)
+                ?.let { extras += texts.bestWindow(activity, it.from, it.to) }
+        }
+        val full = (listOf(line) + extras).joinToString(" · ")
+        return MorningBrief.Brief(title = texts.eveningTitle(cityName), summary = line, full = full)
     }
 }
 

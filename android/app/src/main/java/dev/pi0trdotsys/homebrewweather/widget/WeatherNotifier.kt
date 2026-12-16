@@ -482,9 +482,9 @@ object WeatherNotifier {
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
         if (!due) return
-        val preview = EveningPreview.compose(city.name, weather, texts) ?: return
+        val preview = EveningPreview.compose(city.name, weather, texts, CapacitorStorage.activity(context)) ?: return
         NotifStatePrefs.setEveningDate(context, scope, today)
-        notify(context, scope * 100 + 8, CHANNEL_EVENING, preview.title, preview.summary, city = city)
+        notify(context, scope * 100 + 8, CHANNEL_EVENING, preview.title, preview.summary, preview.full, city)
     }
 
     /**

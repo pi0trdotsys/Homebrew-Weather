@@ -113,6 +113,11 @@ interface Texts {
     fun smogAlert(city: String, level: Int, place: String): String
     /** "Today, one thing" sentences (see [OneThing]). */
     fun umbrellaAt(hour: Int): String
+    /** What to wear (see [Outfit]) and the evening preview's extras (see [EveningPreview]). */
+    fun outfit(level: Outfit.Level): String
+    fun tomorrowWarmer(deg: Int): String
+    fun tomorrowColder(deg: Int): String
+    fun bestWindow(activity: Activity, from: Int, to: Int): String
     /** "Radar: rain reaches you in about [minutes] minutes" (the rain alert from the radar). */
     fun radarSoon(city: String, minutes: Int): String
     fun oneHot(maxC: Int): String
@@ -373,6 +378,22 @@ object PlTexts : Texts {
         Activity.BIKE -> "dobre okno na rower: $from-$to"
         Activity.LAUNDRY -> "pranie wyschnie na dworze: $from-$to"
         Activity.OFF -> ""
+    }
+    override fun outfit(level: Outfit.Level) = when (level) {
+        Outfit.Level.WINTER -> "zimowa kurtka, czapka i rękawice"
+        Outfit.Level.COAT -> "ciepła kurtka"
+        Outfit.Level.JACKET -> "kurtka"
+        Outfit.Level.LAYER -> "bluza lub lekka kurtka"
+        Outfit.Level.TSHIRT -> "koszulka wystarczy"
+        Outfit.Level.LIGHT -> "lekko, krótki rękaw"
+    }
+    override fun tomorrowWarmer(deg: Int) = "jutro o $deg° cieplej"
+    override fun tomorrowColder(deg: Int) = "jutro o $deg° chłodniej"
+    override fun bestWindow(activity: Activity, from: Int, to: Int) = when (activity) {
+        Activity.RUN -> "bieganie $from–$to"
+        Activity.BIKE -> "rower $from–$to"
+        Activity.LAUNDRY -> "pranie $from–$to"
+        else -> "$from–$to"
     }
     override fun radarSoon(city: String, minutes: Int) = "$city: radar pokazuje deszcz, dotrze za około $minutes min"
     override fun umbrellaAt(hour: Int) = "weź parasol, deszcz około $hour"
@@ -692,6 +713,22 @@ object EnTexts : Texts {
         Activity.BIKE -> "good window for a ride: $from-$to"
         Activity.LAUNDRY -> "laundry will dry outside: $from-$to"
         Activity.OFF -> ""
+    }
+    override fun outfit(level: Outfit.Level) = when (level) {
+        Outfit.Level.WINTER -> "winter coat, hat and gloves"
+        Outfit.Level.COAT -> "a warm coat"
+        Outfit.Level.JACKET -> "a jacket"
+        Outfit.Level.LAYER -> "a hoodie or light jacket"
+        Outfit.Level.TSHIRT -> "a T-shirt will do"
+        Outfit.Level.LIGHT -> "light clothes, short sleeves"
+    }
+    override fun tomorrowWarmer(deg: Int) = "$deg° warmer tomorrow"
+    override fun tomorrowColder(deg: Int) = "$deg° colder tomorrow"
+    override fun bestWindow(activity: Activity, from: Int, to: Int) = when (activity) {
+        Activity.RUN -> "run $from–$to"
+        Activity.BIKE -> "ride $from–$to"
+        Activity.LAUNDRY -> "laundry $from–$to"
+        else -> "$from–$to"
     }
     override fun radarSoon(city: String, minutes: Int) = "$city: the radar shows rain, reaching you in about $minutes min"
     override fun umbrellaAt(hour: Int) = "take an umbrella, rain around $hour"

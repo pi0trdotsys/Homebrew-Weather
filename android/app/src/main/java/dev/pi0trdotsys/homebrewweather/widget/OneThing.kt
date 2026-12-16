@@ -49,7 +49,8 @@ object OneThing {
 
         // 5. nothing to warn about: the sky
         val kind = Wmo.wmoToKind(weather.currentWeatherCode)
-        return Pick(Kind.PLAIN, texts.kindLabel(kind))
+        val wear = Outfit.now(weather)?.let { texts.outfit(it) }
+        return Pick(Kind.PLAIN, if (wear != null) "${texts.kindLabel(kind)}, $wear" else texts.kindLabel(kind))
     }
 }
 
