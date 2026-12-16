@@ -31,4 +31,15 @@ class HeroTempTest {
     fun `the scale never drops below two, so it stays a pixel font`() {
         assertEquals(2, HeroTemp.scaleFor(6f, 1f))
     }
+
+    @Test
+    fun `the boosted figures are bigger when there is room and never wider than the budget`() {
+        val base = HeroTemp.scaleFor(21f, 3f)
+        assertTrue(HeroTemp.boostedScale("18°", 21f, 3f, 10_000) > base)
+        for (budget in listOf(150, 200, 300)) {
+            val s = HeroTemp.boostedScale("-12°", 21f, 3f, budget)
+            assertTrue("$budget: $s", s == base || HeroTemp.widthFor("-12°", s) <= budget)
+            assertTrue(s >= base)
+        }
+    }
 }

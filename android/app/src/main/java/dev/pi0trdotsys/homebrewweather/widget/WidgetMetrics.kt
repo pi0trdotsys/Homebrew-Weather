@@ -57,6 +57,8 @@ data class WidgetMetrics(
     // hero row
     val heroIconDp: Int,
     val heroTempSp: Float,
+    /** Width (dp) the big temperature and its unit may take before they run into the stat column. */
+    val heroTempMaxWidthDp: Float,
     val heroUnitSp: Float,
     val nowLineSp: Float,
     val statSp: Float,
@@ -393,6 +395,7 @@ data class WidgetMetrics(
 
                 heroIconDp = heroIconDp,
                 heroTempSp = heroTempSp.coerceAtLeast(13f),
+                heroTempMaxWidthDp = max(30f, heroWidth - 10f),
                 heroUnitSp = (heroTempSp * 0.42f).coerceAtLeast(6f),
                 nowLineSp = min(11f * scale, heroWidth / (max(20, rows.heroLineCells) * MONO_ADVANCE))
                     .coerceAtLeast(6.5f),

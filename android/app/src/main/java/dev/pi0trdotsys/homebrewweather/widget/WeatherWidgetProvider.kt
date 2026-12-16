@@ -1100,7 +1100,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 R.id.widget_hero_temp,
                 HeroTemp.render(
                     context, if (weather.currentTemperature.isNaN()) "--°" else "${Math.round(weather.currentTemperature)}°",
-                    metrics.heroTempSp, heroTempColor(pal, weather.currentTemperature, dimmed), pal.dim(R.color.widget_cyan_dim),
+                    metrics.heroTempSp, metrics.heroTempMaxWidthDp, heroTempColor(pal, weather.currentTemperature, dimmed), pal.dim(R.color.widget_cyan_dim),
                 ),
             )
             rv.setTextViewText(R.id.widget_now_line, content.heroLine)
