@@ -30,6 +30,8 @@ import {
 } from "@/lib/settings";
 import { applyContrast, resolveContrast } from "@/lib/contrast";
 import { AddWidgetButton } from "@/components/AddWidget";
+import { loadSound, saveSound } from "@/lib/sound";
+import { APP_THEMES, loadAppTheme, saveAppTheme, type AppTheme } from "@/lib/app-theme";
 import { Toggle } from "@/components/Toggle";
 import { DiagLogPanel } from "@/components/DiagLogPanel";
 import { WidgetHealth } from "@/components/WidgetHealth";
@@ -170,6 +172,8 @@ function Settings() {
   const [crt, setCrt] = useState(false);
   const [oneThing, setOneThing] = useState(false);
   const [seasonal, setSeasonal] = useState(true);
+  const [sound, setSound] = useState(false);
+  const [appTheme, setAppTheme] = useState<AppTheme>("green");
   const { status: widget } = useWidgetStatus();
   const [loaded, setLoaded] = useState(false);
   const [testState, setTestState] = useState<string | null>(null);
@@ -232,6 +236,21 @@ function Settings() {
   const changeOneThing = (on: boolean) => {
     setOneThing(on);
     void saveStripOneThing(on).then(refreshWidgets);
+  };
+
+  useEffect(() => {
+    void loadSound().then(setSound);
+    void loadAppTheme().then(setAppTheme);
+  }, []);
+
+  const changeSound = (on: boolean) => {
+    setSound(on);
+    void saveSound(on);
+  };
+
+  const changeTheme = (theme: AppTheme) => {
+    setAppTheme(theme);
+    void saveAppTheme(theme);
   };
 
   const changeCrt = (on: boolean) => {
@@ -697,6 +716,28 @@ function Settings() {
               {t.oneThingHint}
             </p>
             <Toggle label={t.crtToggle} checked={crt} onChange={changeCrt} />
+            <Toggle label={t.soundToggle} checked={sound} onChange={changeSound} />
+            <div className="px-1 pt-1 text-sm text-[color:var(--phosphor-dim)]">
+              {t.appThemeLabel}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {APP_THEMES.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => changeTheme(id)}
+                  aria-pressed={appTheme === id}
+                  className={
+                    "border px-2 py-2 text-xs uppercase tracking-widest " +
+                    (appTheme === id
+                      ? "border-[color:var(--phosphor)] bg-[color:var(--phosphor)] text-black"
+                      : "border-[color:var(--phosphor-dim)]/40 hover:border-[color:var(--phosphor)]")
+                  }
+                >
+                  {t.appThemeNames[id]}
+                </button>
+              ))}
+            </div>
             <p className="px-1 pt-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
               {t.crtHint}
             </p>

@@ -21,12 +21,15 @@ import {
   watchSystemContrast,
 } from "../lib/contrast";
 import { loadHighContrastChoice } from "../lib/settings";
+import { applyStoredAppTheme, applyAppTheme, loadAppTheme } from "../lib/app-theme";
+import { loadSound } from "../lib/sound";
 
 // Apply the remembered contrast before anything renders. The Capacitor build is
 // a client-only render (nothing exists before this module runs), so this is
 // already before the first paint; the server-rendered page gets the same rule
 // from the inline script in <head> (see RootShell).
 applyStoredContrast();
+applyStoredAppTheme();
 
 /** Settles the contrast mode from the stored setting, which is the source of truth. */
 function ContrastBoot() {
@@ -40,6 +43,15 @@ function ContrastBoot() {
       cancelled = true;
       stopWatching();
     };
+  }, []);
+  return null;
+}
+
+/** Settles the app theme and the sound switch from their stored settings. */
+function PreferencesBoot() {
+  useEffect(() => {
+    void loadAppTheme().then(applyAppTheme);
+    void loadSound();
   }, []);
   return null;
 }
@@ -179,6 +191,7 @@ function RootComponent() {
         <EasterEgg />
         <PowerOn />
         <ContrastBoot />
+        <PreferencesBoot />
       </I18nProvider>
     </QueryClientProvider>
   );

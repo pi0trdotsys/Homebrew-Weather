@@ -85,6 +85,53 @@
 }
 
 /*
+ * App theme (settings:app-theme, set on <html> by lib/app-theme.ts): the phosphor in the widget themes' colours. The
+ * default green is the :root above. Each theme sets the two text hues; the high-contrast lift of the dim hue follows.
+ */
+:root[data-theme="amber"] {
+  --phosphor: #ffb000;
+  --phosphor-dim: #a8730a;
+  --foreground: #ffb000;
+  --accent-foreground: #ffb000;
+  --ring: #ffb000;
+  --border: #a8730a;
+  --skeleton: rgba(168, 115, 10, 0.22);
+}
+:root[data-theme="cyan"] {
+  --phosphor: #55ffff;
+  --phosphor-dim: #2a8a8a;
+  --foreground: #55ffff;
+  --accent-foreground: #55ffff;
+  --ring: #55ffff;
+  --border: #2a8a8a;
+  --skeleton: rgba(42, 138, 138, 0.22);
+}
+:root[data-theme="crimson"] {
+  --phosphor: #ff6a6a;
+  --phosphor-dim: #a84444;
+  --foreground: #ff6a6a;
+  --accent-foreground: #ff6a6a;
+  --ring: #ff6a6a;
+  --border: #a84444;
+  --skeleton: rgba(168, 68, 68, 0.22);
+}
+:root[data-theme="amber"][data-contrast="high"] {
+  --phosphor-dim: #e0a030;
+  --muted-foreground: #e0a030;
+  --border: #e0a030;
+}
+:root[data-theme="cyan"][data-contrast="high"] {
+  --phosphor-dim: #5ec2c2;
+  --muted-foreground: #5ec2c2;
+  --border: #5ec2c2;
+}
+:root[data-theme="crimson"][data-contrast="high"] {
+  --phosphor-dim: #e07878;
+  --muted-foreground: #e07878;
+  --border: #e07878;
+}
+
+/*
  * High contrast (settings:high-contrast, set on <html> by lib/contrast.ts; also
  * the default when the system asks for more contrast and the user never chose).
  *

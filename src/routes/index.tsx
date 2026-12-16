@@ -15,6 +15,7 @@ import { LocationBar } from "@/components/LocationBar";
 import { Welcome } from "@/components/Welcome";
 import { AddWidgetPrompt } from "@/components/AddWidget";
 import { UpdateBanner } from "@/components/UpdateBanner";
+import { play } from "@/lib/sound";
 import { BootSplash } from "@/components/BootSplash";
 import { WeekendCard } from "@/components/WeekendCard";
 import { AccuracyCard } from "@/components/AccuracyCard";
@@ -165,6 +166,7 @@ function Index() {
   }, []);
 
   const selectCity = useCallback((c: SavedCoords) => {
+    play("click");
     setGeoError(null);
     setFocusDay(null);
     setCoords(c);

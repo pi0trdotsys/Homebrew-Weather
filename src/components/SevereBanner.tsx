@@ -1,6 +1,8 @@
 import type { WeatherResponse } from "@/lib/weather-api";
 import { findSevereWeather, type SevereWarning } from "@/lib/severe-weather";
+import { useEffect } from "react";
 import { useI18n, type Strings } from "@/lib/i18n";
+import { play } from "@/lib/sound";
 
 function line(w: SevereWarning, t: Strings): string {
   const detail =
@@ -21,7 +23,12 @@ function line(w: SevereWarning, t: Strings): string {
 export function SevereBanner({ data }: { data: WeatherResponse }) {
   const { t } = useI18n();
   const warnings = findSevereWeather(data);
-  if (warnings.length === 0) return null;
+  const any = warnings.length > 0;
+  // one beep when a warning appears (if sounds are on), not on every redraw
+  useEffect(() => {
+    if (any) play("alert");
+  }, [any]);
+  if (!any) return null;
   return (
     <div
       role="alert"

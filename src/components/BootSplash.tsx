@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { APP_VERSION } from "@/lib/version";
+import { play } from "@/lib/sound";
 
 const KEY = "hbw:boot-seen";
 
@@ -45,7 +46,10 @@ export function BootSplash() {
       const id = window.setTimeout(() => setShow(false), 350);
       return () => window.clearTimeout(id);
     }
-    const id = window.setTimeout(() => setN((x) => x + 1), 260);
+    const id = window.setTimeout(() => {
+      play("tick");
+      setN((x) => x + 1);
+    }, 260);
     return () => window.clearTimeout(id);
   }, [show, n]);
 
