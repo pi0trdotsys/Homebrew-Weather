@@ -189,26 +189,21 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <!-- The temperature and its unit in the pixel font, as one picture (HeroTemp): the
+                         same figures the compact and wide layouts draw, so the widget has one face at any size. -->
+                    <ImageView
                         android:id="@+id/widget_hero_temp"
+                        android:importantForAccessibility="no"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:includeFontPadding="false"
-                        android:shadowColor="@color/widget_hud_glow"
-                        android:shadowDx="0"
-                        android:shadowDy="0"
-                        android:shadowRadius="7"
-                        android:singleLine="true"
-                        android:textColor="@color/widget_cyan"
-                        android:textSize="28sp"
-                        android:textStyle="bold" />
+                        android:adjustViewBounds="true" />
 
                     <!-- Baseline-aligned by the parent's default
                          baselineAligned, so the unit sits on the temp's
                          baseline at any scale without a magic bottom margin. -->
                     <TextView
                         android:id="@+id/widget_hero_unit"
+                        android:visibility="gone"
                         android:importantForAccessibility="no"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

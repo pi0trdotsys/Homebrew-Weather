@@ -684,7 +684,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             sizeDp(rv, R.id.widget_online_dot, m.dotDp.toFloat())
             sizeDp(rv, R.id.widget_refresh_box, m.refreshDp.toFloat())
 
-            sp(rv, R.id.widget_hero_temp, m.heroTempSp)
             sp(rv, R.id.widget_hero_unit, m.heroUnitSp)
             sp(rv, R.id.widget_now_line, m.nowLineSp)
             sp(rv, R.id.widget_sparkline, m.sparkSp)
@@ -1097,13 +1096,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val nowIconPx = dpToPx(context, metrics.heroIconDp)
             rv.setImageViewBitmap(R.id.widget_now_icon, WidgetGraphics.icon(context, nowIconKind, nowIconPx, frame, pal.paper))
 
-            rv.setTextViewText(
+            rv.setImageViewBitmap(
                 R.id.widget_hero_temp,
-                if (weather.currentTemperature.isNaN()) "--°" else "${Math.round(weather.currentTemperature)}°",
-            )
-            rv.setTextColor(
-                R.id.widget_hero_temp,
-                heroTempColor(pal, weather.currentTemperature, dimmed),
+                HeroTemp.render(
+                    context, if (weather.currentTemperature.isNaN()) "--°" else "${Math.round(weather.currentTemperature)}°",
+                    metrics.heroTempSp, heroTempColor(pal, weather.currentTemperature, dimmed), pal.dim(R.color.widget_cyan_dim),
+                ),
             )
             rv.setTextViewText(R.id.widget_now_line, content.heroLine)
 
