@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { HeroPanel } from "@/components/HeroPanel";
 import { SevereBanner } from "@/components/SevereBanner";
 import { StatusLine } from "@/components/StatusLine";
+import { PollenTimeline } from "@/components/PollenTimeline";
 import { HourlyChart } from "@/components/HourlyChart";
 import { ForecastSkeleton } from "@/components/Skeleton";
 import { DailyForecast } from "@/components/DailyForecast";
@@ -392,6 +393,7 @@ function Index() {
                 <DayDetail data={view} date={shownDay} onClose={() => setFocusDay(null)} />
               )}
               <HourlyChart data={view} />
+              {coords && <PollenTimeline lat={coords.lat} lon={coords.lon} />}
               <div className="grid gap-4 lg:grid-cols-2">
                 <DailyForecast data={view} focusDay={shownDay} onFocusDay={setFocusDay} />
                 <TerminalOutput data={view} joke={footerLine} source={footerAttribution} />

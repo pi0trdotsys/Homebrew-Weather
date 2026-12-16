@@ -284,6 +284,22 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  // pollen timeline
+  pollenTitle: "pollen today",
+  pollenSpecies: {
+    alder: "alder",
+    birch: "birch",
+    grass: "grass",
+    mugwort: "mugwort",
+    olive: "olive",
+    ragweed: "ragweed",
+  },
+  pollenPeak: (hour: string, grains: number) => `highest around ${hour}: ${grains} grains/m³`,
+  pollenHighSpan: (from: string, to: string) => `high ${from}–${to}`,
+  pollenBelow: "below the high line all day",
+  pollenLine: "high",
+  pollenTimelineNote:
+    "// the model's count per hour, Europe only; \"high\" is this app's own line per kind, not a medical scale",
   // radar
   radarTitle: "$ radar --last 2h",
   radarNoPlace: "// no place yet: pick one on the main screen, then come back",
@@ -513,6 +529,22 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  // pollen timeline
+  pollenTitle: "pyłki dzisiaj",
+  pollenSpecies: {
+    alder: "olsza",
+    birch: "brzoza",
+    grass: "trawy",
+    mugwort: "bylica",
+    olive: "oliwka",
+    ragweed: "ambrozja",
+  },
+  pollenPeak: (hour: string, grains: number) => `najwięcej około ${hour}: ${grains} ziaren/m³`,
+  pollenHighSpan: (from: string, to: string) => `wysokie ${from}–${to}`,
+  pollenBelow: "przez cały dzień poniżej progu",
+  pollenLine: "wysokie",
+  pollenTimelineNote:
+    "// liczba z modelu na każdą godzinę, tylko Europa; „wysokie” to próg tej aplikacji dla danego gatunku, nie skala medyczna",
   // radar
   radarTitle: "$ radar --last 2h",
   radarNoPlace: "// jeszcze nie ma miejsca: wybierz je na ekranie głównym i wróć",
