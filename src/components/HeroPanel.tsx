@@ -15,6 +15,7 @@ import { tempColor, tempColorAlpha } from "@/lib/temp-color";
 import { useCountUp } from "@/hooks/useCountUp";
 import { PixelIcon } from "./PixelIcon";
 import { CityBackdrop } from "./CityBackdrop";
+import { GlassDrops } from "./fx/GlassDrops";
 import { Precipitation, type PrecipitationKind } from "./fx/Precipitation";
 
 /** Feels-like is only information when it disagrees with the thermometer — the
@@ -91,6 +92,7 @@ export function HeroPanel({
     <div className="terminal-box relative isolate flex items-center gap-5 overflow-hidden p-5">
       {backdrop && city && <CityBackdrop name={city.name} lat={city.lat} lon={city.lon} />}
       <Precipitation kind={falling} />
+      <GlassDrops active={falling === "rain"} />
       <PixelIcon kind={kind} size={88} />
       <div className="min-w-0">
         <div className="flex items-baseline gap-1">
