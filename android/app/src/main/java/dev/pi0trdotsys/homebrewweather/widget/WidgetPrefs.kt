@@ -585,6 +585,9 @@ object CapacitorStorage {
     /** Flakes in winter and leaves in autumn on a calm live background. On unless switched off. */
     fun seasonalScene(context: Context): Boolean = getBool(context, "settings:seasonal-scene", true)
 
+    /** An evening warning before a night below zero. On unless switched off. */
+    fun frostAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-frost-enabled", true)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */

@@ -70,6 +70,7 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "liveRainEnabled",
   "commuteEnabled",
   "smogAlertEnabled",
+  "frostAlertEnabled",
   "radarAlertEnabled",
 ];
 
@@ -579,6 +580,11 @@ function Settings() {
               label={t.smogToggle}
               checked={notif.smogEnabled}
               onChange={(v) => patch({ smogEnabled: v })}
+            />
+            <Toggle
+              label={t.frostAlertToggle}
+              checked={notif.frostAlertEnabled}
+              onChange={(v) => patch({ frostAlertEnabled: v })}
             />
             <Toggle
               label={t.radarAlertToggle}

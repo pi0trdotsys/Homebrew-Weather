@@ -1,0 +1,26 @@
+package dev.pi0trdotsys.homebrewweather.widget
+
+import kotlin.math.roundToInt
+
+/**
+ * "Tomorrow morning: frost": a warning the evening before a night that goes below zero, while there is still time to bring in
+ * the plants, cover the windscreen or plug in the car. It is its own heads-up, separate from the evening preview, and goes out
+ * at the same evening hour.
+ */
+object FrostTomorrow {
+
+    /** Tomorrow's low must be below this to count as a frost. */
+    const val BELOW_C = 0.0
+
+    /** Tomorrow's forecast low, rounded, when it is a frost; null otherwise (and when there is no tomorrow). */
+    fun lowIfFrost(weather: WeatherApi.WeatherData): Int? {
+        val today = weather.hourly.firstOrNull()?.time?.substringBefore('T') ?: weather.daily.firstOrNull()?.date ?: return null
+        val tomorrow = weather.daily.firstOrNull { it.date > today } ?: return null
+        val low = tomorrow.tempMin.takeIf { !it.isNaN() } ?: return null
+        return if (low < BELOW_C) low.roundToInt() else null
+    }
+
+    /** Same evening window as the preview: the hour has come, it has not gone out today. */
+    fun isDue(hourNow: Int, eveningHour: Int, alreadySentToday: Boolean, refreshMinutes: Long = 30): Boolean =
+        EveningPreview.isDue(hourNow, eveningHour, alreadySentToday, refreshMinutes)
+}

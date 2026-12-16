@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { WeatherResponse } from "@/lib/weather-api";
 import { wmoLabelIn, wmoToKind } from "@/lib/wmo";
 import {
@@ -16,6 +16,8 @@ import { useCountUp } from "@/hooks/useCountUp";
 import { PixelIcon } from "./PixelIcon";
 import { CityBackdrop } from "./CityBackdrop";
 import { GlassDrops } from "./fx/GlassDrops";
+import { play } from "@/lib/sound";
+import { rainStarted } from "@/lib/rain-start";
 import { Precipitation, type PrecipitationKind } from "./fx/Precipitation";
 
 /** Feels-like is only information when it disagrees with the thermometer — the
@@ -86,6 +88,13 @@ export function HeroPanel({
   // Falling pixels behind the numbers while it is actually raining or snowing.
   const falling: PrecipitationKind | null =
     baseKind === "rain" || baseKind === "thunder" ? "rain" : baseKind === "snow" ? "snow" : null;
+  // A soft sound when rain starts while the page is open (only if sounds are on; never on the first look).
+  const wasRaining = useRef<boolean | null>(null);
+  const raining = falling === "rain";
+  useEffect(() => {
+    if (rainStarted(wasRaining.current, raining)) play("rain");
+    wasRaining.current = raining;
+  }, [raining]);
   const feelsDiffers = Math.abs(c.apparent_temperature - c.temperature_2m) >= FEELS_DELTA;
 
   return (

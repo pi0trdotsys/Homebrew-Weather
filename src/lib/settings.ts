@@ -152,6 +152,8 @@ export type NotificationSettings = {
   smogEnabled: boolean;
   // A notification when that station calls the air bad, October to April (once a day).
   smogAlertEnabled: boolean;
+  // The evening before a night below zero: "frost tomorrow morning".
+  frostAlertEnabled: boolean;
   // A rain heads-up from the radar itself; off unless chosen (it asks RainViewer for the area around the place).
   radarAlertEnabled: boolean;
   // From which station level the alert goes out: 3 moderate, 4 bad, 5 very bad.
@@ -192,6 +194,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   climateEnabled: true,
   smogEnabled: true,
   smogAlertEnabled: true,
+  frostAlertEnabled: true,
   radarAlertEnabled: false,
   smogAlertLevel: 4,
   nightSkyEnabled: true,
@@ -227,6 +230,7 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   climateEnabled: "settings:climate-enabled",
   smogEnabled: "settings:smog-enabled",
   smogAlertEnabled: "settings:notif-smog-enabled",
+  frostAlertEnabled: "settings:notif-frost-enabled",
   radarAlertEnabled: "settings:notif-radar-enabled",
   smogAlertLevel: "settings:notif-smog-level",
   nightSkyEnabled: "settings:night-sky-enabled",

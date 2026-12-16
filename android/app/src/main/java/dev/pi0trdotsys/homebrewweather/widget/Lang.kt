@@ -116,6 +116,8 @@ interface Texts {
     fun smogAlert(city: String, level: Int, place: String): String
     /** "Today, one thing" sentences (see [OneThing]). */
     fun umbrellaAt(hour: Int): String
+    /** The evening-before frost warning ([FrostTomorrow]). */
+    fun frostTomorrow(city: String, lowC: Int): String
     /** What to wear (see [Outfit]) and the evening preview's extras (see [EveningPreview]). */
     fun outfit(level: Outfit.Level): String
     fun tomorrowWarmer(deg: Int): String
@@ -366,6 +368,7 @@ object PlTexts : Texts {
     override fun smog(level: Int, place: String) =
         "powietrze: " + listOf("bardzo dobre", "dobre", "umiarkowane", "dostateczne", "złe", "bardzo złe").getOrElse(level) { "?" } +
             (if (place.isNotBlank()) " ($place)" else "")
+    override fun frostTomorrow(city: String, lowC: Int) = "$city: jutro rano mróz, do $lowC°. Szyby, auto, rośliny"
     override fun recordShort(sign: Int) = "rekord"
     override fun record(sign: Int) = if (sign > 0) "rekordowo ciepło jak na tę datę (10 lat)" else "rekordowo zimno jak na tę datę (10 lat)"
     override fun vsUsual(delta: Int) =
@@ -703,6 +706,7 @@ object EnTexts : Texts {
     override fun smog(level: Int, place: String) =
         "air: " + listOf("very good", "good", "moderate", "unsatisfactory", "bad", "very bad").getOrElse(level) { "?" } +
             (if (place.isNotBlank()) " ($place)" else "")
+    override fun frostTomorrow(city: String, lowC: Int) = "$city: frost tomorrow morning, down to $lowC°. Windscreen, car, plants"
     override fun recordShort(sign: Int) = "record"
     override fun record(sign: Int) = if (sign > 0) "warmest on record for this date (10 years)" else "coldest on record for this date (10 years)"
     override fun vsUsual(delta: Int) =

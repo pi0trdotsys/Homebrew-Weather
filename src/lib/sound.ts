@@ -38,9 +38,15 @@ export function soundOn(): boolean {
 /** A note: [freq] Hz for [ms], at [gain] (kept low), starting [delayMs] from now. */
 export type Note = { freq: number; ms: number; gain?: number; delayMs?: number };
 
-export const SOUNDS: Record<"tick" | "click" | "alert", Note[]> = {
+export const SOUNDS: Record<"tick" | "click" | "alert" | "rain", Note[]> = {
   tick: [{ freq: 1400, ms: 18, gain: 0.03 }],
   click: [{ freq: 900, ms: 30, gain: 0.05 }],
+  // a few soft, rising drops
+  rain: [
+    { freq: 1500, ms: 40, gain: 0.03 },
+    { freq: 1900, ms: 40, gain: 0.03, delayMs: 110 },
+    { freq: 1700, ms: 50, gain: 0.03, delayMs: 260 },
+  ],
   alert: [
     { freq: 880, ms: 110, gain: 0.07 },
     { freq: 660, ms: 160, gain: 0.07, delayMs: 140 },
