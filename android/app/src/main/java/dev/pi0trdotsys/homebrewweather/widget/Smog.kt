@@ -123,10 +123,12 @@ object Smog {
                 try {
                     parseIndex(WeatherApi.httpGetJson("$BASE/aqindex/getIndex/${st.id}"), st.city)
                 } catch (e: Exception) {
+                    DiagLog.record(context, "smog", e, "station ${st.id}")
                     null
                 }
             }
         } catch (e: Exception) {
+            DiagLog.record(context, "smog", e)
             null
         }
     }

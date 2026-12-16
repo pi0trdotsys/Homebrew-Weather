@@ -27,6 +27,7 @@ import {
 import { applyContrast, resolveContrast } from "@/lib/contrast";
 import { AddWidgetButton } from "@/components/AddWidget";
 import { Toggle } from "@/components/Toggle";
+import { DiagLogPanel } from "@/components/DiagLogPanel";
 import { WidgetHealth } from "@/components/WidgetHealth";
 import { UpdatePanel } from "@/components/UpdatePanel";
 import { useWidgetStatus } from "@/hooks/useWidgetStatus";
@@ -669,6 +670,8 @@ function Settings() {
         </div>
 
         <WidgetHealth />
+
+        <DiagLogPanel />
 
         <UpdatePanel />
 

@@ -14,6 +14,8 @@ type HbwPlugin = {
   widgetStatus(): Promise<{ pinSupported: boolean; count: number }>;
   requestPinWidget(opts?: { kind?: PinKind }): Promise<{ requested: boolean }>;
   widgetHealth(): Promise<HealthFacts>;
+  diagLog(): Promise<{ text: string }>;
+  clearDiagLog(): Promise<void>;
   openSystemSettings(opts: { target: "battery" | "app" }): Promise<{ opened: boolean }>;
   applyLiveNotifications(): Promise<{ granted: boolean }>;
   checkForUpdate(opts?: { force?: boolean }): Promise<UpdateInfo>;
@@ -107,6 +109,25 @@ export async function widgetHealth(): Promise<HealthFacts | null> {
     };
   } catch {
     return null;
+  }
+}
+
+/** The on-device failure log (newest last), or null outside the app. Never throws. */
+export async function diagLog(): Promise<string | null> {
+  if (!isNative()) return null;
+  try {
+    return String((await Hbw.diagLog()).text ?? "");
+  } catch {
+    return null;
+  }
+}
+
+export async function clearDiagLog(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    await Hbw.clearDiagLog();
+  } catch {
+    // nothing to clear
   }
 }
 

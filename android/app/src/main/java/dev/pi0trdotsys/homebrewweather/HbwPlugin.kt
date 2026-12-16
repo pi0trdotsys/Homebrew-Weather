@@ -21,6 +21,7 @@ import dev.pi0trdotsys.homebrewweather.update.UpdateEvents
 import dev.pi0trdotsys.homebrewweather.update.UpdateInstaller
 import dev.pi0trdotsys.homebrewweather.widget.CapacitorStorage
 import dev.pi0trdotsys.homebrewweather.widget.DeviceGeocoder
+import dev.pi0trdotsys.homebrewweather.widget.DiagLog
 import dev.pi0trdotsys.homebrewweather.widget.LiveNotifications
 import dev.pi0trdotsys.homebrewweather.widget.StripWidgetProvider
 import dev.pi0trdotsys.homebrewweather.widget.TempWidgetProvider
@@ -156,6 +157,18 @@ class HbwPlugin : Plugin() {
                 put("manufacturer", Build.MANUFACTURER.lowercase())
             },
         )
+    }
+
+    /** The on-device log of failures (see [DiagLog]), newest last; nothing leaves the phone unless the user shares it. */
+    @PluginMethod
+    fun diagLog(call: PluginCall) {
+        call.resolve(JSObject().apply { put("text", DiagLog.read(context)) })
+    }
+
+    @PluginMethod
+    fun clearDiagLog(call: PluginCall) {
+        DiagLog.clear(context)
+        call.resolve()
     }
 
     /** Opens a system settings screen: the battery optimisation list, or this app's own page (where makers hide autostart). */

@@ -160,7 +160,8 @@ object RadarBackdrop {
                 }
                 prefs.edit().putString("m_$k", encode(Map(cells, System.currentTimeMillis()))).remove("failed_$k").apply()
                 onDone()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DiagLog.record(context, "radar", e)
                 prefs.edit().putLong("failed_$k", System.currentTimeMillis()).apply()
             } finally {
                 inFlight.remove(k)

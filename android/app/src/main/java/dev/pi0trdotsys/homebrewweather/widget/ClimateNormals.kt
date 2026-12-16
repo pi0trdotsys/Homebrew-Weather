@@ -181,6 +181,7 @@ object ClimateNormals {
             }
             if (delta.isNaN() && !frost) null else ClimateNote(delta, frost)
         } catch (e: Exception) {
+            DiagLog.record(context, "climate", e)
             null
         }
     }

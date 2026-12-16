@@ -35,6 +35,7 @@ class WeatherWorker(context: Context, params: WorkerParameters) : Worker(context
                 val rv = WeatherWidgetProvider.buildRemoteViews(context, id)
                 appWidgetManager.updateAppWidget(id, rv)
             } catch (e: Exception) {
+                DiagLog.record(context, "widget", e)
                 // best-effort, continue with the next widget
             }
         }

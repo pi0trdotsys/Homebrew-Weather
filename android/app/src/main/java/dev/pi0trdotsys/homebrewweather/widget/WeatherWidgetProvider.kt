@@ -933,6 +933,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     isFresh = true
                     fresh
                 } catch (e: Exception) {
+                    DiagLog.record(context, "forecast", e, if (cached != null) "showing the last good one" else null)
                     cached
                 }
             }

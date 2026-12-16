@@ -284,6 +284,12 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  diagTitle: "diagnostics",
+  diagEmpty: "no failures recorded",
+  diagCopy: "copy",
+  diagCopied: "copied",
+  diagClear: "clear",
+  diagNote: "// kept on this phone only; addresses are cut to their host, so no place is in it",
   crtToggle: "retro screen on the widget",
   crtHint: "// scan lines, a darker rim, rounded corners; off in high contrast",
   // widget health
@@ -554,6 +560,12 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  diagTitle: "diagnostyka",
+  diagEmpty: "brak zapisanych błędów",
+  diagCopy: "kopiuj",
+  diagCopied: "skopiowano",
+  diagClear: "wyczyść",
+  diagNote: "// tylko na tym telefonie; adresy ucięte do hosta, więc nie ma w tym miejsca",
   crtToggle: "retro ekran na widgecie",
   crtHint:
     "// linie skanowania, ciemniejsze brzegi, zaokrąglone rogi; wyłączone w wysokim kontraście",

@@ -108,6 +108,7 @@ object ImgwWarnings {
             val now = WeatherApi.localMinuteIso(nowMillis, utcOffsetSeconds ?: 3600)
             parse(get(FEED_URL), county, now)
         } catch (e: Exception) {
+            DiagLog.record(context, "imgw", e)
             null
         }
     }
