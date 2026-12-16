@@ -234,6 +234,14 @@ can be switched off there; the button still works.
 Want several places on one widget? Open its setup, switch on *add as another place*, and from then on tapping the
 city name switches between them.
 
+**Verify the release.** Releases built after v0.6.0-beta.24 carry a build provenance attestation for the APK (who built it, from which commit and workflow). With [GitHub CLI](https://cli.github.com/) 2.49.0 or newer, download the APK and run:
+
+```bash
+gh attestation verify homebrew-weather-vX.Y.Z.apk --repo pi0trdotsys/Homebrew-Weather
+```
+
+Success means the file is byte for byte what this repository's release workflow built. The CycloneDX SBOM next to it (`homebrew-weather-vX.Y.Z.sbom.cdx.json`) is attached as a plain file and is not attested. Details: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#verify-a-release).
+
 > **Updating from beta.11 or earlier?** Uninstall the old version once, then install: beta.12 is signed with a
 > new key, and Android will not replace an app signed with a different one. From beta.12 onwards, new versions
 > install right over the top and your widgets stay put.
