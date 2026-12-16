@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0-beta.32](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.31...v0.6.0-beta.32) (2026-12-16)
+
+
+### Features
+
+* ostrzeżenie o mrozie wieczorem przed nocą poniżej zera i dźwięk początku deszczu ([0192c25](https://github.com/pi0trdotsys/Homebrew-Weather/commit/0192c25887a81c83498fac34c40fe3271e1c6bcc))
+* plakietka rekordu, gdy dzień bije wszystkie z tej daty w archiwum ([8e39398](https://github.com/pi0trdotsys/Homebrew-Weather/commit/8e393986d7e4f8e1d17a5252eee338482886d916))
+* tryb podróży, na widgecie temperatura w domu, gdy pokazane miejsce jest daleko ([af0499d](https://github.com/pi0trdotsys/Homebrew-Weather/commit/af0499de39027b0706d2f8e96c1db82cafa8fd73))
+
 ## [0.6.0-beta.31](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.30...v0.6.0-beta.31) (2026-12-16)
 
 
