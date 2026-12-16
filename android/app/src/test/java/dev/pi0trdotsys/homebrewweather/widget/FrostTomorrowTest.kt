@@ -40,4 +40,20 @@ class FrostTomorrowTest {
         assertTrue(PlTexts.frostTomorrow("Opole", -4).contains("-4°"))
         assertTrue(EnTexts.frostTomorrow("Opole", -4).contains("Opole"))
     }
+
+    @Test
+    fun `a hot tomorrow is announced from the user's own threshold`() {
+        val w = WeatherApi.WeatherData(
+            isDay = true, currentWeatherCode = 0, currentTemperature = 20.0,
+            daily = listOf(
+                WeatherApi.DailyEntry("2026-07-16", 0, 24.0, 15.0, 0),
+                WeatherApi.DailyEntry("2026-07-17", 0, 33.6, 18.0, 0),
+            ),
+        )
+        assertEquals(34, HeatTomorrow.highIfHot(w, 30.0))
+        assertEquals(34, HeatTomorrow.highIfHot(w, 33.6))
+        assertNull(HeatTomorrow.highIfHot(w, 35.0))
+        assertTrue(PlTexts.heatTomorrow("Opole", 34).contains("34°"))
+        assertTrue(EnTexts.heatTomorrow("Opole", 34).contains("Opole"))
+    }
 }

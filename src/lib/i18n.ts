@@ -358,6 +358,8 @@ const EN = {
   appThemeNames: { green: "green", amber: "amber", cyan: "cyan", crimson: "crimson" },
   calendarButton: "add the rain to calendar",
   frostAlertToggle: "frost tomorrow morning — a warning the evening before",
+  heatTomorrowToggle:
+    "heat tomorrow — a warning the evening before (your high-temperature threshold)",
   shareButton: "share card",
   shareBusy: "drawing…",
   shareFailed: "could not share",
@@ -680,6 +682,7 @@ const PL: Strings = {
   appThemeNames: { green: "zielony", amber: "bursztyn", cyan: "cyjan", crimson: "karmazyn" },
   calendarButton: "dodaj deszcz do kalendarza",
   frostAlertToggle: "mróz jutro rano — ostrzeżenie dzień wcześniej",
+  heatTomorrowToggle: "upał jutro — ostrzeżenie dzień wcześniej (według Twojego progu upału)",
   shareButton: "udostępnij kartę",
   shareBusy: "rysuję…",
   shareFailed: "nie udało się udostępnić",

@@ -24,3 +24,18 @@ object FrostTomorrow {
     fun isDue(hourNow: Int, eveningHour: Int, alreadySentToday: Boolean, refreshMinutes: Long = 30): Boolean =
         EveningPreview.isDue(hourNow, eveningHour, alreadySentToday, refreshMinutes)
 }
+
+/**
+ * The warm counterpart: tomorrow's high at or above the user's own high-temperature threshold (the same one as the
+ * "it is hot now" alert), told the evening before so there is time to plan: water, shade, windows open in the morning.
+ */
+object HeatTomorrow {
+
+    /** Tomorrow's forecast high, rounded, when it reaches [thresholdC]; null otherwise (and when there is no tomorrow). */
+    fun highIfHot(weather: WeatherApi.WeatherData, thresholdC: Double): Int? {
+        val today = weather.hourly.firstOrNull()?.time?.substringBefore('T') ?: weather.daily.firstOrNull()?.date ?: return null
+        val tomorrow = weather.daily.firstOrNull { it.date > today } ?: return null
+        val high = tomorrow.tempMax.takeIf { !it.isNaN() } ?: return null
+        return if (high >= thresholdC) kotlin.math.round(high).toInt() else null
+    }
+}

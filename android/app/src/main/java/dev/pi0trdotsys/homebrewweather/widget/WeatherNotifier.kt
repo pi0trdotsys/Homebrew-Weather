@@ -208,6 +208,7 @@ object WeatherNotifier {
         }
         if (CapacitorStorage.eveningEnabled(context)) checkEvening(context, scope, city, weather, texts)
         if (CapacitorStorage.frostAlertEnabled(context)) checkFrost(context, scope, city, weather, texts)
+        if (CapacitorStorage.heatTomorrowEnabled(context)) checkHeatTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.commuteEnabled(context)) checkCommute(context, scope, city, weather, texts)
         if (CapacitorStorage.smogAlertEnabled(context) && CapacitorStorage.smogEnabled(context)) checkSmog(context, scope, city, weather, texts)
     }
@@ -224,6 +225,20 @@ object WeatherNotifier {
         val low = FrostTomorrow.lowIfFrost(weather) ?: return
         NotifStatePrefs.setFrostDate(context, scope, today)
         notify(context, scope * 100 + 14, CHANNEL_TEMP_EXTREME, titleFor(city), texts.frostTomorrow(city.name, low), city = city)
+    }
+
+    private fun checkHeatTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
+        val today = todayIso()
+        val due = FrostTomorrow.isDue(
+            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            eveningHour = CapacitorStorage.eveningHour(context),
+            alreadySentToday = NotifStatePrefs.lastHeatDate(context, scope) == today,
+            refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
+        )
+        if (!due) return
+        val high = HeatTomorrow.highIfHot(weather, CapacitorStorage.highThreshold(context)) ?: return
+        NotifStatePrefs.setHeatDate(context, scope, today)
+        notify(context, scope * 100 + 15, CHANNEL_TEMP_EXTREME, titleFor(city), texts.heatTomorrow(city.name, high), city = city)
     }
 
     /** Within this many minutes of the radar's ETA the heads-up is worth sending; further off it is just weather. */
