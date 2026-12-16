@@ -42,6 +42,18 @@
             android:authorities="${applicationId}.export"
             android:exported="true" />
 
+        <!-- Quick-settings tile with the temperature (QuickTemperatureTile). -->
+        <service
+            android:name=".widget.QuickTemperatureTile"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_rain"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Native home-screen weather widget -->
         <receiver
             android:name=".widget.WeatherWidgetProvider"
