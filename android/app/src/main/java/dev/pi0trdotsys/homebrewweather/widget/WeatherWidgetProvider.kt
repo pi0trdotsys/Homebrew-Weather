@@ -1024,7 +1024,18 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             // see WidgetContent for the "show the exceptions" rules and
             // WidgetMetrics.Rows for why sizing has to follow content now.
             val density = WidgetPrefs.getDensity(context, appWidgetId)
-            val content = WidgetContent.build(weather, density, offline = !online, texts = texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context), stale = !isFresh)
+            val built = WidgetContent.build(weather, density, offline = !online, texts = texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context), stale = !isFresh)
+            // Travel mode: what it is like at home, when the place on show is far from it.
+            val travelState = WidgetPrefs.getPlaceState(context, appWidgetId)
+            val travel = TravelNote.homeFor(travelState)?.let { home ->
+                val age = System.currentTimeMillis() - WidgetPrefs.getCachedWeatherUpdatedAt(context, appWidgetId, home)
+                if (age !in 0..TravelNote.MAX_AGE_MS) return@let null
+                WidgetPrefs.getCachedWeather(context, appWidgetId, home)?.rebasedTo(System.currentTimeMillis())
+                    ?.let { TravelNote.readout(home, it.currentTemperature, texts) }
+            }
+            val content = if (travel != null && built.metaReadouts.size < WidgetContent.NOTABLE_MAX) {
+                built.copy(metaReadouts = listOf(travel) + built.metaReadouts)
+            } else built
             val metrics = size.metrics(content.rows())
             applyMetrics(context, rv, metrics)
 
