@@ -110,8 +110,36 @@ object WidgetScene {
                 repeat(stars) {
                     out += Mark(rng.nextInt(0, cols), rng.nextInt(0, rows * 3 / 4), 1, 1, rng.nextInt(0x38, 0x99))
                 }
+                out += moon(cols, rows, System.currentTimeMillis())
             }
             Kind.NONE, Kind.SUN, Kind.PARTLY, Kind.PARTLY_NIGHT, Kind.CLOUD, Kind.FOG -> Unit
+        }
+        return out
+    }
+
+    /**
+     * The moon as a small disc at the right, beside the big number, lit the way it is tonight: a crescent growing on the right while it waxes,
+     * shrinking on the left while it wanes, the dark part left as a faint rim. Empty where the scene is too small for it.
+     */
+    fun moon(cols: Int, rows: Int, epochMs: Long): List<Mark> {
+        if (cols < 24 || rows < 12) return emptyList()
+        val r = (minOf(cols, rows) / 8).coerceIn(2, 7)
+        // Right of the big number and below the refresh button, where nothing else is drawn.
+        val cx = cols * 3 / 4
+        val cy = rows * 2 / 5
+        val syn = 29.530588853
+        val age = NightSky.age(epochMs)
+        val c = Math.cos(2 * Math.PI * age / syn)
+        val waxing = age < syn / 2
+        val out = ArrayList<Mark>()
+        for (dy in -r..r) {
+            val half = Math.sqrt((r * r - dy * dy).toDouble())
+            val t = c * half
+            for (dx in -r..r) {
+                if (dx * dx + dy * dy > r * r) continue
+                val lit = if (waxing) dx > t else dx < -t
+                out += Mark(cx + dx, cy + dy, 1, 1, if (lit) 0xCC else 0x26)
+            }
         }
         return out
     }
@@ -212,6 +240,7 @@ object WidgetScene {
                     val glow = 0.55 + 0.45 * Math.sin(tau * phase * period + offset)
                     out += Mark(x, y, 1, 1, (base * glow).toInt().coerceIn(8, 255))
                 }
+                out += moon(cols, rows, System.currentTimeMillis())
             }
             Kind.SUN -> sun(out, cols, rows, frame, phase, tau, rng, 1.0)
             Kind.PARTLY -> {
