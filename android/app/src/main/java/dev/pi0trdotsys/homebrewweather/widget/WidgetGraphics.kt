@@ -80,6 +80,21 @@ object WidgetGraphics {
      * @param pal what to draw with; on the paper appearance every colour is darkened to
      *   read on light, and the label plates are paper. Null is the dark widget.
      */
+    /**
+     * Where a label of [width] px at [x] (left edge) and rows [top, top + height) can go so that it overlaps none of the
+     * [obstacles] (left, top, right, bottom): [x] itself when it is free, else the nearest free spot against the edge of an
+     * obstacle, kept inside [0, [boundW] - width]. When nothing is free it stays where it was.
+     */
+    internal fun nudgeLabel(x: Float, width: Float, top: Float, height: Float, obstacles: List<FloatArray>, boundW: Float): Float {
+        val maxX = max(0f, boundW - width)
+        fun clamp(v: Float) = v.coerceIn(0f, maxX)
+        fun free(at: Float) = obstacles.none { o -> at < o[2] && at + width > o[0] && top < o[3] && top + height > o[1] }
+        val want = clamp(x)
+        if (free(want)) return want
+        val candidates = obstacles.flatMap { listOf(clamp(it[2]), clamp(it[0] - width)) }
+        return candidates.filter(::free).minByOrNull { Math.abs(it - x) } ?: want
+    }
+
     /** The y of the line at fractional hour [at] (linear between the two neighbouring known hours), or null if unknown. */
     internal fun curveY(at: Float, pts: List<WeatherApi.HourlyEntry>, yOf: (Double) -> Float): Float? {
         val i = at.toInt().coerceIn(0, pts.size - 1)
@@ -253,11 +268,26 @@ object WidgetGraphics {
             canvas.drawRect(x - px, y - px, x + 2 * px, y + 2 * px, paint)
         }
 
+        // What a label must not cover: the "now" square and each sun marker.
+        val obstacles = ArrayList<FloatArray>()
+        pts.indexOfFirst { !it.temperature.isNaN() }.takeIf { it >= 0 }?.let { i ->
+            val nx = xOf(i)
+            val ny = yOf(pts[i].temperature)
+            obstacles += floatArrayOf(nx - 3 * px, ny - 3 * px, nx + 4 * px, ny + 4 * px)
+        }
+        if (first != null) {
+            daily.take(2).flatMap { listOfNotNull(it.sunrise, it.sunset) }.forEach { iso ->
+                val at = LocalIso.minutes(iso)?.let { (it - first) / 60f } ?: return@forEach
+                if (at < 0f || at > n - 1) return@forEach
+                val cx = xOfF(at)
+                obstacles += floatArrayOf(cx - 4 * px, floor - 7 * px, cx + 5 * px, floor + px)
+            }
+        }
         // Labels at the high and the low, in whole degrees.
         fun label(text: String, color: Int, cx: Float, y: Float) {
             val glyphs = PixelFont.render(text.replace('-', '–'), color, scale, labelH)
-            val x = (cx - glyphs.width / 2f).coerceIn(0f, (w - glyphs.width).toFloat())
             val yy = y.coerceIn(0f, (h - labelH).toFloat())
+            val x = nudgeLabel((cx - glyphs.width / 2f), glyphs.width.toFloat() + 2 * px, yy, labelH.toFloat(), obstacles, w.toFloat()) + px
             // A plate in the widget's own background colour, so the label stays
             // readable where the line passes behind it.
             paint.color = alpha(pal?.background ?: Palette.DARK_BG, 0xE6)
