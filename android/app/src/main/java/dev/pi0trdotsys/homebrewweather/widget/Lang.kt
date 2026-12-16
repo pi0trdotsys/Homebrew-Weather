@@ -100,6 +100,9 @@ interface Texts {
     fun smog(level: Int, place: String): String
     /** [delta] is today's high minus the usual, whole degrees, never 0. */
     fun vsUsual(delta: Int): String
+    /** A day that beats every one of its date in the archive: +1 warmest, -1 coldest. */
+    fun recordShort(sign: Int): String
+    fun record(sign: Int): String
     val firstFrostShort: String
     val firstFrost: String
     val starsShort: String
@@ -363,6 +366,8 @@ object PlTexts : Texts {
     override fun smog(level: Int, place: String) =
         "powietrze: " + listOf("bardzo dobre", "dobre", "umiarkowane", "dostateczne", "złe", "bardzo złe").getOrElse(level) { "?" } +
             (if (place.isNotBlank()) " ($place)" else "")
+    override fun recordShort(sign: Int) = "rekord"
+    override fun record(sign: Int) = if (sign > 0) "rekordowo ciepło jak na tę datę (10 lat)" else "rekordowo zimno jak na tę datę (10 lat)"
     override fun vsUsual(delta: Int) =
         if (delta > 0) "o $delta° cieplej niż zwykle" else "o ${-delta}° chłodniej niż zwykle"
     override val firstFrostShort = "mróz"
@@ -698,6 +703,8 @@ object EnTexts : Texts {
     override fun smog(level: Int, place: String) =
         "air: " + listOf("very good", "good", "moderate", "unsatisfactory", "bad", "very bad").getOrElse(level) { "?" } +
             (if (place.isNotBlank()) " ($place)" else "")
+    override fun recordShort(sign: Int) = "record"
+    override fun record(sign: Int) = if (sign > 0) "warmest on record for this date (10 years)" else "coldest on record for this date (10 years)"
     override fun vsUsual(delta: Int) =
         if (delta > 0) "$delta° warmer than usual" else "${-delta}° colder than usual"
     override val firstFrostShort = "frost"

@@ -277,3 +277,29 @@ class SignalsTest {
         assertEquals(listOf(MetaTint.DIM, MetaTint.DIM, MetaTint.AMBER, MetaTint.CYAN, MetaTint.DIM), out.map { it.tint })
     }
 }
+
+class ClimateRecordTest {
+    /** Every day of ten years, with a high that grows by a degree a year and a low ten below it. */
+    private fun dates() = generateSequence(java.time.LocalDate.of(2016, 1, 1)) { it.plusDays(1) }
+        .takeWhile { it.year <= 2025 }.map { it.toString() }.toList()
+
+    @Test
+    fun `a high above every high of the date is a warm record, a low below every low a cold one`() {
+        val d = dates()
+        // highs 20..29 over the years (2025 the warmest), lows 10..19
+        val max = d.map { 20.0 + (it.take(4).toInt() - 2016) }
+        val min = d.map { 10.0 + (it.take(4).toInt() - 2016) }
+        val n = ClimateNormals.compute(d, max, min)!!
+        assertEquals(1, ClimateNormals.record(n, "2026-07-15", 31.0, 15.0))
+        assertEquals(-1, ClimateNormals.record(n, "2026-07-15", 22.0, 5.0))
+        assertEquals(0, ClimateNormals.record(n, "2026-07-15", 25.0, 14.0))
+        assertEquals(0, ClimateNormals.record(n, "2026-07-15", Double.NaN, Double.NaN))
+    }
+
+    @Test
+    fun `the record words exist in both languages`() {
+        assertTrue(PlTexts.record(1).isNotBlank() && PlTexts.record(-1).isNotBlank())
+        assertTrue(EnTexts.record(1).contains("warmest") && EnTexts.record(-1).contains("coldest"))
+        assertEquals("rekord", PlTexts.recordShort(1))
+    }
+}

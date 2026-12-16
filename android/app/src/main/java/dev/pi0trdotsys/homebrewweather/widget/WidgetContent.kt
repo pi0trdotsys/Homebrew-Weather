@@ -304,6 +304,9 @@ data class WidgetContent(
             if (extras.climate) {
                 weather.climate?.let { c ->
                     if (c.firstFrost) out += Readout(MetaGlyph.SNOWFLAKE, texts.firstFrostShort, texts.firstFrost, MetaTint.CYAN)
+                    if (c.record != 0) {
+                        out += Readout(MetaGlyph.THERMOMETER, texts.recordShort(c.record), texts.record(c.record), if (c.record > 0) MetaTint.AMBER else MetaTint.CYAN)
+                    }
                     if (ClimateNormals.notable(c.deltaMaxC)) {
                         val d = c.deltaMaxC.roundToInt()
                         out += Readout(

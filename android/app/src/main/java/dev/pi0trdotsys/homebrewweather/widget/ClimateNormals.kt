@@ -15,6 +15,8 @@ data class ClimateNote(
     val deltaMaxC: Double = Double.NaN,
     /** The first frost of the season is tonight or today. */
     val firstFrost: Boolean = false,
+    /** +1 when today's high beats every high of the date in the archive years, -1 when today's low is below every low, else 0. */
+    val record: Int = 0,
 )
 
 /**
@@ -41,7 +43,13 @@ object ClimateNormals {
     const val NOTABLE_DELTA_C = 6.0
 
     /** Usual high and low for each of 366 days (a leap year's calendar, so 29 February has its own). */
-    class Normals(val tmax: DoubleArray, val tmin: DoubleArray)
+    class Normals(
+        val tmax: DoubleArray,
+        val tmin: DoubleArray,
+        /** The warmest high and coldest low of each day (and its neighbours) in the archive years. */
+        val recMax: DoubleArray,
+        val recMin: DoubleArray,
+    )
 
     private val CUMULATIVE = intArrayOf(0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335)
 
@@ -70,6 +78,16 @@ object ClimateNormals {
         }
         val outMax = DoubleArray(366)
         val outMin = DoubleArray(366)
+        val recMax = DoubleArray(366) { Double.NEGATIVE_INFINITY }
+        val recMin = DoubleArray(366) { Double.POSITIVE_INFINITY }
+        for (i in dates.indices) {
+            val idx = indexOf(dates[i]) ?: continue
+            for (o in -1..1) {
+                val j = Math.floorMod(idx + o, 366)
+                tmax.getOrNull(i)?.let { if (it > recMax[j]) recMax[j] = it }
+                tmin.getOrNull(i)?.let { if (it < recMin[j]) recMin[j] = it }
+            }
+        }
         for (i in 0 until 366) {
             var sM = 0.0; var cM = 0; var sN = 0.0; var cN = 0
             for (o in -HALF_WINDOW_DAYS..HALF_WINDOW_DAYS) {
@@ -80,7 +98,7 @@ object ClimateNormals {
             outMax[i] = sM / cM
             outMin[i] = sN / cN
         }
-        return Normals(outMax, outMin)
+        return Normals(outMax, outMin, recMax, recMin)
     }
 
     const val MIN_SAMPLES = 20
@@ -89,6 +107,16 @@ object ClimateNormals {
     fun deltaMax(normals: Normals, isoDate: String, todayMax: Double): Double {
         val idx = indexOf(isoDate) ?: return Double.NaN
         return if (todayMax.isNaN()) Double.NaN else todayMax - normals.tmax[idx]
+    }
+
+    /** +1 for a warmer high than any in the archive for the date, -1 for a colder low than any, else 0. */
+    fun record(normals: Normals, isoDate: String, todayMax: Double, todayMin: Double): Int {
+        val idx = indexOf(isoDate) ?: return 0
+        return when {
+            !todayMax.isNaN() && todayMax > normals.recMax[idx] -> 1
+            !todayMin.isNaN() && todayMin < normals.recMin[idx] -> -1
+            else -> 0
+        }
     }
 
     /**
@@ -120,7 +148,9 @@ object ClimateNormals {
             val o = JSONObject(raw)
             if (o.getInt("year") != year) return null
             fun arr(k: String) = o.getJSONArray(k).let { a -> DoubleArray(a.length()) { a.getDouble(it) } }
-            Normals(arr("max"), arr("min")).takeIf { it.tmax.size == 366 && it.tmin.size == 366 }
+            // an entry saved before the records were kept has no "rmax": treated as missing, so it is fetched again once
+            Normals(arr("max"), arr("min"), arr("rmax"), arr("rmin"))
+                .takeIf { it.tmax.size == 366 && it.tmin.size == 366 && it.recMax.size == 366 && it.recMin.size == 366 }
         } catch (e: Exception) {
             null
         }
@@ -161,10 +191,16 @@ object ClimateNormals {
                     "n:$key",
                     JSONObject().put("year", year)
                         .put("max", JSONArray().apply { n.tmax.forEach { put(Math.round(it * 10) / 10.0) } })
-                        .put("min", JSONArray().apply { n.tmin.forEach { put(Math.round(it * 10) / 10.0) } }).toString(),
+                        .put("min", JSONArray().apply { n.tmin.forEach { put(Math.round(it * 10) / 10.0) } })
+                        .put("rmax", JSONArray().apply { n.recMax.forEach { put(Math.round(it * 10) / 10.0) } })
+                        .put("rmin", JSONArray().apply { n.recMin.forEach { put(Math.round(it * 10) / 10.0) } }).toString(),
                 ).apply()
             }
             val delta = normals?.let { deltaMax(it, date, weather.daily.firstOrNull()?.tempMax ?: Double.NaN) } ?: Double.NaN
+
+            val record = normals?.let {
+                record(it, date, weather.daily.firstOrNull()?.tempMax ?: Double.NaN, weather.daily.firstOrNull()?.tempMin ?: Double.NaN)
+            } ?: 0
 
             var frost = false
             val todayMin = weather.daily.firstOrNull()?.tempMin ?: Double.NaN
@@ -179,7 +215,7 @@ object ClimateNormals {
                 }
                 frost = first
             }
-            if (delta.isNaN() && !frost) null else ClimateNote(delta, frost)
+            if (delta.isNaN() && !frost && record == 0) null else ClimateNote(delta, frost, record)
         } catch (e: Exception) {
             DiagLog.record(context, "climate", e)
             null

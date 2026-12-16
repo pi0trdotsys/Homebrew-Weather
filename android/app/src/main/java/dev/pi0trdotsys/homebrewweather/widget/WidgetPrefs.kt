@@ -359,6 +359,7 @@ object WidgetPrefs {
                     ClimateNote(
                         deltaMaxC = if (c.has("d")) c.optDouble("d", Double.NaN) else Double.NaN,
                         firstFrost = c.optBoolean("f", false),
+                        record = c.optInt("r", 0),
                     )
                 },
                 smog = o.optJSONObject("smog")?.let { s ->
@@ -431,6 +432,7 @@ object WidgetPrefs {
                 put("climate", JSONObject().apply {
                     if (!c.deltaMaxC.isNaN()) put("d", c.deltaMaxC)
                     if (c.firstFrost) put("f", true)
+                    if (c.record != 0) put("r", c.record)
                 })
             }
             weather.smog?.let { s ->
