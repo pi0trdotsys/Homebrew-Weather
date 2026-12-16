@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 import dev.pi0trdotsys.homebrewweather.MainActivity
 import dev.pi0trdotsys.homebrewweather.R
@@ -184,6 +185,20 @@ object CompactWidgets {
             putExtra(MainActivity.EXTRA_CITY_LIVE, city.isLive)
         }
         rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, appWidgetId * 10, openApp, pendingFlags))
+
+        // With more than one place, the right two fifths step to the next place (the main widget does it from its city name).
+        val placeState = WidgetPrefs.getPlaceState(context, appWidgetId)
+        if (placeState.canCycle) {
+            val next = Intent(context, WeatherWidgetProvider::class.java).apply {
+                action = WeatherWidgetProvider.ACTION_NEXT_PLACE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                data = Uri.parse("nextplace://widget/$appWidgetId")
+            }
+            rv.setOnClickPendingIntent(R.id.widget_next_zone, PendingIntent.getBroadcast(context, appWidgetId * 10 + 7, next, pendingFlags))
+            rv.setViewVisibility(R.id.widget_next_zone, View.VISIBLE)
+        } else {
+            rv.setViewVisibility(R.id.widget_next_zone, View.GONE)
+        }
 
         var isFresh = false
         var weather = if (WeatherWidgetProvider.debugForceOfflineCache) {
