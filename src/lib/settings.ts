@@ -152,6 +152,8 @@ export type NotificationSettings = {
   smogEnabled: boolean;
   // A notification when that station calls the air bad, October to April (once a day).
   smogAlertEnabled: boolean;
+  // From which station level the alert goes out: 3 moderate, 4 bad, 5 very bad.
+  smogAlertLevel: number;
   // Full and new moon, and a clear dark night worth looking up at.
   nightSkyEnabled: boolean;
   // The best window of the day for an activity: 0 off, 1 run, 2 bike, 3 laundry.
@@ -188,6 +190,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   climateEnabled: true,
   smogEnabled: true,
   smogAlertEnabled: true,
+  smogAlertLevel: 4,
   nightSkyEnabled: true,
   activity: 0,
   commuteEnabled: false,
@@ -221,6 +224,7 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   climateEnabled: "settings:climate-enabled",
   smogEnabled: "settings:smog-enabled",
   smogAlertEnabled: "settings:notif-smog-enabled",
+  smogAlertLevel: "settings:notif-smog-level",
   nightSkyEnabled: "settings:night-sky-enabled",
   activity: "settings:activity",
   commuteEnabled: "settings:commute-enabled",

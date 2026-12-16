@@ -220,7 +220,7 @@ object WeatherNotifier {
     ) {
         val today = todayIso()
         val reading = weather.smog
-        if (!Smog.alertDue(reading, Calendar.getInstance().get(Calendar.MONTH) + 1, NotifStatePrefs.lastSmogDate(context, scope) == today)) return
+        if (!Smog.alertDue(reading, Calendar.getInstance().get(Calendar.MONTH) + 1, NotifStatePrefs.lastSmogDate(context, scope) == today, CapacitorStorage.smogAlertLevel(context))) return
         NotifStatePrefs.setSmogDate(context, scope, today)
         notify(context, scope * 100 + 12, CHANNEL_AQI, titleFor(city), texts.smogAlert(city.name, reading!!.level, reading.place), city = city)
     }

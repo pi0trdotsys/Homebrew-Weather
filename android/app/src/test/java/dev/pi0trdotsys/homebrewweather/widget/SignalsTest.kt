@@ -238,6 +238,16 @@ class SignalsTest {
     }
 
     @Test
+    fun `the smog alert level is the user's to choose, from moderate to very bad`() {
+        val moderate = SmogReading(3, "Opole")
+        assertFalse(Smog.alertDue(moderate, 12, false))
+        assertTrue(Smog.alertDue(moderate, 12, false, fromLevel = 3))
+        assertFalse(Smog.alertDue(SmogReading(4, "Opole"), 12, false, fromLevel = 5))
+        assertTrue(Smog.alertDue(SmogReading(5, "Opole"), 12, false, fromLevel = 5))
+        assertTrue("out-of-range choices are clamped", Smog.alertDue(SmogReading(4, "Opole"), 12, false, fromLevel = 1))
+    }
+
+    @Test
     fun `the smog alert names the city and the station, in both languages`() {
         assertTrue(PlTexts.smogAlert("Wrocław", 4, "Opole").contains("Wrocław: powietrze złe"))
         assertTrue(PlTexts.smogAlert("Wrocław", 5, "").contains("bardzo złe"))

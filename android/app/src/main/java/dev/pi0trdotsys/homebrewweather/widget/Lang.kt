@@ -369,7 +369,7 @@ object PlTexts : Texts {
         Activity.OFF -> ""
     }
     override fun smogAlert(city: String, level: Int, place: String) =
-        "$city: powietrze " + (if (level >= 5) "bardzo złe" else "złe") + " wg stacji" + (if (place.isNotBlank()) " ($place)" else "") +
+        "$city: powietrze " + (if (level >= 5) "bardzo złe" else if (level == 4) "złe" else "umiarkowane") + " wg stacji" + (if (place.isNotBlank()) " ($place)" else "") +
             ". Ogranicz wysiłek na zewnątrz i wietrz krótko."
     override fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int) = when (kind) {
         CommuteAlert.Kind.RAIN -> "Deszcz w drodze, $from-$to. Weź parasol."
@@ -684,7 +684,7 @@ object EnTexts : Texts {
         Activity.OFF -> ""
     }
     override fun smogAlert(city: String, level: Int, place: String) =
-        "$city: air " + (if (level >= 5) "very bad" else "bad") + " at the monitoring station" + (if (place.isNotBlank()) " ($place)" else "") +
+        "$city: air " + (if (level >= 5) "very bad" else if (level == 4) "bad" else "moderate") + " at the monitoring station" + (if (place.isNotBlank()) " ($place)" else "") +
             ". Go easy outdoors and air the rooms briefly."
     override fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int) = when (kind) {
         CommuteAlert.Kind.RAIN -> "Rain on your way, $from-$to. Take an umbrella."

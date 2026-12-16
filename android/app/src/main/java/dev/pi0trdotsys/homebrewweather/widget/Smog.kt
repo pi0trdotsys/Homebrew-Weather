@@ -48,8 +48,8 @@ object Smog {
      * Whether to send the smog alert now: the station says "bad" or worse, it is the heating season (October to April,
      * when it is smoke, and not a hot day's ozone, that makes air bad), and one has not gone out today. [month] is 1-12.
      */
-    fun alertDue(reading: SmogReading?, month: Int, alreadySentToday: Boolean): Boolean =
-        reading != null && reading.level >= ALERT_LEVEL && !alreadySentToday && (month >= 10 || month <= 4)
+    fun alertDue(reading: SmogReading?, month: Int, alreadySentToday: Boolean, fromLevel: Int = ALERT_LEVEL): Boolean =
+        reading != null && reading.level >= fromLevel.coerceIn(3, 5) && !alreadySentToday && (month >= 10 || month <= 4)
 
     class Station(val id: Int, val lat: Double, val lon: Double, val city: String)
 

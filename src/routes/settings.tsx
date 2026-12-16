@@ -545,6 +545,28 @@ function Settings() {
               checked={notif.smogAlertEnabled}
               onChange={(v) => patch({ smogAlertEnabled: v })}
             />
+            <div className="text-[color:var(--phosphor-dim)] px-1 pt-1 text-sm">
+              {t.smogLevelLabel}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {t.smogLevelNames.map((name, i) => (
+                <button
+                  key={name}
+                  type="button"
+                  disabled={!notif.smogAlertEnabled}
+                  onClick={() => patch({ smogAlertLevel: i + 3 })}
+                  aria-pressed={notif.smogAlertLevel === i + 3}
+                  className={
+                    "border px-2 py-2 text-xs uppercase tracking-widest disabled:opacity-40 " +
+                    (notif.smogAlertLevel === i + 3
+                      ? "border-[color:var(--phosphor)] bg-[color:var(--phosphor)] text-black"
+                      : "border-[color:var(--phosphor-dim)]/40 hover:border-[color:var(--phosphor)]")
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
             <Toggle
               label={t.nightSkyToggle}
               checked={notif.nightSkyEnabled}
