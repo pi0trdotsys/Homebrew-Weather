@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0-beta.27](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.26...v0.6.0-beta.27) (2026-12-16)
+
+
+### Features
+
+* dziennik diagnostyczny na urządzeniu, błędy źródeł bez adresów i współrzędnych, do skopiowania z ustawień ([ebb1700](https://github.com/pi0trdotsys/Homebrew-Weather/commit/ebb17002b3d3fd6ec6d62d957bde2cf7ef5daf4b))
+* eksport i import ustawień oraz zapisanych miejsc jako tekst, bez chmury ([77f1678](https://github.com/pi0trdotsys/Homebrew-Weather/commit/77f16782c43f999974ee90f28a1b16cc49a211dd))
+* krzywa z wypełnieniem, przerywane prowadnice od słońca i poświata punktu teraz ([69b742c](https://github.com/pi0trdotsys/Homebrew-Weather/commit/69b742c5b93d4e51278e48197a77a2069f317fd0))
+* opcjonalny retro ekran na widgecie, linie skanowania i ciemniejszy brzeg, wyłączony w wysokim kontraście ([d98c2a8](https://github.com/pi0trdotsys/Homebrew-Weather/commit/d98c2a84eb868ec8495c3c53d5c8e7b2520270f5))
+* przełączanie miejsc dotknięciem prawej strony widgetów 1x1 i paska ([3a8f1ea](https://github.com/pi0trdotsys/Homebrew-Weather/commit/3a8f1ea4ad6276381393d2f41b2781c07663afad))
+* większa cyfra temperatury z poświatą w układzie pionowym, w granicach szerokości solvera ([3606825](https://github.com/pi0trdotsys/Homebrew-Weather/commit/360682514ff208e72d4b6279bef371fb806881df))
+
+
+### Bug Fixes
+
+* test dziennika diagnostycznego zgodny z ucinaniem adresu razem z dwukropkiem ([1554814](https://github.com/pi0trdotsys/Homebrew-Weather/commit/15548140fc76dfeb37bca1524499f11dd2a83b79))
+
 ## [0.6.0-beta.26](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.25...v0.6.0-beta.26) (2026-12-16)
 
 
