@@ -1,6 +1,6 @@
 # Draws every widget layout in a real emulator and keeps the screenshots, so a release can be looked at before it ships.
-# Not part of the normal CI on purpose: it boots an emulator (slow) and has no baseline to fail against, it is a set of
-# pictures to review. Run it by hand from the Actions tab, or it runs when a release is published.
+# Not part of the normal CI on purpose: it boots an emulator (slow). Shots are compared with tests/widget-baselines (see
+# scripts/compare-shots.py: no baselines yet means nothing can fail) and kept as an artifact to review. Run it by hand from the Actions tab, or it runs when a release is published.
 name: Visual check
 
 on:
@@ -46,8 +46,15 @@ jobs:
           target: google_apis
           profile: pixel_6
           script: bash scripts/emulator-shots.sh
+      - name: Compare with the reference pictures
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/compare-shots.py shots tests/widget-baselines --report compare.md | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
         with:
           name: widget-screenshots
-          path: shots/
+          path: |
+            shots/
+            compare.md
           if-no-files-found: error
