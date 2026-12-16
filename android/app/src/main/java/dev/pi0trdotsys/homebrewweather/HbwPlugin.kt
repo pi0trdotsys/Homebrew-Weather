@@ -3,7 +3,11 @@ package dev.pi0trdotsys.homebrewweather
 import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -131,6 +135,38 @@ class HbwPlugin : Plugin() {
                 put("count", WeatherWidgetProvider.allWidgetIds(context).size)
             },
         )
+    }
+
+    /**
+     * The facts the "widget health" screen judges: how many widgets are placed, when the freshest forecast was written, whether
+     * notifications are allowed, whether Android leaves the app unrestricted in the background, and who made the phone (some
+     * makers kill background work on their own, with a switch of their own).
+     */
+    @PluginMethod
+    fun widgetHealth(call: PluginCall) {
+        val ids = WeatherWidgetProvider.allWidgetIds(context)
+        val last = ids.maxOfOrNull { WidgetPrefs.getCachedWeatherUpdatedAt(context, it) } ?: 0L
+        val power = context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
+        call.resolve(
+            JSObject().apply {
+                put("count", ids.size)
+                put("lastUpdateAt", last)
+                put("notificationsGranted", WeatherNotifier.hasPermission(context))
+                put("batteryUnrestricted", power.isIgnoringBatteryOptimizations(context.packageName))
+                put("manufacturer", Build.MANUFACTURER.lowercase())
+            },
+        )
+    }
+
+    /** Opens a system settings screen: the battery optimisation list, or this app's own page (where makers hide autostart). */
+    @PluginMethod
+    fun openSystemSettings(call: PluginCall) {
+        val intent = when (call.getString("target")) {
+            "battery" -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = try { context.startActivity(intent); true } catch (_: Exception) { false }
+        call.resolve(JSObject().apply { put("opened", opened) })
     }
 
     /** The launcher shows its own confirmation and then opens the widget's setup screen. */

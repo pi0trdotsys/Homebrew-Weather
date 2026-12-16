@@ -1,3 +1,4 @@
+import type { HealthFacts } from "./widget-health";
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 // The native half of the app (android/.../HbwPlugin.kt), reachable only inside
@@ -12,6 +13,8 @@ type HbwPlugin = {
   refreshWidgets(): Promise<{ count: number }>;
   widgetStatus(): Promise<{ pinSupported: boolean; count: number }>;
   requestPinWidget(opts?: { kind?: PinKind }): Promise<{ requested: boolean }>;
+  widgetHealth(): Promise<HealthFacts>;
+  openSystemSettings(opts: { target: "battery" | "app" }): Promise<{ opened: boolean }>;
   applyLiveNotifications(): Promise<{ granted: boolean }>;
   checkForUpdate(opts?: { force?: boolean }): Promise<UpdateInfo>;
   installUpdate(): Promise<{ state: "started" | "needs-permission" | "none" }>;
@@ -87,6 +90,33 @@ export async function widgetStatus(): Promise<WidgetStatus> {
     return { pinSupported: s.pinSupported === true, count: Number(s.count) || 0 };
   } catch {
     return { pinSupported: false, count: 0 };
+  }
+}
+
+/** The facts for the widget-health panel, or null outside the app (or in a build that lacks the method). Never throws. */
+export async function widgetHealth(): Promise<HealthFacts | null> {
+  if (!isNative()) return null;
+  try {
+    const h = await Hbw.widgetHealth();
+    return {
+      count: Number(h.count) || 0,
+      lastUpdateAt: Number(h.lastUpdateAt) || 0,
+      notificationsGranted: h.notificationsGranted === true,
+      batteryUnrestricted: h.batteryUnrestricted === true,
+      manufacturer: String(h.manufacturer ?? ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Opens a system settings screen (the battery list, or this app's page); false if it could not. Never throws. */
+export async function openSystemSettings(target: "battery" | "app"): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    return (await Hbw.openSystemSettings({ target })).opened === true;
+  } catch {
+    return false;
   }
 }
 

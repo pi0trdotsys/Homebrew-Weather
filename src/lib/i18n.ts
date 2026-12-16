@@ -284,6 +284,29 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  // widget health
+  healthTitle: "widget health",
+  healthOverall: { ok: "all fine", warn: "could be better", bad: "not refreshing" },
+  healthOpen: "open",
+  healthCheck: {
+    widgets: (_s: string, v?: string): string =>
+      v === "0" ? "no widget placed yet" : `${v} widget(s) placed`,
+    fresh: (s: string, v?: string): string =>
+      s === "ok"
+        ? `refreshed ${v} ago`
+        : s === "warn"
+          ? `last refresh ${v} ago, it should be every 30 minutes`
+          : v
+            ? `last refresh ${v} ago, the widget is stuck`
+            : "never refreshed",
+    battery: (s: string): string =>
+      s === "ok"
+        ? "battery: unrestricted"
+        : "battery: Android may pause the refresh, set the app to unrestricted",
+    notifications: (s: string): string =>
+      s === "ok" ? "notifications allowed" : "notifications off, no alerts will come",
+    autostart: (): string => "your phone's maker has its own switch: allow autostart for this app",
+  },
   // pollen timeline
   pollenTitle: "pollen today",
   pollenSpecies: {
@@ -529,6 +552,30 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  // widget health
+  healthTitle: "kondycja widgetu",
+  healthOverall: { ok: "wszystko gra", warn: "da się lepiej", bad: "nie odświeża się" },
+  healthOpen: "otwórz",
+  healthCheck: {
+    widgets: (_s: string, v?: string): string =>
+      v === "0" ? "nie ma jeszcze widgetu" : `widgetów na ekranie: ${v}`,
+    fresh: (s: string, v?: string): string =>
+      s === "ok"
+        ? `odświeżony ${v} temu`
+        : s === "warn"
+          ? `ostatnie odświeżenie ${v} temu, powinno być co 30 minut`
+          : v
+            ? `ostatnie odświeżenie ${v} temu, widget utknął`
+            : "nigdy się nie odświeżył",
+    battery: (s: string): string =>
+      s === "ok"
+        ? "bateria: bez ograniczeń"
+        : "bateria: Android może wstrzymywać odświeżanie, ustaw aplikację na „bez ograniczeń”",
+    notifications: (s: string): string =>
+      s === "ok" ? "powiadomienia włączone" : "powiadomienia wyłączone, alerty nie dojdą",
+    autostart: (): string =>
+      "producent telefonu ma własny przełącznik: zezwól tej aplikacji na autostart",
+  },
   // pollen timeline
   pollenTitle: "pyłki dzisiaj",
   pollenSpecies: {
