@@ -96,7 +96,7 @@ class WidgetContentRulesTest {
         assertTrue(c.showPopRow)
         assertEquals(listOf("▽ 0%", "▽ 0%", "▽ 0%", "▽ 0%"), c.dayPop)
         assertFalse("no hourly temperatures in this fixture, so no curve to draw", c.showCurve)
-        assertTrue(c.showSync)
+        assertFalse("sync is for stale data only", c.showSync)
         assertTrue(c.showPopMax)
         assertNotNull(c.metaLine)
         // A forecast with no rain still hides the sparkline, which would
@@ -334,5 +334,25 @@ class WidgetContentRulesTest {
     @Test
     fun `old caches without an offset are left alone`() {
         assertEquals(lateEvening, lateEvening.rebasedTo(nextMorning))
+    }
+
+    @Test
+    fun `sync shows only for data that is not from this refresh`() {
+        assertFalse(WidgetContent.build(calm, WidgetDensity.FULL, offline = false).showSync)
+        assertTrue(WidgetContent.build(calm, WidgetDensity.FULL, offline = true).showSync)
+        assertTrue(WidgetContent.build(calm, WidgetDensity.FULL, offline = false, stale = true).showSync)
+        assertFalse("standard never had it", WidgetContent.build(calm, WidgetDensity.STANDARD, offline = true).showSync)
+    }
+
+    @Test
+    fun `a station's reading replaces the model's AQI in the corner, and only then`() {
+        val withStation = calm.copy(smog = SmogReading(1, "Wrocław"))
+        assertNull(WidgetContent.build(withStation, WidgetDensity.FULL, offline = false).aqi)
+        assertEquals(36, WidgetContent.build(calm, WidgetDensity.FULL, offline = false).aqi)
+        assertEquals(
+            "switched off, the model's figure is back",
+            36,
+            WidgetContent.build(withStation, WidgetDensity.FULL, offline = false, extras = Extras(smog = false)).aqi,
+        )
     }
 }

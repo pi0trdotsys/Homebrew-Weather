@@ -21,9 +21,14 @@ class HighContrastTest {
     }
 
     @Test
-    fun `the designed quiet green is below AA, which is why the option exists`() {
-        val quiet = HighContrast.contrast(0xFF4A6A4A.toInt(), background)
-        assertTrue("was $quiet", quiet < HighContrast.AA_RATIO)
+    fun `the designed secondary shades already reach AA, so quiet text is readable without the option`() {
+        mapOf(
+            "green" to 0xFF5F8F5F.toInt(), "amber" to 0xFFA07800.toInt(),
+            "cyan" to 0xFF3A8C8C.toInt(), "crimson" to 0xFFC85A5A.toInt(),
+        ).forEach { (name, dim) ->
+            val ratio = HighContrast.contrast(dim, background)
+            assertTrue("$name dim is $ratio", ratio >= HighContrast.AA_RATIO)
+        }
     }
 
     @Test

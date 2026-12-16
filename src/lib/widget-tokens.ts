@@ -16,13 +16,13 @@ export const WIDGET_COLORS = {
   // native (widget_colors.xml)
   bg: "#0a0f0a",
   green: "#33ff66",
-  greenDim: "#4a6a4a",
+  greenDim: "#5f8f5f",
   amber: "#ffb000",
-  amberDim: "#806000",
+  amberDim: "#a07800",
   cyan: "#55ffff",
-  cyanDim: "#2a6666",
+  cyanDim: "#3a8c8c",
   crimson: "#ff5555",
-  crimsonDim: "#703030",
+  crimsonDim: "#c85a5a",
   online: "#33ff66",
   offline: "#ff5555",
   aqiGood: "#33ff66",
@@ -34,7 +34,7 @@ export const WIDGET_COLORS = {
 
   // mockup-only HUD accents (defined as CSS vars in src/styles.css too)
   hudCyan: "#55ffff",
-  hudCyanDim: "#2a6666",
+  hudCyanDim: "#3a8c8c",
   hudGrid: "rgba(85, 255, 255, 0.10)",
   hudGlow: "rgba(85, 255, 255, 0.45)",
   hudLine: "rgba(85, 255, 255, 0.35)",

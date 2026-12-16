@@ -997,7 +997,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             // see WidgetContent for the "show the exceptions" rules and
             // WidgetMetrics.Rows for why sizing has to follow content now.
             val density = WidgetPrefs.getDensity(context, appWidgetId)
-            val content = WidgetContent.build(weather, density, offline = !online, texts = texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context))
+            val content = WidgetContent.build(weather, density, offline = !online, texts = texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context), stale = !isFresh)
             val metrics = size.metrics(content.rows())
             applyMetrics(context, rv, metrics)
 
@@ -1149,7 +1149,12 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             rv.setTextColor(R.id.widget_sparkline, sparkColor)
             rv.setTextViewText(R.id.widget_pop_max, "▽ $maxPop%")
             rv.setTextColor(R.id.widget_pop_max, sparkColor)
-            rv.setTextViewText(R.id.widget_sync_line, "sync ${currentTimeHm()}")
+            // When the data on screen is from, not when it was drawn: only shown for stale or offline data.
+            val updatedAt = WidgetPrefs.getCachedWeatherUpdatedAt(context, appWidgetId, city)
+            rv.setTextViewText(
+                R.id.widget_sync_line,
+                "sync ${if (updatedAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(updatedAt)) else currentTimeHm()}",
+            )
 
             val aqi = content.aqi
             if (aqi != null && metrics.showAqi) {

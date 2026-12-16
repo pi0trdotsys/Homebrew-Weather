@@ -123,6 +123,8 @@ data class WidgetContent(
             nowMillis: Long = System.currentTimeMillis(),
             pollen: Boolean = true,
             extras: Extras = Extras(),
+            /** The forecast on screen is not from this refresh (it failed): says when it is from. */
+            stale: Boolean = false,
         ): WidgetContent {
             val nowKind = Wmo.wmoToKind(weather.currentWeatherCode).let {
                 if (!weather.isDay && (it == "sun" || it == "partly")) "moon" else it
@@ -145,7 +147,10 @@ data class WidgetContent(
                 base
             }
 
-            val aqi = weather.usAqi.takeIf { it >= 0 }?.takeIf {
+            // One answer about the air, not two: when a state station's reading is there (and wanted) it speaks on the
+            // meta line, and the model's AQI, which can disagree with it, stays out of the corner.
+            val stationSpeaks = extras.smog && weather.smog != null
+            val aqi = weather.usAqi.takeIf { it >= 0 && !stationSpeaks }?.takeIf {
                 when (density) {
                     WidgetDensity.FULL -> true
                     WidgetDensity.STANDARD -> it >= AQI_STANDARD_MIN
@@ -188,7 +193,8 @@ data class WidgetContent(
             return WidgetContent(
                 heroLine = heroLine,
                 aqi = aqi,
-                showSync = full,
+                // "sync 17:49" is for data that is not from this refresh; on a fresh widget it is noise.
+                showSync = full && (offline || stale),
                 // Freshness is status, not weather: only worth ink when it's
                 // bad. The status banner already says "stale" / "offline" in
                 // words; the dot stays only as the persistent offline marker.

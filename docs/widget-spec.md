@@ -53,15 +53,19 @@ kolory (istniejące zostają; dopisz tylko brakujące):
 |---|---|---|---|
 | `bg` | `#0a0f0a` | `widget_bg` | istnieje |
 | `green` | `#33ff66` | `widget_green` | istnieje |
-| `greenDim` | `#4a6a4a` | `widget_green_dim` | istnieje |
+| `greenDim` | `#5f8f5f` | `widget_green_dim` | istnieje |
 | `amber` | `#ffb000` | `widget_amber` | istnieje |
-| `amberDim` | `#806000` | `widget_amber_dim` | istnieje |
+| `amberDim` | `#a07800` | `widget_amber_dim` | istnieje |
 | `cyan` | `#55ffff` | `widget_cyan` | istnieje |
-| `cyanDim` | `#2a6666` | `widget_cyan_dim` | istnieje |
+| `cyanDim` | `#3a8c8c` | `widget_cyan_dim` | istnieje |
 | `crimson` | `#ff5555` | `widget_crimson` | istnieje |
-| `crimsonDim` | `#703030` | `widget_crimson_dim` | istnieje |
+| `crimsonDim` | `#c85a5a` | `widget_crimson_dim` | istnieje |
 | `online` / `offline` | `#33ff66` / `#ff5555` | `widget_online` / `widget_offline` | istnieje |
 | `aqi*` (6 kolorów) | — | `widget_aqi_*` | istnieje |
+
+Trzy poziomy tuszu na ciemnym tle: **główny** (`green`, `amber`, `cyan`, `crimson`: to, co widget mówi), **pomocniczy**
+(`*Dim`: etykiety, miasto, jednostki, wiersz szansy opadów; każdy spełnia 4,5:1 względem `bg`, pilnuje tego
+`HighContrastTest`) i **ledwie widoczny** (`hudGrid`, `hudLine`: tekstura i separatory, nigdy tekst).
 | `hudCyan` | `#55ffff` | `widget_cyan` | alias (nie dodawaj duplikatu) |
 | `hudCyanDim` | `#2a6666` | `widget_cyan_dim` | alias |
 | `hudGrid` | `rgba(85,255,255,0.10)` | **NOWY `widget_hud_grid`** | dodaj |

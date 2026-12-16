@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Three levels of ink on the dark background:
+         primary   — the *_ colours below (green, amber, cyan, crimson): what the widget is saying;
+         secondary — the *_dim colours: labels, city, units, the pop row. Each reaches 4.5:1 (WCAG AA) on widget_bg,
+                     checked by HighContrastTest, so quiet text is still readable in sunlight;
+         faint     — the hud_grid / hud_line hairlines: texture and separators only, never text. -->
     <color name="widget_bg">#0a0f0a</color>
     <color name="widget_green">#33ff66</color>
-    <color name="widget_green_dim">#4a6a4a</color>
+    <color name="widget_green_dim">#5f8f5f</color>
     <color name="widget_amber">#ffb000</color>
     <color name="widget_cyan">#55ffff</color>
     <color name="widget_online">#33ff66</color>
@@ -13,18 +18,18 @@
          palette above and pairs it with a purpose-built dim/"comment" shade
          for the header/footer role — these dim shades don't correspond to
          anything else in the app so they get their own entries here. -->
-    <color name="widget_amber_dim">#806000</color>
+    <color name="widget_amber_dim">#a07800</color>
     <!-- "Material You" theme: the device's own accent colours on Android 12+
          (see values-v31/widget_colors.xml). Below that the option isn't offered
          and a widget that somehow has it reads as the default green. -->
     <color name="widget_monet">#33ff66</color>
-    <color name="widget_monet_dim">#4a6a4a</color>
-    <color name="widget_cyan_dim">#2a6666</color>
+    <color name="widget_monet_dim">#5f8f5f</color>
+    <color name="widget_cyan_dim">#3a8c8c</color>
     <!-- Per-day rain row: snow gets its own colour, distinct from rain (cyan)
          and storms (amber). -->
     <color name="widget_snow">#dfefff</color>
     <color name="widget_crimson">#ff5555</color>
-    <color name="widget_crimson_dim">#703030</color>
+    <color name="widget_crimson_dim">#c85a5a</color>
 
     <!-- AQI category colors (US AQI 0..500+ breakpoints) — kept as their own
          named entries (not reused from widget_green/widget_amber above) so a
