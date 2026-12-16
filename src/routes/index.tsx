@@ -16,6 +16,7 @@ import { Welcome } from "@/components/Welcome";
 import { AddWidgetPrompt } from "@/components/AddWidget";
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { BootSplash } from "@/components/BootSplash";
+import { WeekendCard } from "@/components/WeekendCard";
 import { AccuracyCard } from "@/components/AccuracyCard";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import { recordForecast } from "@/lib/forecast-history";
@@ -412,6 +413,7 @@ function Index() {
               )}
               <HourlyChart data={view} />
               {coords && <PollenTimeline lat={coords.lat} lon={coords.lon} />}
+              <WeekendCard data={view} />
               <AccuracyCard lat={coords.lat} lon={coords.lon} today={view.daily.time[0]} />
               <div className="grid gap-4 lg:grid-cols-2">
                 <DailyForecast data={view} focusDay={shownDay} onFocusDay={setFocusDay} />

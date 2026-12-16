@@ -350,6 +350,9 @@ const EN = {
   accuracyRain: (right: number, days: number) =>
     `rain or no rain: right on ${right} of ${days} days`,
   accuracyRainDay: "the rain call: right (✓) or wrong (✗)",
+  weekendTitle: "the weekend",
+  weekendNoWindow: "no good window",
+  weekendActivity: { run: "run", bike: "ride", laundry: "laundry" },
   shareButton: "share card",
   shareBusy: "drawing…",
   shareFailed: "could not share",
@@ -664,6 +667,9 @@ const PL: Strings = {
   accuracyRain: (right: number, days: number) =>
     `deszcz albo bez deszczu: trafiona ${right} z ${days} dni`,
   accuracyRainDay: "zapowiedź deszczu: trafiona (✓) albo nie (✗)",
+  weekendTitle: "weekend",
+  weekendNoWindow: "brak dobrego okna",
+  weekendActivity: { run: "bieganie", bike: "rower", laundry: "pranie" },
   shareButton: "udostępnij kartę",
   shareBusy: "rysuję…",
   shareFailed: "nie udało się udostępnić",
