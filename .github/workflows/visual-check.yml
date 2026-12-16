@@ -38,6 +38,8 @@ jobs:
       - name: Build the debug app
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+      - name: Install Pillow (shot check and comparison)
+        run: python3 -m pip install --quiet pillow
       - name: Draw the widgets in an emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -48,7 +50,6 @@ jobs:
           script: bash scripts/emulator-shots.sh
       - name: Compare with the reference pictures
         run: |
-          python3 -m pip install --quiet pillow
           python3 scripts/compare-shots.py shots tests/widget-baselines --report compare.md | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
