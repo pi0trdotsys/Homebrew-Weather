@@ -501,3 +501,27 @@ the `versionCode` bump. Do not edit those by hand.
 - the RemoteViews constraints it works around;
 - the density rules ("show the exceptions, not the state");
 - the real-device bugs that shaped all of the above.
+
+## Radar background
+
+`WidgetBackdrop.RADAR` (the "radar" button in the widget's setup screen) draws where it is raining around the place, behind the numbers.
+`RadarBackdrop.kt` takes the newest past RainViewer frame, a 256 × 256 px window at zoom 7 centred on the place (1 to 4 tiles, about 190 km
+across), and cuts it into 32 × 32 cells: dry, rain (any blue) or heavy (yellow to red). Only the cells are stored (`radar_prefs`, about a
+thousand digits per place), never the tiles. As with `Terrain`, the network work is off the render path: `cached` answers at once,
+`request` refetches behind it when the map is older than 25 minutes and redraws the widget; a map older than three hours is not drawn.
+A failed fetch is not retried for ten minutes. RainViewer sees roughly where the place is, only for widgets that have this background.
+The classifier is a heuristic over the colour scheme (blue is rain, red channel at or above 200 is heavy); `RadarBackdropTest` pins it.
+
+## Widget health
+
+Settings has a "widget health" panel (app only): placed widgets, age of the last refresh, battery optimisation, notifications and, on
+makers with their own task killer, an autostart hint, each with a button to the right system screen. The facts come from
+`HbwPlugin.widgetHealth`; the verdicts are `src/lib/widget-health.ts` (tested), thresholds 3 h (warn) and 12 h (stuck).
+
+## Smog alert, reading hierarchy, pixel hero, pollen
+
+- Smog alert: `Smog.alertDue` (station level 4 or 5, October to April, once a day); a toggle next to the smog readout.
+- Bottom bar: `WidgetContent.hushed` keeps at most two readouts coloured, quietens the rest; red warnings are never quietened.
+- Tall layout: `HeroTemp` draws the big temperature in the pixel font, whole-pixel cells sized from the solver's `heroTempSp`.
+- Pollen timeline (app): `src/lib/pollen.ts`, Open-Meteo air-quality hourly counts for today, the same "high" lines as `Pollen.kt`;
+  hidden outside Europe and out of season.

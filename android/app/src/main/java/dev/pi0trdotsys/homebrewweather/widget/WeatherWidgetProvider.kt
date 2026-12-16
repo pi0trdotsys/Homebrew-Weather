@@ -1208,6 +1208,28 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     }
                     rv.setViewVisibility(R.id.widget_scene_flipper, View.VISIBLE)
                 }
+            } else if (WidgetPrefs.getBackdrop(context, appWidgetId) == WidgetBackdrop.RADAR) {
+                // Where it is raining around the place; fetched behind the render, which redraws when it lands.
+                val radar = RadarBackdrop.cached(context, city.lat, city.lon)
+                RadarBackdrop.request(context, city.lat, city.lon) {
+                    refreshWidget(context, AppWidgetManager.getInstance(context), appWidgetId, announce = false)
+                }
+                if (radar != null) {
+                    rv.setImageViewBitmap(
+                        R.id.widget_backdrop,
+                        RadarBackdrop.render(
+                            dpToPx(context, metrics.widthDp),
+                            dpToPx(context, metrics.heightDp),
+                            radar,
+                            pal.color(R.color.widget_cyan),
+                            pal.color(R.color.widget_amber),
+                            quiet = CapacitorStorage.highContrast(context),
+                        ),
+                    )
+                    rv.setViewVisibility(R.id.widget_backdrop, View.VISIBLE)
+                } else {
+                    rv.setViewVisibility(R.id.widget_backdrop, View.GONE)
+                }
             } else if (WidgetPrefs.getBackdrop(context, appWidgetId) == WidgetBackdrop.SCENE) {
                 // The weather scene: rain, snow, a storm, or stars. Nothing for a calm day.
                 val scene = sceneBitmap(context, weather, city.name, metrics.widthDp, metrics.heightDp, frame, pal)

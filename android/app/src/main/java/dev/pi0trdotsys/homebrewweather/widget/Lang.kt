@@ -556,6 +556,7 @@ object PlTexts : Texts {
         WidgetBackdrop.CITY -> "// poziomice terenu wokół miasta, a na równinie pikselowy skyline"
         WidgetBackdrop.SCENE -> "// deszcz, śnieg, burza i gwiazdy w tle, tylko gdy coś się dzieje"
         WidgetBackdrop.LIVE -> "// w ruchu przy każdej pogodzie: deszcz, burza, śnieg, słońce, chmury, mgła, gwiazdy (więcej baterii)"
+        WidgetBackdrop.RADAR -> "// gdzie teraz pada wokół miasta, z radaru RainViewer (serwis widzi z grubsza, gdzie jest miasto)"
     }
 
     override fun cfgAppearanceHint(a: WidgetAppearance) = when (a) {
@@ -869,6 +870,7 @@ object EnTexts : Texts {
         WidgetBackdrop.CITY -> "// terrain contours around the city, or a pixel skyline on flat land"
         WidgetBackdrop.SCENE -> "// rain, snow, a storm and stars behind the numbers, only when something is going on"
         WidgetBackdrop.LIVE -> "// moving in every weather: rain, storm, snow, sun, clouds, fog, stars (a little more battery)"
+        WidgetBackdrop.RADAR -> "// where it is raining around the city right now, from RainViewer's radar (the service sees roughly where the city is)"
     }
 
     override fun cfgAppearanceHint(a: WidgetAppearance) = when (a) {

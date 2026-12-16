@@ -454,6 +454,7 @@ class WidgetConfigureActivity : Activity() {
             WidgetBackdrop.CITY to findViewById<TextView>(R.id.backdrop_city_btn),
             WidgetBackdrop.SCENE to findViewById<TextView>(R.id.backdrop_scene_btn),
             WidgetBackdrop.LIVE to findViewById<TextView>(R.id.backdrop_live_btn),
+            WidgetBackdrop.RADAR to findViewById<TextView>(R.id.backdrop_radar_btn),
         )
         backdropHint = findViewById(R.id.backdrop_hint)
         backdropButtons.forEach { (backdrop, btn) -> btn.setOnClickListener { selectBackdrop(backdrop) } }

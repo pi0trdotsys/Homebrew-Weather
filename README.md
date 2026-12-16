@@ -100,6 +100,9 @@ the sky at night          full and new moon, and a clear dark night worth lookin
 a good window             "good window for a run: 18-19" (running, cycling, drying laundry)
 on your way               a warning timed to the trip you choose, in the hour and a half before
 the radar                 the last two hours of rain over your place, as a looping pixel map in the app
+the radar background      where it is raining around the city, faint behind the widget (opt-in per widget)
+widget health             is it refreshing, battery, notifications, autostart: with buttons to the right screens
+the pollen timeline       when today will be worst, per species, with the "high" line drawn across
 ```
 
 <br/>

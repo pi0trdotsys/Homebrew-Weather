@@ -84,7 +84,8 @@ enum class WidgetBackdrop(val storageId: Int) {
     NONE(0),
     CITY(1),
     SCENE(2),
-    LIVE(3);
+    LIVE(3),
+    RADAR(4);
 
     companion object {
         val DEFAULT = NONE
