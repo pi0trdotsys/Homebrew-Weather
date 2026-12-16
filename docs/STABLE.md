@@ -19,7 +19,7 @@ file plus a short list of things to be true first.
       paper and CRT.
 - [ ] **Battery**: a day with widgets on and the radar alert enabled, in Android's battery usage, is not an outlier.
 - [ ] **No open crashes** in the diagnostics log on the devices above for a week.
-- [ ] **Privacy page** (README and the in-app about) lists every outside host the app talks to: Open-Meteo (weather, air
+- [x] **Privacy page** (README and the in-app about) lists every outside host the app talks to: Open-Meteo (weather, air
       quality, pollen), GIOŚ (smog), IMGW (warnings), RainViewer (radar), GitHub (updates), the geocoder.
 
 ## The change itself

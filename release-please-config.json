@@ -6,9 +6,6 @@
       "package-name": "homebrew-weather",
       "include-v-in-tag": true,
       "include-component-in-tag": false,
-      "versioning": "prerelease",
-      "prerelease": true,
-      "prerelease-type": "beta",
       "changelog-path": "CHANGELOG.md"
     }
   }
