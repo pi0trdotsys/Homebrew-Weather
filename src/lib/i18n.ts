@@ -361,6 +361,9 @@ const EN = {
   heatTomorrowToggle:
     "heat tomorrow — a warning the evening before (your high-temperature threshold)",
   windTomorrowToggle: "strong wind tomorrow — a warning the evening before (your gust threshold)",
+  changelogTitle: "version history",
+  changelogMore: "show all versions",
+  changelogLess: "show fewer",
   shareButton: "share card",
   shareBusy: "drawing…",
   shareFailed: "could not share",
@@ -686,6 +689,9 @@ const PL: Strings = {
   heatTomorrowToggle: "upał jutro — ostrzeżenie dzień wcześniej (według Twojego progu upału)",
   windTomorrowToggle:
     "silny wiatr jutro — ostrzeżenie dzień wcześniej (według Twojego progu porywów)",
+  changelogTitle: "historia wersji",
+  changelogMore: "pokaż wszystkie wersje",
+  changelogLess: "pokaż mniej",
   shareButton: "udostępnij kartę",
   shareBusy: "rysuję…",
   shareFailed: "nie udało się udostępnić",

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
+import { ChangelogPrint } from "@/components/ChangelogPrint";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -65,6 +66,7 @@ function About() {
           <span className="blink">_</span>
         </p>
       </div>
+      <ChangelogPrint />
     </div>
   );
 }
