@@ -18,6 +18,12 @@ type HbwPlugin = {
   clearDiagLog(): Promise<void>;
   openSystemSettings(opts: { target: "battery" | "app" }): Promise<{ opened: boolean }>;
   shareImage(opts: { png: string }): Promise<{ shared: boolean }>;
+  addCalendarEvent(opts: {
+    title: string;
+    start: number;
+    end: number;
+    notes: string;
+  }): Promise<{ opened: boolean }>;
   applyLiveNotifications(): Promise<{ granted: boolean }>;
   checkForUpdate(opts?: { force?: boolean }): Promise<UpdateInfo>;
   installUpdate(): Promise<{ state: "started" | "needs-permission" | "none" }>;
@@ -130,6 +136,21 @@ export async function clearDiagLog(): Promise<void> {
     await Hbw.clearDiagLog();
   } catch {
     // nothing to clear
+  }
+}
+
+/** Opens the phone's calendar editor with an event filled in (nothing is saved until the user does); false if it could not. */
+export async function addCalendarEvent(e: {
+  title: string;
+  start: number;
+  end: number;
+  notes: string;
+}): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    return (await Hbw.addCalendarEvent(e)).opened === true;
+  } catch {
+    return false;
   }
 }
 

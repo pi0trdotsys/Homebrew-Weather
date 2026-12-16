@@ -79,6 +79,32 @@ class HbwPlugin : Plugin() {
         }
     }
 
+    /** Opens the calendar app's "new event" screen, filled in; no permission is needed because the user saves it themselves. */
+    @PluginMethod
+    fun addCalendarEvent(call: PluginCall) {
+        val title = call.getString("title")
+        val start = call.getDouble("start")
+        val end = call.getDouble("end")
+        if (title.isNullOrEmpty() || start == null || end == null) {
+            call.reject("title, start and end are required")
+            return
+        }
+        try {
+            val intent = Intent(Intent.ACTION_INSERT).apply {
+                data = android.provider.CalendarContract.Events.CONTENT_URI
+                putExtra(android.provider.CalendarContract.Events.TITLE, title)
+                putExtra(android.provider.CalendarContract.Events.DESCRIPTION, call.getString("notes") ?: "")
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start.toLong())
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, end.toLong())
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            call.resolve(JSObject().apply { put("opened", true) })
+        } catch (e: Exception) {
+            call.resolve(JSObject().apply { put("opened", false) })
+        }
+    }
+
     /** Hands a PNG (base64, no prefix) to Android's share sheet, through the app's own FileProvider. */
     @PluginMethod
     fun shareImage(call: PluginCall) {

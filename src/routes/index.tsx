@@ -19,6 +19,8 @@ import { play } from "@/lib/sound";
 import { BootSplash } from "@/components/BootSplash";
 import { WeekendCard } from "@/components/WeekendCard";
 import { AccuracyCard } from "@/components/AccuracyCard";
+import { CalendarButton } from "@/components/CalendarButton";
+import { rainEvent } from "@/lib/calendar-event";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import { recordForecast } from "@/lib/forecast-history";
 import { wmoLabelIn } from "@/lib/wmo";
@@ -399,17 +401,23 @@ function Index() {
                 interval={interval}
                 timezone={view.timezone}
               />
-              <ShareCardButton
-                facts={{
-                  city: coords.name,
-                  temp: view.current.temperature_2m,
-                  label: wmoLabelIn(view.current.weather_code, lang),
-                  high: view.daily.temperature_2m_max[0],
-                  low: view.daily.temperature_2m_min[0],
-                  feels: view.current.apparent_temperature,
-                  when: view.current.time.replace("T", " "),
-                }}
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                <ShareCardButton
+                  facts={{
+                    city: coords.name,
+                    temp: view.current.temperature_2m,
+                    label: wmoLabelIn(view.current.weather_code, lang),
+                    high: view.daily.temperature_2m_max[0],
+                    low: view.daily.temperature_2m_min[0],
+                    feels: view.current.apparent_temperature,
+                    when: view.current.time.replace("T", " "),
+                  }}
+                />
+                {(() => {
+                  const ev = rainEvent(view, t);
+                  return ev ? <CalendarButton event={ev} /> : null;
+                })()}
+              </div>
               {shownDay && (
                 <DayDetail data={view} date={shownDay} onClose={() => setFocusDay(null)} />
               )}
