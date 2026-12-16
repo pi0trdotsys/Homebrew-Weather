@@ -180,6 +180,8 @@ const EN = {
   commuteToggle: "warn me about rain on my way",
   commuteHoursLabel: "↳ trip takes",
   commuteWeekdaysToggle: "↳ weekdays only",
+  commuteBackToggle: "↳ also on the way back",
+  commuteBackFrom: "↳ way back, from",
   signalsNote:
     "// shown on the widget only when they say something: bad air, a big departure from normal, a moon worth a look",
   high: "high temperature",
@@ -512,6 +514,8 @@ const PL: Strings = {
   commuteToggle: "ostrzegaj o deszczu w drodze",
   commuteHoursLabel: "↳ droga trwa",
   commuteWeekdaysToggle: "↳ tylko w dni robocze",
+  commuteBackToggle: "↳ także w drodze powrotnej",
+  commuteBackFrom: "↳ powrót, od",
   signalsNote:
     "// na widgecie tylko wtedy, gdy coś mówią: zły smog, duże odchylenie od normy, księżyc wart spojrzenia",
   high: "wysoka temperatura",

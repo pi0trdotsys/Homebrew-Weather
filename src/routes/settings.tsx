@@ -69,6 +69,7 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "statusBarTempEnabled",
   "liveRainEnabled",
   "commuteEnabled",
+  "commuteBackEnabled",
   "smogAlertEnabled",
   "frostAlertEnabled",
   "heatTomorrowEnabled",
@@ -684,6 +685,18 @@ function Settings() {
               label={t.commuteWeekdaysToggle}
               checked={notif.commuteWeekdays}
               onChange={(v) => patch({ commuteWeekdays: v })}
+            />
+            <Toggle
+              label={t.commuteBackToggle}
+              checked={notif.commuteBackEnabled}
+              onChange={(v) => patch({ commuteBackEnabled: v })}
+            />
+            <HourSelect
+              label={t.commuteBackFrom}
+              value={notif.commuteBackHour}
+              hours={[11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]}
+              disabled={!notif.commuteEnabled || !notif.commuteBackEnabled}
+              onChange={(h) => patch({ commuteBackHour: h })}
             />
             <p className="px-1 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
               {t.signalsNote}

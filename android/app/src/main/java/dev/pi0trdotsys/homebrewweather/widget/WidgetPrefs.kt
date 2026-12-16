@@ -611,6 +611,12 @@ object CapacitorStorage {
 
     /** The user's trip, for a warning timed to it (see [CommuteAlert]). Off by default. */
     fun commuteEnabled(context: Context): Boolean = getBool(context, "settings:commute-enabled", false)
+    /** The way back: a second trip, same length and days as the first, starting at its own hour. Off by default. */
+    fun commuteBackEnabled(context: Context): Boolean = getBool(context, "settings:commute-back-enabled", false)
+    fun commuteBackWindow(context: Context): CommuteWindow = commuteWindow(context).copy(
+        fromHour = getDouble(context, "settings:commute-back-hour", 16.0).toInt().coerceIn(0, 23),
+    )
+
     fun commuteWindow(context: Context): CommuteWindow = CommuteWindow(
         fromHour = getDouble(context, "settings:commute-hour", 7.0).toInt().coerceIn(0, 23),
         hours = getDouble(context, "settings:commute-hours", 2.0).toInt().coerceIn(1, 6),

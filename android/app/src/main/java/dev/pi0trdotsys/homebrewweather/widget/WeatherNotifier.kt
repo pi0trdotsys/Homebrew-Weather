@@ -142,7 +142,7 @@ object WeatherNotifier {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             val builder = NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(NotifIcon.forAlert(channelId, notificationId) ?: R.mipmap.ic_launcher)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setAutoCancel(true)
@@ -210,7 +210,12 @@ object WeatherNotifier {
         if (CapacitorStorage.frostAlertEnabled(context)) checkFrost(context, scope, city, weather, texts)
         if (CapacitorStorage.heatTomorrowEnabled(context)) checkHeatTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.windTomorrowEnabled(context)) checkWindTomorrow(context, scope, city, weather, texts)
-        if (CapacitorStorage.commuteEnabled(context)) checkCommute(context, scope, city, weather, texts)
+        if (CapacitorStorage.commuteEnabled(context)) {
+            checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteWindow(context), back = false)
+            if (CapacitorStorage.commuteBackEnabled(context)) {
+                checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteBackWindow(context), back = true)
+            }
+        }
         if (CapacitorStorage.smogAlertEnabled(context) && CapacitorStorage.smogEnabled(context)) checkSmog(context, scope, city, weather, texts)
     }
 
@@ -293,23 +298,30 @@ object WeatherNotifier {
         notify(context, scope * 100 + 12, CHANNEL_AQI, titleFor(city), texts.smogAlert(city.name, reading!!.level, reading.place), city = city)
     }
 
-    /** One warning a day, in the 90 minutes before the user's trip, if the trip is wet ([CommuteAlert]). */
+    /**
+     * One warning a day per trip, in the 90 minutes before it starts, if the trip is wet ([CommuteAlert]). The way back
+     * ([back]) is its own trip with its own once-a-day mark and notification, so the morning warning never hides it.
+     */
     private fun checkCommute(
         context: Context,
         scope: Int,
         city: WidgetCity,
         weather: WeatherApi.WeatherData,
         texts: Texts,
+        window: CommuteWindow,
+        back: Boolean,
     ) {
         val today = todayIso()
-        if (NotifStatePrefs.lastCommuteDate(context, scope) == today) return
+        val last = if (back) NotifStatePrefs.lastCommuteBackDate(context, scope) else NotifStatePrefs.lastCommuteDate(context, scope)
+        if (last == today) return
         val now = Calendar.getInstance()
         val alert = CommuteAlert.evaluate(
-            CapacitorStorage.commuteWindow(context), weather.hourly,
+            window, weather.hourly,
             now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE), now.get(Calendar.DAY_OF_WEEK) - 1,
         ) ?: return
-        NotifStatePrefs.setCommuteDate(context, scope, today)
-        notify(context, scope * 100 + 11, CHANNEL_RAIN, titleFor(city), texts.commuteAlert(alert.kind, alert.from, alert.to), city = city)
+        if (back) NotifStatePrefs.setCommuteBackDate(context, scope, today) else NotifStatePrefs.setCommuteDate(context, scope, today)
+        // 19 for the way back: 1-18 of a place are taken (see the notify calls above and the id test)
+        notify(context, scope * 100 + if (back) 19 else 11, CHANNEL_RAIN, titleFor(city), texts.commuteAlert(alert.kind, alert.from, alert.to), city = city)
     }
 
     /**

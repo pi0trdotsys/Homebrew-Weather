@@ -171,6 +171,9 @@ export type NotificationSettings = {
   commuteHour: number; // local hour, 0-23
   commuteHours: number; // 1-6
   commuteWeekdays: boolean;
+  // A second trip, the way back, at its own hour (same length and days).
+  commuteBackEnabled: boolean;
+  commuteBackHour: number; // local hour, 0-23
 };
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
@@ -209,6 +212,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   commuteHour: 7,
   commuteHours: 2,
   commuteWeekdays: true,
+  commuteBackEnabled: false,
+  commuteBackHour: 16,
 };
 
 const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
@@ -247,6 +252,8 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   commuteHour: "settings:commute-hour",
   commuteHours: "settings:commute-hours",
   commuteWeekdays: "settings:commute-weekdays",
+  commuteBackEnabled: "settings:commute-back-enabled",
+  commuteBackHour: "settings:commute-back-hour",
 };
 
 // The app's voice, applied to the widget footer, notifications and the
