@@ -235,6 +235,7 @@ class WidgetPreviewDebugActivity : Activity() {
     )
 
     private fun weatherFor(data: Data): WeatherApi.WeatherData = when (data) {
+        Data.NONE -> CALM_DAY // never cached: see showShot
         Data.CALM -> CALM_DAY
         Data.EVENTFUL -> EVENTFUL_DAY
         Data.EVENING -> EVENING
@@ -322,6 +323,7 @@ class WidgetPreviewDebugActivity : Activity() {
             Shot("wide-curve", 640, 110, Data.SIGNALS),
             Shot("full-signals", 368, 176, Data.SIGNALS, WidgetDensity.FULL),
             Shot("standard-signals", 368, 176, Data.SIGNALS),
+            Shot("no-data", 368, 176, Data.NONE),
             Shot("wide-paper", 410, 110, Data.RAIN_SOON, appearance = WidgetAppearance.PAPER),
             Shot("wide-night", 410, 88, Data.CLEAR_NIGHT),
             Shot("temp-rain", 72, 72, Data.RAIN_SOON, compact = CompactKind.TEMP),
@@ -347,7 +349,7 @@ class WidgetPreviewDebugActivity : Activity() {
             WidgetPrefs.setAppearance(this, widgetId, shot.appearance)
             WidgetPrefs.setBackdrop(this, widgetId, shot.backdrop)
             WidgetPrefs.setPlaceState(this, widgetId, Places.State(listOf(WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false)), 0))
-            WidgetPrefs.setCachedWeather(this, widgetId, weatherFor(shot.data))
+            if (shot.data != Data.NONE) WidgetPrefs.setCachedWeather(this, widgetId, weatherFor(shot.data))
             val rv = if (shot.compact != null) CompactWidgets.build(applicationContext, widgetId, shot.compact)
             else WeatherWidgetProvider.buildRemoteViews(applicationContext, widgetId)
             if (shot.compact == null) rv.setViewVisibility(R.id.widget_status_banner, View.GONE)
@@ -407,7 +409,7 @@ class WidgetPreviewDebugActivity : Activity() {
         )
     }
 
-    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING, SIGNALS }
+    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING, SIGNALS, NONE }
 
     private data class Preview(
         val label: String,

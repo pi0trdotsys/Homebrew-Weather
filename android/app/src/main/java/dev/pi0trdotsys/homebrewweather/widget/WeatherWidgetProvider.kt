@@ -180,6 +180,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 // The spinner is a partial update of the *tall* layout's views; the small and wide layouts have none of them.
                 if (CompactWidgets.kindOf(context, appWidgetId) != null || CompactWidgets.useWide(context, appWidgetId)) throw IllegalStateException("no spinner here")
                 val spinner = RemoteViews(context.packageName, R.layout.weather_widget)
+                spinner.removeAllViews(R.id.widget_refresh_spinner)
                 val spinnerPal = paletteFor(context, appWidgetId, WidgetPrefs.getCachedWeather(context, appWidgetId)?.isDay)
                 val cell = maxOf(1, dpToPx(context, 13) / 5)
                 for (f in 0 until PixelSpinner.FRAMES) {
@@ -753,6 +754,9 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             // the sunny frames too. So every render starts by emptying the flipper (and hiding the backgrounds,
             // which the branches below switch back on as needed), whichever path it then takes.
             rv.removeAllViews(R.id.widget_scene_flipper)
+            // the same for the moving icons' flippers (the hero's and the four days'): the render below adds their frames again
+            rv.removeAllViews(R.id.widget_now_icon_flip)
+            ICON_FLIP_IDS.forEach { rv.removeAllViews(it) }
             rv.setViewVisibility(R.id.widget_scene_flipper, View.GONE)
             rv.setViewVisibility(R.id.widget_backdrop, View.GONE)
             applyMetrics(context, rv, size.metrics(PLACEHOLDER_ROWS))
@@ -947,6 +951,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
 
             if (weather == null) {
+                // The skeleton of a forecast: dashes where the numbers will be, so it reads "nothing yet", not "broken".
+                val sm = size.metrics(PLACEHOLDER_ROWS)
+                val quiet = pal.dim(R.color.widget_cyan_dim)
+                rv.setImageViewBitmap(R.id.widget_hero_temp, HeroTemp.render(context, "––°", sm.heroTempSp, sm.heroTempMaxWidthDp, quiet, quiet))
+                rv.setImageViewBitmap(R.id.widget_now_icon, WidgetGraphics.icon(context, "fog", dpToPx(context, sm.heroIconDp), 0, pal.paper))
+                rv.setTextViewText(R.id.widget_now_line, texts.noDataLine)
+                for (i in 0 until 4) {
+                    rv.setTextViewText(DAY_LABEL_IDS[i], "––")
+                    rv.setTextViewText(TEMP_IDS[i], "––/––")
+                    rv.setTextColor(DAY_LABEL_IDS[i], quiet)
+                    rv.setTextColor(TEMP_IDS[i], quiet)
+                    rv.setImageViewBitmap(ICON_IDS[i], WidgetGraphics.icon(context, "fog", dpToPx(context, sm.dayIconDp), 0, pal.paper))
+                }
                 rv.setTextViewText(R.id.widget_footer_joke, texts.offlineNoCacheFooter)
                 rv.setViewVisibility(R.id.widget_aqi_line, View.GONE)
                 rv.setViewVisibility(R.id.widget_refresh_spinner, View.GONE)

@@ -146,6 +146,8 @@ interface Texts {
     val setCityHeader: String
     val tapToConfigure: String
     val offlineNoCacheFooter: String
+    /** The hero's line while there is no forecast to show at all. */
+    val noDataLine: String
     val bannerOfflineNoCache: String
     val bannerOfflineCached: String
     val bannerStale: String
@@ -432,6 +434,7 @@ object PlTexts : Texts {
     override val setCityHeader = "┌─ wybierz miasto ─┐"
     override val tapToConfigure = "> dotknij nazwy miasta, by ustawić"
     override val offlineNoCacheFooter = "> offline — brak zapisanej prognozy"
+    override val noDataLine = "czekam na pierwszą prognozę"
     override val bannerOfflineNoCache = "offline · brak zapisanej prognozy"
     override val bannerOfflineCached = "offline · zapisana prognoza"
     override val bannerStale = "nieaktualne · ponawiam"
@@ -746,6 +749,7 @@ object EnTexts : Texts {
     override val setCityHeader = "┌─ set city ─┐"
     override val tapToConfigure = "> tap the city name to set it up"
     override val offlineNoCacheFooter = "> offline — no saved forecast yet"
+    override val noDataLine = "waiting for the first forecast"
     override val bannerOfflineNoCache = "offline · no saved forecast yet"
     override val bannerOfflineCached = "offline · saved forecast"
     override val bannerStale = "stale · retrying"
