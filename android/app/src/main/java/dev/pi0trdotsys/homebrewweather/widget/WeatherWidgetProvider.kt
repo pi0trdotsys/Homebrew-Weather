@@ -180,6 +180,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 // The spinner is a partial update of the *tall* layout's views; the small and wide layouts have none of them.
                 if (CompactWidgets.kindOf(context, appWidgetId) != null || CompactWidgets.useWide(context, appWidgetId)) throw IllegalStateException("no spinner here")
                 val spinner = RemoteViews(context.packageName, R.layout.weather_widget)
+                val spinnerPal = paletteFor(context, appWidgetId, WidgetPrefs.getCachedWeather(context, appWidgetId)?.isDay)
+                val cell = maxOf(1, dpToPx(context, 13) / 5)
+                for (f in 0 until PixelSpinner.FRAMES) {
+                    val frameView = RemoteViews(context.packageName, R.layout.widget_spinner_frame)
+                    frameView.setImageViewBitmap(R.id.widget_spinner_frame_img, PixelSpinner.render(f, spinnerPal.color(R.color.widget_cyan), cell))
+                    spinner.addView(R.id.widget_refresh_spinner, frameView)
+                }
                 spinner.setViewVisibility(R.id.widget_refresh_spinner, View.VISIBLE)
                 spinner.setViewVisibility(R.id.widget_status_banner, View.VISIBLE)
                 spinner.setTextViewText(R.id.widget_status_banner, CapacitorStorage.lang(context).texts.refreshing)
@@ -1096,6 +1103,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val nowIconKind = if (isNight && (kind0 == "sun" || kind0 == "partly")) "moon" else kind0
             val nowIconPx = dpToPx(context, metrics.heroIconDp)
             rv.setImageViewBitmap(R.id.widget_now_icon, WidgetGraphics.icon(context, nowIconKind, nowIconPx, frame, pal.paper))
+            // On the live background the icon moves smoothly: its four frames, flipped by the launcher while the widget is on screen.
+            if (WidgetPrefs.getBackdrop(context, appWidgetId) == WidgetBackdrop.LIVE) {
+                for (f in 0 until 4) {
+                    val iconFrame = RemoteViews(context.packageName, R.layout.widget_icon_frame)
+                    iconFrame.setImageViewBitmap(R.id.widget_icon_frame_img, WidgetGraphics.icon(context, nowIconKind, nowIconPx, f, pal.paper))
+                    rv.addView(R.id.widget_now_icon_flip, iconFrame)
+                }
+                rv.setViewVisibility(R.id.widget_now_icon, View.GONE)
+                rv.setViewVisibility(R.id.widget_now_icon_flip, View.VISIBLE)
+            } else {
+                rv.setViewVisibility(R.id.widget_now_icon_flip, View.GONE)
+                rv.setViewVisibility(R.id.widget_now_icon, View.VISIBLE)
+            }
 
             rv.setImageViewBitmap(
                 R.id.widget_hero_temp,

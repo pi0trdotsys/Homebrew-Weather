@@ -145,14 +145,15 @@
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_widget_refresh" />
 
-                <ProgressBar
+                <!-- The pixel spinner (PixelSpinner): frames added at render time, flipped by the launcher itself. -->
+                <ViewFlipper
                     android:id="@+id/widget_refresh_spinner"
                     android:importantForAccessibility="no"
-                    style="?android:attr/progressBarStyleSmall"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_gravity="center"
-                    android:indeterminateTint="@color/widget_cyan"
+                    android:autoStart="true"
+                    android:flipInterval="110"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
@@ -167,11 +168,26 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageView
-                android:id="@+id/widget_now_icon"
+            <FrameLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp" />
+                android:layout_marginEnd="6dp">
+
+                <ImageView
+                    android:id="@+id/widget_now_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <!-- The same icon in motion, only on the live background (frames added at render time; GONE otherwise). -->
+                <ViewFlipper
+                    android:id="@+id/widget_now_icon_flip"
+                    android:importantForAccessibility="no"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:autoStart="true"
+                    android:flipInterval="600"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <!-- Explicit 6:5 weights, not "whatever is left over": a previous
                  real-device bug had this cluster sharing a row with a
