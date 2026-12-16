@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0-beta.31](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.30...v0.6.0-beta.31) (2026-12-16)
+
+
+### Features
+
+* dodawanie zapowiedzi deszczu do kalendarza ([80efec8](https://github.com/pi0trdotsys/Homebrew-Weather/commit/80efec8440e6b814931663d966e5fa0f776e1f5a))
+* dotknięcie mapy radaru ustawia miejsce, z którego pokazać pogodę ([228101a](https://github.com/pi0trdotsys/Homebrew-Weather/commit/228101abb63d75559c6ba860c1d2c47198281e74))
+* karta weekendu z najlepszymi godzinami na bieganie, rower i pranie ([f38a466](https://github.com/pi0trdotsys/Homebrew-Weather/commit/f38a4662caf3fa406f08b7f64ecb7e11879b58cf))
+* kolor aplikacji do wyboru i opcjonalne dźwięki terminala ([d8172b0](https://github.com/pi0trdotsys/Homebrew-Weather/commit/d8172b054e0ee83856e2d9709262ef44f1c512e7))
+* krople deszczu spływające po szybie w aplikacji ([272e6ac](https://github.com/pi0trdotsys/Homebrew-Weather/commit/272e6acf2a0a204e4d7f0d2a2415345e9a56908e))
+* trafność prognozy także dla minimum i zapowiedzi deszczu ([446035b](https://github.com/pi0trdotsys/Homebrew-Weather/commit/446035b1fa2d2e1be808f3efced89c593c893739))
+* złota godzina, ciepła poświata na żywym tle przy wschodzie i zachodzie słońca ([7d384ba](https://github.com/pi0trdotsys/Homebrew-Weather/commit/7d384ba2798dc3bc3f3e53cf9d2c2ba73706c9d5))
+
 ## [0.6.0-beta.30](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.29...v0.6.0-beta.30) (2026-12-16)
 
 
