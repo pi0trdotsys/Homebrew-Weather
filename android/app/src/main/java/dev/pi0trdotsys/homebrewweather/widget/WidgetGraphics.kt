@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -79,6 +80,17 @@ object WidgetGraphics {
      * @param pal what to draw with; on the paper appearance every colour is darkened to
      *   read on light, and the label plates are paper. Null is the dark widget.
      */
+    /** The y of the line at fractional hour [at] (linear between the two neighbouring known hours), or null if unknown. */
+    internal fun curveY(at: Float, pts: List<WeatherApi.HourlyEntry>, yOf: (Double) -> Float): Float? {
+        val i = at.toInt().coerceIn(0, pts.size - 1)
+        val j = (i + 1).coerceAtMost(pts.size - 1)
+        val a = pts[i].temperature
+        val b = pts[j].temperature
+        if (a.isNaN() || b.isNaN()) return null
+        val f = (at - i).coerceIn(0f, 1f)
+        return yOf(a + (b - a) * f)
+    }
+
     fun tempCurve(
         context: Context,
         widthPx: Int,
@@ -156,6 +168,29 @@ object WidgetGraphics {
             canvas.drawRect(x - half, floor - colH, x + half, floor, paint)
         }
 
+        // The body of the curve: under each stretch of the line, a wash of its own colour that fades to nothing at the floor.
+        // Drawn under everything but the night band and the rain, so the line itself stays the crispest thing.
+        run {
+            var p0: Triple<Float, Float, Double>? = null
+            val fill = Paint().apply { isAntiAlias = false; style = Paint.Style.FILL }
+            pts.forEachIndexed { i, hour ->
+                if (hour.temperature.isNaN()) return@forEachIndexed
+                val here = Triple(xOf(i), yOf(hour.temperature), hour.temperature)
+                p0?.let {
+                    val c = fine(TempColor.argb((it.third + here.third) / 2))
+                    fill.shader = android.graphics.LinearGradient(
+                        0f, min(it.second, here.second), 0f, floor,
+                        alpha(c, if (paper) 0x40 else 0x58), alpha(c, 0x00), android.graphics.Shader.TileMode.CLAMP,
+                    )
+                    val path = android.graphics.Path().apply {
+                        moveTo(it.first, it.second); lineTo(here.first, here.second); lineTo(here.first, floor); lineTo(it.first, floor); close()
+                    }
+                    canvas.drawPath(path, fill)
+                }
+                p0 = here
+            }
+        }
+
         // Floor, with a tick every six hours (by the location's own clock).
         paint.color = if (paper) 0x442B3B2B else 0x3355FFFF
         canvas.drawRect(0f, floor, w.toFloat(), floor + px, paint)
@@ -187,6 +222,17 @@ object WidgetGraphics {
                 if (at < 0f || at > n - 1) return@forEach
                 val cx = xOfF(at)
                 val cy = floor - 3 * px
+                // a dotted guide from the sun up to the line, so the eye reads "this is when it is up or down"
+                val lineY = curveY(at, pts, ::yOf)
+                if (lineY != null) {
+                    paint.color = alpha(amber, 0x77)
+                    var gy = cy - 5 * px
+                    while (gy > lineY + 2 * px) {
+                        canvas.drawRect(cx, gy, cx + px, gy + px, paint)
+                        gy -= 3 * px
+                    }
+                    paint.color = amber
+                }
                 canvas.drawRect(cx - px, cy - px, cx + 2 * px, cy + 2 * px, paint) // the disc
                 canvas.drawRect(cx, cy - 3 * px, cx + px, cy - 2 * px, paint) // rays: up,
                 canvas.drawRect(cx, cy + 2 * px, cx + px, cy + 3 * px, paint) // down,
@@ -200,6 +246,10 @@ object WidgetGraphics {
             paint.color = ink
             val x = xOf(i)
             val y = yOf(pts[i].temperature)
+            // a halo: a "now" that glows (a widget cannot pulse, so this is the still of a pulse)
+            paint.color = alpha(ink, 0x44)
+            canvas.drawRect(x - 3 * px, y - 3 * px, x + 4 * px, y + 4 * px, paint)
+            paint.color = ink
             canvas.drawRect(x - px, y - px, x + 2 * px, y + 2 * px, paint)
         }
 
