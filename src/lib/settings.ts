@@ -277,6 +277,19 @@ export async function saveHighContrast(on: boolean): Promise<void> {
   await Preferences.set({ key: HIGH_CONTRAST_KEY, value: String(on) });
 }
 
+// The retro screen on the widget: scan lines, a darker rim and rounded corners over everything. Off unless switched on, and
+// never drawn in high-contrast mode. The widget reads the same key ("true"/"false").
+export const CRT_KEY = "settings:crt";
+
+export async function loadCrt(): Promise<boolean> {
+  const { value } = await Preferences.get({ key: CRT_KEY });
+  return value === "true";
+}
+
+export async function saveCrt(on: boolean): Promise<void> {
+  await Preferences.set({ key: CRT_KEY, value: String(on) });
+}
+
 // The "city map" behind the dashboard's temperature: terrain contours, or a
 // skyline on flat land (CityBackdrop.tsx). Stored as "true"/"false"; on unless
 // switched off. The widget has its own per-widget background setting.

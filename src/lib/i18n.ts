@@ -284,6 +284,8 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  crtToggle: "retro screen on the widget",
+  crtHint: "// scan lines, a darker rim, rounded corners; off in high contrast",
   // widget health
   healthTitle: "widget health",
   healthOverall: { ok: "all fine", warn: "could be better", bad: "not refreshing" },
@@ -552,6 +554,9 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  crtToggle: "retro ekran na widgecie",
+  crtHint:
+    "// linie skanowania, ciemniejsze brzegi, zaokrąglone rogi; wyłączone w wysokim kontraście",
   // widget health
   healthTitle: "kondycja widgetu",
   healthOverall: { ok: "wszystko gra", warn: "da się lepiej", bad: "nie odświeża się" },

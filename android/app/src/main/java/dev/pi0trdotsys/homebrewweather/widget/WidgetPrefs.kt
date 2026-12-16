@@ -626,6 +626,9 @@ object CapacitorStorage {
     fun liveRainEnabled(context: Context): Boolean = getBool(context, LIVE_RAIN_KEY, true)
 
     /** Brighter secondary text on the widget; off by default (see [HighContrast]). */
+    /** The retro screen overlay; off unless chosen, and never in high contrast. */
+    fun crt(context: Context): Boolean = getBool(context, "settings:crt", false) && !highContrast(context)
+
     fun highContrast(context: Context): Boolean = getBool(context, HIGH_CONTRAST_KEY, false)
 
     fun tone(context: Context): Tone {

@@ -579,6 +579,15 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- The retro screen (CrtOverlay): scan lines and a darker rim over everything but the status banner; GONE unless chosen. -->
+    <ImageView
+        android:id="@+id/widget_crt"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
     <!-- Status overlay (stale / offline / refreshing). Deliberately floats over
          the content rather than taking a row of its own — it is transient, and
          a row would change the layout budget every time connectivity blipped. -->

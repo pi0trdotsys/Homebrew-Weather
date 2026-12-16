@@ -48,6 +48,12 @@ class WidgetPreviewDebugActivity : Activity() {
 
         seedFakeData(FAKE_WIDGET_ID)
 
+        // `--ez crt true|false` switches the retro screen overlay, the way the app's setting does.
+        if (intent.hasExtra("crt")) {
+            getSharedPreferences("CapacitorStorage", MODE_PRIVATE).edit()
+                .putString("settings:crt", intent.getBooleanExtra("crt", false).toString()).apply()
+        }
+
         // `--ez reapply true` checks what a launcher does with two renders of the live scene in a row (see reapplyCheck).
         if (intent.getBooleanExtra("reapply", false)) {
             reapplyCheck()

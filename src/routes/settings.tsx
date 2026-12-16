@@ -12,6 +12,8 @@ import {
   loadHighContrastChoice,
   saveHighContrast,
   loadAppBackdrop,
+  loadCrt,
+  saveCrt,
   saveAppBackdrop,
   DEFAULT_APP_BACKDROP,
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -158,6 +160,7 @@ function Settings() {
   // null = never chosen: the system's "more contrast" setting decides.
   const [contrastChoice, setContrastChoice] = useState<boolean | null>(null);
   const [backdrop, setBackdrop] = useState(DEFAULT_APP_BACKDROP);
+  const [crt, setCrt] = useState(false);
   const { status: widget } = useWidgetStatus();
   const [loaded, setLoaded] = useState(false);
   const [testState, setTestState] = useState<string | null>(null);
@@ -170,13 +173,15 @@ function Settings() {
       loadFooterSource(),
       loadHighContrastChoice(),
       loadAppBackdrop(),
-    ]).then(([i, n, t, f, c, b]) => {
+      loadCrt(),
+    ]).then(([i, n, t, f, c, b, crtOn]) => {
       setInterval(i);
       setNotif(n);
       setTone(t);
       setFooterSource(f);
       setContrastChoice(c);
       setBackdrop(b);
+      setCrt(crtOn);
       setLoaded(true);
     });
   }, []);
@@ -204,6 +209,11 @@ function Settings() {
     setContrastChoice(on);
     applyContrast(on);
     void saveHighContrast(on).then(refreshWidgets);
+  };
+
+  const changeCrt = (on: boolean) => {
+    setCrt(on);
+    void saveCrt(on).then(refreshWidgets);
   };
 
   const changeBackdrop = (on: boolean) => {
@@ -627,6 +637,12 @@ function Settings() {
           <p className="px-1 pt-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
             {t.contrastHint}
           </p>
+          <div className="mt-3">
+            <Toggle label={t.crtToggle} checked={crt} onChange={changeCrt} />
+            <p className="px-1 pt-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
+              {t.crtHint}
+            </p>
+          </div>
           <div className="mt-3">
             <Toggle label={t.backdropToggle} checked={backdrop} onChange={changeBackdrop} />
             <p className="px-1 pt-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">

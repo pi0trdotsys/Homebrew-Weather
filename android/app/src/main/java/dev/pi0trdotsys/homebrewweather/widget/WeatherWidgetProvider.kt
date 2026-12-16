@@ -1243,6 +1243,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(R.id.widget_backdrop, View.GONE)
             }
 
+            if (CapacitorStorage.crt(context)) {
+                val d = context.resources.displayMetrics.density
+                rv.setImageViewBitmap(
+                    R.id.widget_crt,
+                    CrtOverlay.render(dpToPx(context, metrics.widthDp), dpToPx(context, metrics.heightDp), d, 0f),
+                )
+                rv.setViewVisibility(R.id.widget_crt, View.VISIBLE)
+            } else {
+                rv.setViewVisibility(R.id.widget_crt, View.GONE)
+            }
+
             // Seed by current hour so the joke is stable within a refresh cycle but
             // varies across refreshes/hours, matching pickSigma()'s intent.
             // Offset per widget, so two widgets (say two places) don't say the same line at the same hour.
