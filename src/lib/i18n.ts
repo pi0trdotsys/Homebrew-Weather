@@ -284,7 +284,7 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutHosts:
-    "Open-Meteo (weather, air quality, pollen, climate normals, city search), GIOŚ (smog), IMGW (warnings), RainViewer (radar), OpenStreetMap (map tiles; Nominatim turns coordinates into a place name or a Polish county, widget and browser only), Wikipedia (\"on this day\"), GitHub (new versions), Google Fonts (the app's typefaces). Coordinates go to the weather, air and radar services and, rounded to about 5 km, to Nominatim; the others get no location. No account, no ads, no analytics.",
+    "Open-Meteo (weather, air quality, pollen, climate normals, city search), GIOŚ (smog), IMGW (warnings), RainViewer (radar), OpenStreetMap (map tiles; Nominatim turns coordinates into a place name or a Polish county, widget and browser only), Wikipedia (\"on this day\"), GitHub (new versions). Coordinates go to the weather, air and radar services and, rounded to about 5 km, to Nominatim; the others get no location. No account, no ads, no analytics.",
   aboutBugs: "// TODO: teach it to make coffee",
   radarUsePoint: "forecast here",
   radarTapHint: "// tap the map to look at the weather anywhere on it",
@@ -612,7 +612,7 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutHosts:
-    "Open-Meteo (pogoda, jakość powietrza, pyłki, normy klimatyczne, wyszukiwanie miast), GIOŚ (smog), IMGW (ostrzeżenia), RainViewer (radar), OpenStreetMap (kafelki mapy; Nominatim zamienia współrzędne na nazwę miejsca lub powiat, tylko w widżecie i w przeglądarce), Wikipedia („w tym dniu”), GitHub (nowe wersje), Google Fonts (czcionki aplikacji). Współrzędne trafiają do usług pogody, powietrza i radaru oraz, zaokrąglone do ok. 5 km, do Nominatim; pozostałe nie dostają lokalizacji. Bez konta, reklam i analityki.",
+    "Open-Meteo (pogoda, jakość powietrza, pyłki, normy klimatyczne, wyszukiwanie miast), GIOŚ (smog), IMGW (ostrzeżenia), RainViewer (radar), OpenStreetMap (kafelki mapy; Nominatim zamienia współrzędne na nazwę miejsca lub powiat, tylko w widżecie i w przeglądarce), Wikipedia („w tym dniu”), GitHub (nowe wersje). Współrzędne trafiają do usług pogody, powietrza i radaru oraz, zaokrąglone do ok. 5 km, do Nominatim; pozostałe nie dostają lokalizacji. Bez konta, reklam i analityki.",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
   radarUsePoint: "pogoda tutaj",
   radarTapHint: "// dotknij mapy, żeby zobaczyć pogodę w dowolnym jej miejscu",
