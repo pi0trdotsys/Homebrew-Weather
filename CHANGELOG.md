@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0-beta.35](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.34...v0.6.0-beta.35) (2026-12-16)
+
+
+### Features
+
+* druga godzina dojazdu na drogę powrotną i ikony powiadomień zależne od zjawiska ([ea908ad](https://github.com/pi0trdotsys/Homebrew-Weather/commit/ea908add64bf58825d4ee192e0f723a4dc6fdd36))
+
+
+### Bug Fixes
+
+* apostrof w pikselowej czcionce i ponawianie pustych zrzutów w teście wizualnym ([609518b](https://github.com/pi0trdotsys/Homebrew-Weather/commit/609518bb28d18dc2db90f1a20b45066c9a03148a))
+* czcionki wbudowane w aplikację zamiast pobierania z Google Fonts ([1015608](https://github.com/pi0trdotsys/Homebrew-Weather/commit/10156087389908353e8d1b835e138b0e7dfa9627))
+
 ## [0.6.0-beta.34](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.33...v0.6.0-beta.34) (2026-12-16)
 
 
