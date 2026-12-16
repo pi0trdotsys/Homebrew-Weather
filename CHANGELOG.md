@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0-beta.28](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.27...v0.6.0-beta.28) (2026-12-16)
+
+
+### Features
+
+* ikona pogody w ruchu na tle live i pikselowy spinner odświeżania zamiast systemowego ([de6d69d](https://github.com/pi0trdotsys/Homebrew-Weather/commit/de6d69d5e35d90400fa94b0d13c0a77e1e275426))
+
 ## [0.6.0-beta.27](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.26...v0.6.0-beta.27) (2026-12-16)
 
 
