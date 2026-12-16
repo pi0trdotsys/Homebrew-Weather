@@ -346,6 +346,10 @@ const EN = {
   accuracyTitle: "how the forecast did",
   accuracySummary: (hits: number, days: number, err: number) =>
     `the high was within 2° on ${hits} of ${days} days, off by ${err.toFixed(1)}° on average`,
+  accuracyMin: (err: number) => `the low was off by ${err.toFixed(1)}° on average`,
+  accuracyRain: (right: number, days: number) =>
+    `rain or no rain: right on ${right} of ${days} days`,
+  accuracyRainDay: "the rain call: right (✓) or wrong (✗)",
   shareButton: "share card",
   shareBusy: "drawing…",
   shareFailed: "could not share",
@@ -656,6 +660,10 @@ const PL: Strings = {
   accuracyTitle: "jak sprawdziła się prognoza",
   accuracySummary: (hits: number, days: number, err: number) =>
     `maksimum w granicach 2° przez ${hits} z ${days} dni, średnio o ${err.toFixed(1)}° obok`,
+  accuracyMin: (err: number) => `minimum: średnio o ${err.toFixed(1)}° obok`,
+  accuracyRain: (right: number, days: number) =>
+    `deszcz albo bez deszczu: trafiona ${right} z ${days} dni`,
+  accuracyRainDay: "zapowiedź deszczu: trafiona (✓) albo nie (✗)",
   shareButton: "udostępnij kartę",
   shareBusy: "rysuję…",
   shareFailed: "nie udało się udostępnić",

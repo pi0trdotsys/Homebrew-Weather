@@ -17,6 +17,8 @@ export function AccuracyCard({ lat, lon, today }: { lat: number; lon: number; to
         {t.accuracyTitle}
       </h2>
       <p className="text-sm">{t.accuracySummary(s.hits, s.days, s.meanAbsErr)}</p>
+      <p className="text-sm">{t.accuracyMin(s.meanAbsErrMin)}</p>
+      {s.rainDays > 0 && <p className="text-sm">{t.accuracyRain(s.rainRight, s.rainDays)}</p>}
       <ul className="grid grid-cols-1 gap-1 text-xs sm:grid-cols-2">
         {list.map((r) => (
           <li key={r.date} className="flex justify-between gap-2">
@@ -33,6 +35,17 @@ export function AccuracyCard({ lat, lon, today }: { lat: number; lon: number; to
                 ({r.errMax >= 0 ? "+" : "−"}
                 {Math.abs(Math.round(r.errMax))})
               </span>
+              {r.rainRight !== null && (
+                <span
+                  className={
+                    r.rainRight ? "text-[color:var(--phosphor)]" : "text-[color:var(--amber)]"
+                  }
+                  title={t.accuracyRainDay}
+                >
+                  {" "}
+                  ▽{r.rainRight ? "✓" : "✗"}
+                </span>
+              )}
             </span>
           </li>
         ))}

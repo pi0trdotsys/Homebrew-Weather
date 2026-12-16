@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { record, rows, summarize, type History } from "./forecast-history";
+import { rainCallRight, record, rows, summarize, type History } from "./forecast-history";
 import type { WeatherResponse } from "./weather-api";
 
 function forecast(dates: string[], maxes: number[], mins: number[]): WeatherResponse {
@@ -32,12 +32,33 @@ describe("forecast history", () => {
 
   test("the summary counts days within two degrees", () => {
     const s = summarize([
-      { date: "a", predMax: 5, finalMax: 6, predMin: 0, finalMin: 0, errMax: 1 },
-      { date: "b", predMax: 5, finalMax: 9, predMin: 0, finalMin: 0, errMax: 4 },
+      {
+        date: "a",
+        predMax: 5,
+        finalMax: 6,
+        predMin: 0,
+        finalMin: 0,
+        errMax: 1,
+        errMin: 0,
+        rainRight: true,
+      },
+      {
+        date: "b",
+        predMax: 5,
+        finalMax: 9,
+        predMin: 0,
+        finalMin: 0,
+        errMax: 4,
+        errMin: 2,
+        rainRight: false,
+      },
     ]);
     expect(s.days).toBe(2);
     expect(s.hits).toBe(1);
     expect(s.meanAbsErr).toBe(2.5);
+    expect(s.meanAbsErrMin).toBe(1);
+    expect(s.rainDays).toBe(2);
+    expect(s.rainRight).toBe(1);
     expect(summarize([]).days).toBe(0);
   });
 
@@ -49,5 +70,39 @@ describe("forecast history", () => {
       h = record(h, forecast([a, b], [1, 2], [0, 0]));
     }
     expect(Object.keys(h).length).toBeLessThanOrEqual(14);
+  });
+});
+
+describe("rain calls", () => {
+  test("a call is right when chance and rain agree", () => {
+    expect(rainCallRight(80, 3)).toBe(true);
+    expect(rainCallRight(80, 0)).toBe(false);
+    expect(rainCallRight(10, 0)).toBe(true);
+    expect(rainCallRight(10, 2)).toBe(false);
+  });
+
+  test("the day's chance and rain are kept and made into a row", () => {
+    const day1 = {
+      daily: {
+        time: ["2026-12-10", "2026-12-11"],
+        temperature_2m_max: [5, 8],
+        temperature_2m_min: [1, 3],
+        precipitation_probability_max: [10, 70],
+        precipitation_sum: [0, 4],
+      },
+    } as unknown as WeatherResponse;
+    const day2 = {
+      daily: {
+        time: ["2026-12-11", "2026-12-12"],
+        temperature_2m_max: [9, 7],
+        temperature_2m_min: [4, 1],
+        precipitation_probability_max: [90, 0],
+        precipitation_sum: [6, 0],
+      },
+    } as unknown as WeatherResponse;
+    const h = record(record({}, day1), day2);
+    const r = rows(h, "2026-12-12");
+    expect(r[0].rainRight).toBe(true);
+    expect(r[0].errMin).toBe(1);
   });
 });
