@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0-beta.34](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.33...v0.6.0-beta.34) (2026-12-16)
+
+
+### Features
+
+* historia wersji na ekranie o aplikacji jako wydruk w stylu terminala ([5dbeb70](https://github.com/pi0trdotsys/Homebrew-Weather/commit/5dbeb70f8e14e0892d0f7f287874029336371f86))
+* ostrzeżenie o silnym wietrze na jutro, a ostrzeżenia na jutro nie nadpisują już alertów UV i porywów ([a225761](https://github.com/pi0trdotsys/Homebrew-Weather/commit/a225761584727bd68928217838efa338d71d0fcc))
+
 ## [0.6.0-beta.33](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.32...v0.6.0-beta.33) (2026-12-16)
 
 
