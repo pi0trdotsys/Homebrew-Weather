@@ -283,6 +283,19 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  // radar
+  radarTitle: "$ radar --last 2h",
+  radarNoPlace: "// no place yet: pick one on the main screen, then come back",
+  radarLoading: "// asking for the radar...",
+  radarError: "// the radar is not reachable right now",
+  radarPlay: "play",
+  radarPause: "pause",
+  radarZoomIn: "closer",
+  radarZoomOut: "wider",
+  radarLegend: "light",
+  radarLegendHeavy: "heavy",
+  radarNote:
+    "// radar: RainViewer · map: © OpenStreetMap contributors. Opening this page asks them for map tiles, so they see roughly which area you look at, nothing else",
 };
 
 type Strings = typeof EN;
@@ -498,6 +511,19 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  // radar
+  radarTitle: "$ radar --last 2h",
+  radarNoPlace: "// jeszcze nie ma miejsca: wybierz je na ekranie głównym i wróć",
+  radarLoading: "// pytam o radar...",
+  radarError: "// radar jest teraz nieosiągalny",
+  radarPlay: "odtwórz",
+  radarPause: "pauza",
+  radarZoomIn: "bliżej",
+  radarZoomOut: "szerzej",
+  radarLegend: "słabo",
+  radarLegendHeavy: "silnie",
+  radarNote:
+    "// radar: RainViewer · mapa: © współtwórcy OpenStreetMap. Otwarcie tej strony pobiera od nich kafelki mapy, więc widzą z grubsza, na jaki obszar patrzysz, i nic poza tym",
 };
 
 export const STRINGS: Record<Lang, Strings> = { en: EN, pl: PL };

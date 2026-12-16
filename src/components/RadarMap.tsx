@@ -1,0 +1,282 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  DEFAULT_ZOOM,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  TILE,
+  VIEW_SPAN,
+  baseTileUrl,
+  clampZoom,
+  frameLabel,
+  nowIndex,
+  parseIndex,
+  radarTileUrl,
+  viewTiles,
+  INDEX_URL,
+  type RadarIndex,
+} from "@/lib/radar";
+import { useI18n } from "@/lib/i18n";
+
+/** What is drawn: the view is VIEW_SPAN world pixels square, drawn at half size so it reads as pixels. */
+const SCALE = 0.5;
+const SIZE = VIEW_SPAN * SCALE;
+const FRAME_MS = 650;
+const REST_MS = 1800;
+
+// The legend's swatches: the colours the service draws light, moderate and heavy rain in.
+const LEGEND = ["#cfc087", "#6cd1eb", "#2f8fe0", "#ffd000", "#ff5a78"];
+
+/** A tile at whole canvas pixels, one pixel wider than it is, so no seam shows where two meet. */
+function drawTile(ctx: CanvasRenderingContext2D, img: HTMLImageElement, dx: number, dy: number) {
+  const x = Math.round(dx * SCALE);
+  const y = Math.round(dy * SCALE);
+  ctx.drawImage(
+    img,
+    x,
+    y,
+    Math.round((dx + TILE) * SCALE) - x + 1,
+    Math.round((dy + TILE) * SCALE) - y + 1,
+  );
+}
+
+type Tiles = Map<string, HTMLImageElement | "missing">;
+
+function loadImage(url: string, cache: Tiles): Promise<HTMLImageElement | "missing"> {
+  const hit = cache.get(url);
+  if (hit) return Promise.resolve(hit);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      cache.set(url, img);
+      resolve(img);
+    };
+    img.onerror = () => {
+      cache.set(url, "missing");
+      resolve("missing");
+    };
+    img.src = url;
+  });
+}
+
+export function RadarMap({ lat, lon, name }: { lat: number; lon: number; name: string }) {
+  const { t } = useI18n();
+  const [index, setIndex] = useState<RadarIndex | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
+  const [frame, setFrame] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [ready, setReady] = useState(false);
+  const baseRef = useRef<HTMLCanvasElement>(null);
+  const radarRef = useRef<HTMLCanvasElement>(null);
+  const tiles = useRef<Tiles>(new Map());
+  const nowSec = useMemo(() => Math.floor(Date.now() / 1000), []);
+
+  // The list of frames, once.
+  useEffect(() => {
+    let alive = true;
+    fetch(INDEX_URL)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((json) => {
+        const parsed = parseIndex(json);
+        if (!alive) return;
+        if (!parsed) return setFailed(true);
+        setIndex(parsed);
+        setFrame(nowIndex(parsed.frames, nowSec));
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [nowSec]);
+
+  const view = useMemo(() => viewTiles(lat, lon, zoom), [lat, lon, zoom]);
+  // The canvases exist only once the index has come (until then there is a line of text), so the base map waits for it.
+  const hasIndex = index !== null;
+
+  // The base map: redrawn when the zoom changes.
+  useEffect(() => {
+    const canvas = baseRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    let alive = true;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#040904";
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    Promise.all(
+      view.map((v) =>
+        loadImage(baseTileUrl(zoom, v.x, v.y), tiles.current).then((img) => [v, img] as const),
+      ),
+    ).then((loaded) => {
+      if (!alive) return;
+      ctx.fillStyle = "#040904";
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      for (const [v, img] of loaded) {
+        if (img !== "missing") drawTile(ctx, img, v.dx, v.dy);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [view, zoom, hasIndex]);
+
+  const drawFrame = useCallback(
+    async (i: number) => {
+      const canvas = radarRef.current;
+      const f = index?.frames[i];
+      if (!canvas || !index || !f) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = false;
+      const loaded = await Promise.all(
+        view.map((v) =>
+          loadImage(radarTileUrl(index.host, f, zoom, v.x, v.y), tiles.current).then(
+            (img) => [v, img] as const,
+          ),
+        ),
+      );
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      for (const [v, img] of loaded) {
+        if (img !== "missing") drawTile(ctx, img, v.dx, v.dy);
+      }
+      // the place: a small square with four ticks, drawn last
+      const c = SIZE / 2;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(c - 2, c - 2, 4, 4);
+      ctx.fillStyle = "#55ffff";
+      for (const [x, y, w, h] of [
+        [c - 1, c - 9, 2, 5],
+        [c - 1, c + 4, 2, 5],
+        [c - 9, c - 1, 5, 2],
+        [c + 4, c - 1, 5, 2],
+      ]) {
+        ctx.fillRect(x, y, w, h);
+      }
+    },
+    [index, view, zoom],
+  );
+
+  // Warm the cache for every frame at this zoom, so the loop does not stutter; the picture shows as soon as
+  // the first frame is there.
+  useEffect(() => {
+    if (!index) return;
+    let alive = true;
+    setReady(false);
+    drawFrame(frame).then(() => alive && setReady(true));
+    for (const f of index.frames) {
+      for (const v of view)
+        void loadImage(radarTileUrl(index.host, f, zoom, v.x, v.y), tiles.current);
+    }
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, view, zoom]);
+
+  useEffect(() => {
+    if (index && ready) void drawFrame(frame);
+  }, [frame, index, ready, drawFrame]);
+
+  // The loop: a beat per frame, a longer rest on the newest.
+  useEffect(() => {
+    if (!playing || !index || !ready) return;
+    const last = index.frames.length - 1;
+    const id = window.setTimeout(
+      () => setFrame((f) => (f >= last ? 0 : f + 1)),
+      frame === last ? REST_MS : FRAME_MS,
+    );
+    return () => window.clearTimeout(id);
+  }, [playing, index, ready, frame]);
+
+  if (failed) return <p className="text-sm text-[color:var(--amber)]">{t.radarError}</p>;
+  if (!index) return <p className="text-sm text-[color:var(--phosphor-dim)]">{t.radarLoading}</p>;
+
+  const current = index.frames[frame];
+  const label = current ? frameLabel(current.time, nowSec) : "";
+  const btn =
+    "border border-[color:var(--phosphor-dim)]/60 px-3 py-1 text-xs uppercase tracking-widest hover:border-[color:var(--phosphor)] disabled:opacity-40";
+  const canvasStyle = { imageRendering: "pixelated" as const, width: "100%", height: "100%" };
+
+  return (
+    <div className="space-y-3">
+      <div className="terminal-box relative mx-auto aspect-square w-full max-w-[640px] overflow-hidden">
+        {/* the map, tinted to the phosphor; the radar over it in its own colours */}
+        <canvas
+          ref={baseRef}
+          width={SIZE}
+          height={SIZE}
+          style={{
+            ...canvasStyle,
+            position: "absolute",
+            inset: 0,
+            filter:
+              "invert(1) grayscale(1) sepia(1) hue-rotate(62deg) saturate(2.4) brightness(0.55) contrast(1.1)",
+          }}
+          aria-hidden
+        />
+        <canvas
+          ref={radarRef}
+          width={SIZE}
+          height={SIZE}
+          style={{ ...canvasStyle, position: "absolute", inset: 0 }}
+          role="img"
+          aria-label={`${name}: radar ${label}`}
+        />
+        <div className="pointer-events-none absolute left-2 top-2 bg-black/70 px-2 py-0.5 text-xs uppercase tracking-widest text-[color:var(--phosphor)]">
+          {name}
+        </div>
+        <div className="pointer-events-none absolute right-2 top-2 bg-black/70 px-2 py-0.5 text-sm tracking-widest text-[color:var(--amber)]">
+          {label}
+        </div>
+        {!ready && (
+          <div className="absolute inset-0 grid place-items-center text-xs uppercase tracking-widest text-[color:var(--phosphor-dim)]">
+            {t.radarLoading}
+          </div>
+        )}
+      </div>
+
+      <div className="mx-auto flex max-w-[640px] flex-wrap items-center gap-2">
+        <button type="button" className={btn} onClick={() => setPlaying((p) => !p)}>
+          {playing ? t.radarPause : t.radarPlay}
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={index.frames.length - 1}
+          value={frame}
+          onChange={(e) => {
+            setPlaying(false);
+            setFrame(Number(e.target.value));
+          }}
+          className="min-w-24 flex-1 accent-[color:var(--phosphor)]"
+          aria-label="radar frame"
+        />
+        <button
+          type="button"
+          className={btn}
+          disabled={zoom <= MIN_ZOOM}
+          onClick={() => setZoom((z) => clampZoom(z - 1))}
+        >
+          {t.radarZoomOut}
+        </button>
+        <button
+          type="button"
+          className={btn}
+          disabled={zoom >= MAX_ZOOM}
+          onClick={() => setZoom((z) => clampZoom(z + 1))}
+        >
+          {t.radarZoomIn}
+        </button>
+      </div>
+
+      <div className="mx-auto flex max-w-[640px] items-center gap-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
+        <span>{t.radarLegend}</span>
+        {LEGEND.map((c) => (
+          <span key={c} style={{ background: c }} className="inline-block h-2 w-6" />
+        ))}
+        <span>{t.radarLegendHeavy}</span>
+      </div>
+    </div>
+  );
+}

@@ -312,6 +312,9 @@ function Index() {
           <Link to="/settings" className="hover:text-[color:var(--phosphor)]">
             ./settings
           </Link>
+          <Link to="/radar" className="hover:text-[color:var(--phosphor)]">
+            ./radar
+          </Link>
           <Link to="/about" className="hover:text-[color:var(--phosphor)]">
             ./about
           </Link>

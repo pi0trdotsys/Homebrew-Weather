@@ -99,6 +99,7 @@ the air, as measured      the nearest state station's index, in Poland, when it 
 the sky at night          full and new moon, and a clear dark night worth looking up at
 a good window             "good window for a run: 18-19" (running, cycling, drying laundry)
 on your way               a warning timed to the trip you choose, in the hour and a half before
+the radar                 the last two hours of rain over your place, as a looping pixel map in the app
 ```
 
 <br/>

@@ -395,6 +395,23 @@ screen. The debug app includes a widget preview harness showing:
 adb shell am start -n dev.pi0trdotsys.homebrewweather.debug/dev.pi0trdotsys.homebrewweather.widget.WidgetPreviewDebugActivity
 ```
 
+### Radar
+
+`./radar` (`src/routes/radar.tsx`, `src/components/RadarMap.tsx`, logic and tests in `src/lib/radar.ts`) plays the last two
+hours of rain radar around the saved place: 13 frames, ten minutes apart, with a slider, play/pause and zoom 5-8.
+
+- **Frames:** RainViewer's public index (`api.rainviewer.com/public/weather-maps.json`) and 256 px tiles. The index is parsed
+  defensively (`parseIndex` refuses any host but `*.rainviewer.com` and any path with odd characters, since both end up in image
+  URLs). Its colours are fixed on the free service, so the legend shows the service's own light-to-heavy ramp; its short
+  forecast (`nowcast`) is empty at the moment, and is played if it ever returns.
+- **Map:** OpenStreetMap's standard tiles, inverted and tinted green with a CSS filter. CARTO's keyless tiles were tried first
+  and now return an "API KEY REQUIRED" picture instead of a map (`curl` still says 200: look at the image). OSM's policy is
+  for light use; a view is 4-9 tiles, fetched when the page is opened. If the base tiles fail the radar still draws on dark.
+- **Pixel look:** the view (512 world px square) is drawn at half size into a 256 px canvas and shown with
+  `image-rendering: pixelated`; tiles go on whole pixels with 1 px overlap, or seams show.
+- **Privacy:** tile requests carry tile numbers only (roughly the area), and only while the page is open; the page says so.
+  The widget has no radar: a picture that size would be unreadable, and the RemoteViews budget is better spent elsewhere.
+
 ### Landscape: curve and footer
 
 Beyond the four day columns, a wide widget (`layoutWide`) adds the next 24 hours as a curve between the text and the days
