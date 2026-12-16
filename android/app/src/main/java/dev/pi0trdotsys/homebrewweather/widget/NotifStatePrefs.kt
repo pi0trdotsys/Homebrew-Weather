@@ -55,6 +55,13 @@ object NotifStatePrefs {
         prefs(context).edit().putString("brief_date_$appWidgetId", isoDate).apply()
     }
 
+    /** When the radar rain heads-up last went out for this place (epoch ms), 0 if never. */
+    fun lastRadarAlertAt(context: Context, appWidgetId: Int): Long = prefs(context).getLong("radar_at_$appWidgetId", 0L)
+
+    fun setRadarAlertAt(context: Context, appWidgetId: Int, millis: Long) {
+        prefs(context).edit().putLong("radar_at_$appWidgetId", millis).apply()
+    }
+
     /** Date the smog alert last went out for this place. */
     fun lastSmogDate(context: Context, appWidgetId: Int): String? =
         prefs(context).getString("smog_date_$appWidgetId", null)

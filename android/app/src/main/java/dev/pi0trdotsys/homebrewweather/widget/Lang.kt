@@ -113,6 +113,8 @@ interface Texts {
     fun smogAlert(city: String, level: Int, place: String): String
     /** "Today, one thing" sentences (see [OneThing]). */
     fun umbrellaAt(hour: Int): String
+    /** "Radar: rain reaches you in about [minutes] minutes" (the rain alert from the radar). */
+    fun radarSoon(city: String, minutes: Int): String
     fun oneHot(maxC: Int): String
     fun oneFrost(minC: Int): String
     /** The notification for [CommuteAlert]. */
@@ -372,6 +374,7 @@ object PlTexts : Texts {
         Activity.LAUNDRY -> "pranie wyschnie na dworze: $from-$to"
         Activity.OFF -> ""
     }
+    override fun radarSoon(city: String, minutes: Int) = "$city: radar pokazuje deszcz, dotrze za około $minutes min"
     override fun umbrellaAt(hour: Int) = "weź parasol, deszcz około $hour"
     override fun oneHot(maxC: Int) = "upał dzisiaj, do $maxC°, pij wodę"
     override fun oneFrost(minC: Int) = "mróz dzisiaj, do $minC°, ubierz się ciepło"
@@ -690,6 +693,7 @@ object EnTexts : Texts {
         Activity.LAUNDRY -> "laundry will dry outside: $from-$to"
         Activity.OFF -> ""
     }
+    override fun radarSoon(city: String, minutes: Int) = "$city: the radar shows rain, reaching you in about $minutes min"
     override fun umbrellaAt(hour: Int) = "take an umbrella, rain around $hour"
     override fun oneHot(maxC: Int) = "hot today, up to $maxC°, drink water"
     override fun oneFrost(minC: Int) = "frost today, down to $minC°, dress warm"

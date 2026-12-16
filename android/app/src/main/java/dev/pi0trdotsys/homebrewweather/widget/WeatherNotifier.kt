@@ -194,6 +194,7 @@ object WeatherNotifier {
         val scope = scopeOf(appWidgetId, city)
         checkSevere(context, scope, city, weather, texts)
         checkRainSoon(context, scope, city, weather, tone, texts)
+        if (CapacitorStorage.radarAlertEnabled(context)) checkRadar(context, scope, city, texts)
         checkRainStop(context, scope, city, weather, texts)
         if (criticalOnly) return
         if (CapacitorStorage.briefEnabled(context)) {
@@ -208,6 +209,27 @@ object WeatherNotifier {
         if (CapacitorStorage.eveningEnabled(context)) checkEvening(context, scope, city, weather, texts)
         if (CapacitorStorage.commuteEnabled(context)) checkCommute(context, scope, city, weather, texts)
         if (CapacitorStorage.smogAlertEnabled(context) && CapacitorStorage.smogEnabled(context)) checkSmog(context, scope, city, weather, texts)
+    }
+
+    /** Within this many minutes of the radar's ETA the heads-up is worth sending; further off it is just weather. */
+    private const val RADAR_ALERT_WITHIN_MIN = 40
+    private const val RADAR_ALERT_COOLDOWN_MS = 90 * 60_000L
+
+    /**
+     * A heads-up when the radar's own motion says rain reaches the place soon ([RadarNowcast]), next to the forecast-based one.
+     * Off unless chosen; at most one per 90 minutes. It adds a second opinion, so it also fires when the forecast says dry.
+     */
+    private fun checkRadar(context: Context, scope: Int, city: WidgetCity, texts: Texts) {
+        val now = System.currentTimeMillis()
+        if (now - NotifStatePrefs.lastRadarAlertAt(context, scope) < RADAR_ALERT_COOLDOWN_MS) return
+        RadarBackdrop.refreshBlocking(context, city.lat, city.lon, now)
+        val (cur, prev) = RadarBackdrop.cachedPair(context, city.lat, city.lon, now) ?: return
+        if (prev == null) return
+        val shift = RadarNowcast.shift(prev.cells, cur.cells) ?: return
+        val minutes = RadarNowcast.minutesUntilRain(cur.cells, shift) ?: return
+        if (minutes > RADAR_ALERT_WITHIN_MIN) return
+        NotifStatePrefs.setRadarAlertAt(context, scope, now)
+        notify(context, scope * 100 + 13, CHANNEL_RAIN, titleFor(city), texts.radarSoon(city.name, minutes.coerceAtLeast(10)), city = city)
     }
 
     /** Once a day, when the nearest station calls the air bad in the heating season ([Smog.alertDue]). */

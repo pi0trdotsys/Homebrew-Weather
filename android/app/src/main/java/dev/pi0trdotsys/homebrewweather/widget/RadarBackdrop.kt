@@ -137,6 +137,51 @@ object RadarBackdrop {
         return m?.takeIf { now - it.atMillis in 0..USABLE_MS }
     }
 
+    /** The frame paths of the index, oldest first, each checked the way [latestFramePath] checks the newest. */
+    fun framePaths(index: org.json.JSONObject): List<String> {
+        if (index.optString("host") != HOST) return emptyList()
+        val past = index.optJSONObject("radar")?.optJSONArray("past") ?: return emptyList()
+        return (0 until past.length()).mapNotNull { past.optJSONObject(it)?.optString("path") }
+            .filter { Regex("^/v2/radar/[A-Za-z0-9]+$").matches(it) }
+    }
+
+    /** How many frames back the older of the two frames is: with 10-minute frames, this is [RadarNowcast.FRAME_GAP_MIN] minutes. */
+    private const val PREVIOUS_BACK = 2
+
+    private fun cellsAt(path: String, lat: Double, lon: Double): IntArray {
+        val (ox, oy) = windowOrigin(lat, lon)
+        val tiles = tilesFor(lat, lon).associateWith { (tx, ty) -> decodeTile("$HOST$path/$TILE/$ZOOM/$tx/$ty/2/1_1.png") }
+        return cellsOf { x, y ->
+            val wx = ox + x
+            val wy = oy + y
+            tiles[Math.floorDiv(wx, TILE) to Math.floorDiv(wy, TILE)]?.get(Math.floorMod(wy, TILE) * TILE + Math.floorMod(wx, TILE)) ?: 0
+        }
+    }
+
+    /** Fetches the newest frame (and, best-effort, the one [PREVIOUS_BACK] before it) and stores both. Throws on failure. */
+    private fun fetchAndStore(context: Context, lat: Double, lon: Double, withPrevious: Boolean) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val k = key(lat, lon)
+        val paths = framePaths(WeatherApi.httpGetJson(INDEX_URL))
+        val newest = paths.lastOrNull() ?: throw RuntimeException("no frame")
+        val now = System.currentTimeMillis()
+        val cells = cellsAt(newest, lat, lon)
+        val edit = prefs.edit().putString("m_$k", encode(Map(cells, now))).remove("failed_$k")
+        if (withPrevious) {
+            val older = paths.getOrNull(paths.size - 1 - PREVIOUS_BACK)
+            val prev = try { older?.let { cellsAt(it, lat, lon) } } catch (e: Exception) { null }
+            if (prev != null) edit.putString("p_$k", encode(Map(prev, now - RadarNowcast.FRAME_GAP_MIN * 60_000L))) else edit.remove("p_$k")
+        }
+        edit.apply()
+    }
+
+    /** The newest stored map and, if the nowcast fetched it, the one 20 minutes before; null when there is no usable newest one. */
+    fun cachedPair(context: Context, lat: Double, lon: Double, now: Long = System.currentTimeMillis()): Pair<Map, Map?>? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val cur = decode(prefs.getString("m_${key(lat, lon)}", null))?.takeIf { now - it.atMillis in 0..USABLE_MS } ?: return null
+        return cur to decode(prefs.getString("p_${key(lat, lon)}", null))
+    }
+
     /** Fetches a fresh map behind the scenes if the stored one is old, then calls [onDone] on that thread so the widget redraws. */
     fun request(context: Context, lat: Double, lon: Double, now: Long = System.currentTimeMillis(), onDone: () -> Unit) {
         val k = key(lat, lon)
@@ -147,18 +192,7 @@ object RadarBackdrop {
         if (!inFlight.add(k)) return
         executor.execute {
             try {
-                val path = latestFramePath(WeatherApi.httpGetJson(INDEX_URL)) ?: throw RuntimeException("no frame")
-                val (ox, oy) = windowOrigin(lat, lon)
-                val tiles = tilesFor(lat, lon).associateWith { (tx, ty) ->
-                    decodeTile("$HOST$path/$TILE/$ZOOM/$tx/$ty/2/1_1.png")
-                }
-                val cells = cellsOf { x, y ->
-                    val wx = ox + x
-                    val wy = oy + y
-                    val tile = tiles[Math.floorDiv(wx, TILE) to Math.floorDiv(wy, TILE)]
-                    tile?.get(Math.floorMod(wy, TILE) * TILE + Math.floorMod(wx, TILE)) ?: 0
-                }
-                prefs.edit().putString("m_$k", encode(Map(cells, System.currentTimeMillis()))).remove("failed_$k").apply()
+                fetchAndStore(context, lat, lon, withPrevious = false)
                 onDone()
             } catch (e: Exception) {
                 DiagLog.record(context, "radar", e)
@@ -168,6 +202,30 @@ object RadarBackdrop {
             }
         }
     }
+
+    /**
+     * For the rain alert, which is already on a background thread: the same fetch, here and now, with the earlier frame too,
+     * unless the stored pair is younger than [NOWCAST_MAX_AGE_MS] or a recent attempt failed. Never throws.
+     */
+    fun refreshBlocking(context: Context, lat: Double, lon: Double, now: Long = System.currentTimeMillis()) {
+        val k = key(lat, lon)
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val have = decode(prefs.getString("m_$k", null))
+        if (have != null && now - have.atMillis in 0 until NOWCAST_MAX_AGE_MS && prefs.contains("p_$k")) return
+        if (now - prefs.getLong("failed_$k", 0L) < FAILURE_BACKOFF_MS) return
+        if (!inFlight.add(k)) return
+        try {
+            fetchAndStore(context, lat, lon, withPrevious = true)
+        } catch (e: Exception) {
+            DiagLog.record(context, "radar", e)
+            prefs.edit().putLong("failed_$k", System.currentTimeMillis()).apply()
+        } finally {
+            inFlight.remove(k)
+        }
+    }
+
+    /** The alert's pair is fetched again after this long (RainViewer adds a frame every ten minutes). */
+    private const val NOWCAST_MAX_AGE_MS = 9 * 60_000L
 
     private fun decodeTile(url: String): IntArray {
         val conn = URL(url).openConnection() as HttpURLConnection

@@ -284,6 +284,9 @@ const EN = {
   aboutData2:
     "— free, no key, no tracking. Your location, if you share it, goes to Open-Meteo as coordinates; the place name comes from your phone (in the browser: OpenStreetMap).",
   aboutBugs: "// TODO: teach it to make coffee",
+  radarAlertToggle: "rain from the radar — a second opinion next to the forecast",
+  radarAlertHint:
+    "// uses how the rain moved in the last 20 minutes; RainViewer sees roughly where you are",
   oneThingToggle: "4×1 strip: one sentence, big",
   oneThingHint:
     "// the most useful line of the day instead of numbers: a warning, rain, an umbrella, heat or frost",
@@ -580,6 +583,9 @@ const PL: Strings = {
   aboutData2:
     "— za darmo, bez klucza, bez śledzenia. Twoja lokalizacja, jeśli ją udostępnisz, trafia do Open-Meteo jako współrzędne; nazwę miejsca podaje telefon (w przeglądarce: OpenStreetMap).",
   aboutBugs: "// TODO: nauczyć ją parzyć kawę",
+  radarAlertToggle: "deszcz z radaru — druga opinia obok prognozy",
+  radarAlertHint:
+    "// liczy, jak ruszał się deszcz przez ostatnie 20 minut; RainViewer widzi z grubsza, gdzie jesteś",
   oneThingToggle: "pasek 4×1: jedno zdanie, duże",
   oneThingHint:
     "// najprzydatniejsze zdanie dnia zamiast liczb: ostrzeżenie, deszcz, parasol, upał lub mróz",

@@ -577,6 +577,9 @@ object CapacitorStorage {
     /** The 4x1 strip says one sentence in big type instead of a row of numbers. Off unless chosen. */
     fun oneThingStrip(context: Context): Boolean = getBool(context, "settings:strip-one-thing", false)
 
+    /** A rain heads-up from the radar itself (see [RadarNowcast]). Off unless chosen: it asks RainViewer for the area around the place. */
+    fun radarAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-radar-enabled", false)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */
