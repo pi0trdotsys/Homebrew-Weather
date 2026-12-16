@@ -207,6 +207,22 @@ object WeatherNotifier {
         }
         if (CapacitorStorage.eveningEnabled(context)) checkEvening(context, scope, city, weather, texts)
         if (CapacitorStorage.commuteEnabled(context)) checkCommute(context, scope, city, weather, texts)
+        if (CapacitorStorage.smogAlertEnabled(context) && CapacitorStorage.smogEnabled(context)) checkSmog(context, scope, city, weather, texts)
+    }
+
+    /** Once a day, when the nearest station calls the air bad in the heating season ([Smog.alertDue]). */
+    private fun checkSmog(
+        context: Context,
+        scope: Int,
+        city: WidgetCity,
+        weather: WeatherApi.WeatherData,
+        texts: Texts,
+    ) {
+        val today = todayIso()
+        val reading = weather.smog
+        if (!Smog.alertDue(reading, Calendar.getInstance().get(Calendar.MONTH) + 1, NotifStatePrefs.lastSmogDate(context, scope) == today)) return
+        NotifStatePrefs.setSmogDate(context, scope, today)
+        notify(context, scope * 100 + 12, CHANNEL_AQI, titleFor(city), texts.smogAlert(city.name, reading!!.level, reading.place), city = city)
     }
 
     /** One warning a day, in the 90 minutes before the user's trip, if the trip is wet ([CommuteAlert]). */

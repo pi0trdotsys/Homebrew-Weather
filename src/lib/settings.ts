@@ -150,6 +150,8 @@ export type NotificationSettings = {
   climateEnabled: boolean;
   // The air index of the nearest state monitoring station (GIOŚ; Poland only).
   smogEnabled: boolean;
+  // A notification when that station calls the air bad, October to April (once a day).
+  smogAlertEnabled: boolean;
   // Full and new moon, and a clear dark night worth looking up at.
   nightSkyEnabled: boolean;
   // The best window of the day for an activity: 0 off, 1 run, 2 bike, 3 laundry.
@@ -185,6 +187,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   eveningHour: 20,
   climateEnabled: true,
   smogEnabled: true,
+  smogAlertEnabled: true,
   nightSkyEnabled: true,
   activity: 0,
   commuteEnabled: false,
@@ -217,6 +220,7 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   eveningHour: "settings:evening-hour",
   climateEnabled: "settings:climate-enabled",
   smogEnabled: "settings:smog-enabled",
+  smogAlertEnabled: "settings:notif-smog-enabled",
   nightSkyEnabled: "settings:night-sky-enabled",
   activity: "settings:activity",
   commuteEnabled: "settings:commute-enabled",

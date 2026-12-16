@@ -58,6 +58,7 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "statusBarTempEnabled",
   "liveRainEnabled",
   "commuteEnabled",
+  "smogAlertEnabled",
 ];
 
 export const Route = createFileRoute("/settings")({
@@ -525,6 +526,11 @@ function Settings() {
               label={t.smogToggle}
               checked={notif.smogEnabled}
               onChange={(v) => patch({ smogEnabled: v })}
+            />
+            <Toggle
+              label={t.smogAlertToggle}
+              checked={notif.smogAlertEnabled}
+              onChange={(v) => patch({ smogAlertEnabled: v })}
             />
             <Toggle
               label={t.nightSkyToggle}

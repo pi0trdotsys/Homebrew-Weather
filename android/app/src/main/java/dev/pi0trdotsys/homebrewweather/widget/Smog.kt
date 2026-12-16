@@ -41,6 +41,16 @@ object Smog {
     /** The level at which the widget says anything: "satisfactory" and worse. */
     const val NOTABLE_LEVEL = 3
 
+    /** The level (bad) from which the station's reading is worth a notification of its own. */
+    const val ALERT_LEVEL = 4
+
+    /**
+     * Whether to send the smog alert now: the station says "bad" or worse, it is the heating season (October to April,
+     * when it is smoke, and not a hot day's ozone, that makes air bad), and one has not gone out today. [month] is 1-12.
+     */
+    fun alertDue(reading: SmogReading?, month: Int, alreadySentToday: Boolean): Boolean =
+        reading != null && reading.level >= ALERT_LEVEL && !alreadySentToday && (month >= 10 || month <= 4)
+
     class Station(val id: Int, val lat: Double, val lon: Double, val city: String)
 
     private const val BASE = "https://api.gios.gov.pl/pjp-api/v1/rest"

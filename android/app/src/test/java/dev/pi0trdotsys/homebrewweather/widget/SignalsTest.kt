@@ -225,4 +225,22 @@ class SignalsTest {
         val withRun = WidgetContent.notableReadouts(w, PlTexts, nowMillis = 0L, extras = Extras(activity = Activity.RUN))
         assertTrue(withRun.toString(), withRun.any { it.glyph == MetaGlyph.CLOCK && it.plain.startsWith("dobre okno na bieganie") })
     }
+
+    @Test
+    fun `the smog alert needs a bad reading in the heating season, once a day`() {
+        val bad = SmogReading(4, "Opole")
+        assertTrue(Smog.alertDue(bad, 12, false))
+        assertTrue(Smog.alertDue(SmogReading(5, "Opole"), 2, false))
+        assertFalse("satisfactory is only a line on the widget", Smog.alertDue(SmogReading(3, "Opole"), 12, false))
+        assertFalse("not in summer", Smog.alertDue(bad, 7, false))
+        assertFalse("already sent", Smog.alertDue(bad, 12, true))
+        assertFalse("no reading", Smog.alertDue(null, 12, false))
+    }
+
+    @Test
+    fun `the smog alert names the city and the station, in both languages`() {
+        assertTrue(PlTexts.smogAlert("Wrocław", 4, "Opole").contains("Wrocław: powietrze złe"))
+        assertTrue(PlTexts.smogAlert("Wrocław", 5, "").contains("bardzo złe"))
+        assertTrue(EnTexts.smogAlert("Wrocław", 4, "Opole").contains("air bad"))
+    }
 }

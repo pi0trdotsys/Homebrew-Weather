@@ -570,6 +570,9 @@ object CapacitorStorage {
         climate = climateEnabled(context), smog = smogEnabled(context), night = nightSkyEnabled(context), activity = activity(context),
     )
 
+    /** A notification when the nearest station calls the air bad, in the heating season (see [Smog.alertDue]). */
+    fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
+
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */
     fun climateEnabled(context: Context): Boolean = getBool(context, "settings:climate-enabled", true)
 

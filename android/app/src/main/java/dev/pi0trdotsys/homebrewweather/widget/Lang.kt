@@ -109,6 +109,8 @@ interface Texts {
     val newMoonShort: String
     val newMoon: String
     fun goodWindow(activity: Activity, from: Int, to: Int): String
+    /** The notification when the nearest station calls the air bad ([level] 4 or 5). */
+    fun smogAlert(city: String, level: Int, place: String): String
     /** The notification for [CommuteAlert]. */
     fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int): String
 
@@ -364,6 +366,9 @@ object PlTexts : Texts {
         Activity.LAUNDRY -> "pranie wyschnie na dworze: $from-$to"
         Activity.OFF -> ""
     }
+    override fun smogAlert(city: String, level: Int, place: String) =
+        "$city: powietrze " + (if (level >= 5) "bardzo złe" else "złe") + " wg stacji" + (if (place.isNotBlank()) " ($place)" else "") +
+            ". Ogranicz wysiłek na zewnątrz i wietrz krótko."
     override fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int) = when (kind) {
         CommuteAlert.Kind.RAIN -> "Deszcz w drodze, $from-$to. Weź parasol."
         CommuteAlert.Kind.SNOW -> "Śnieg w drodze, $from-$to. Zaplanuj zapas czasu."
@@ -674,6 +679,9 @@ object EnTexts : Texts {
         Activity.LAUNDRY -> "laundry will dry outside: $from-$to"
         Activity.OFF -> ""
     }
+    override fun smogAlert(city: String, level: Int, place: String) =
+        "$city: air " + (if (level >= 5) "very bad" else "bad") + " at the monitoring station" + (if (place.isNotBlank()) " ($place)" else "") +
+            ". Go easy outdoors and air the rooms briefly."
     override fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int) = when (kind) {
         CommuteAlert.Kind.RAIN -> "Rain on your way, $from-$to. Take an umbrella."
         CommuteAlert.Kind.SNOW -> "Snow on your way, $from-$to. Allow extra time."
