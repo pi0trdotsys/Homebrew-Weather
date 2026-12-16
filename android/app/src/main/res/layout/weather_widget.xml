@@ -355,13 +355,28 @@
                     android:textColor="@color/widget_green"
                     android:textSize="11sp" />
 
-                <ImageView
-                    android:id="@+id/widget_icon0"
+                <FrameLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="1dp"
-                    android:layout_marginBottom="1dp" />
+                    android:layout_marginBottom="1dp">
+
+                    <ImageView
+                        android:id="@+id/widget_icon0"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+
+                    <!-- The same icon in motion, on the live background only (see the hero icon). -->
+                    <ViewFlipper
+                        android:id="@+id/widget_icon0_flip"
+                        android:importantForAccessibility="no"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:autoStart="true"
+                        android:flipInterval="600"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_temp0"
@@ -411,13 +426,28 @@
                     android:textColor="@color/widget_green"
                     android:textSize="11sp" />
 
-                <ImageView
-                    android:id="@+id/widget_icon1"
+                <FrameLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="1dp"
-                    android:layout_marginBottom="1dp" />
+                    android:layout_marginBottom="1dp">
+
+                    <ImageView
+                        android:id="@+id/widget_icon1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+
+                    <!-- The same icon in motion, on the live background only (see the hero icon). -->
+                    <ViewFlipper
+                        android:id="@+id/widget_icon1_flip"
+                        android:importantForAccessibility="no"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:autoStart="true"
+                        android:flipInterval="600"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_temp1"
@@ -467,13 +497,28 @@
                     android:textColor="@color/widget_green"
                     android:textSize="11sp" />
 
-                <ImageView
-                    android:id="@+id/widget_icon2"
+                <FrameLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="1dp"
-                    android:layout_marginBottom="1dp" />
+                    android:layout_marginBottom="1dp">
+
+                    <ImageView
+                        android:id="@+id/widget_icon2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+
+                    <!-- The same icon in motion, on the live background only (see the hero icon). -->
+                    <ViewFlipper
+                        android:id="@+id/widget_icon2_flip"
+                        android:importantForAccessibility="no"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:autoStart="true"
+                        android:flipInterval="600"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_temp2"
@@ -523,13 +568,28 @@
                     android:textColor="@color/widget_green"
                     android:textSize="11sp" />
 
-                <ImageView
-                    android:id="@+id/widget_icon3"
+                <FrameLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="1dp"
-                    android:layout_marginBottom="1dp" />
+                    android:layout_marginBottom="1dp">
+
+                    <ImageView
+                        android:id="@+id/widget_icon3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+
+                    <!-- The same icon in motion, on the live background only (see the hero icon). -->
+                    <ViewFlipper
+                        android:id="@+id/widget_icon3_flip"
+                        android:importantForAccessibility="no"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:autoStart="true"
+                        android:flipInterval="600"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_temp3"

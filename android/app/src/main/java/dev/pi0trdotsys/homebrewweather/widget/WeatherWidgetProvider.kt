@@ -536,6 +536,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         private val DAY_LABEL_IDS = intArrayOf(R.id.widget_day0_label, R.id.widget_day1_label, R.id.widget_day2_label, R.id.widget_day3_label)
         private val ICON_IDS = intArrayOf(R.id.widget_icon0, R.id.widget_icon1, R.id.widget_icon2, R.id.widget_icon3)
+        private val ICON_FLIP_IDS = intArrayOf(R.id.widget_icon0_flip, R.id.widget_icon1_flip, R.id.widget_icon2_flip, R.id.widget_icon3_flip)
         private val TEMP_IDS = intArrayOf(R.id.widget_temp0, R.id.widget_temp1, R.id.widget_temp2, R.id.widget_temp3)
         private val POP_IDS = intArrayOf(R.id.widget_pop0, R.id.widget_pop1, R.id.widget_pop2, R.id.widget_pop3)
         private val DIVIDER_IDS = intArrayOf(R.id.widget_div0, R.id.widget_div1, R.id.widget_div2)
@@ -1036,6 +1037,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val kind = Wmo.wmoToKind(entry.weatherCode)
                 rv.setTextViewText(DAY_LABEL_IDS[i], dayLabel)
                 rv.setImageViewBitmap(ICON_IDS[i], WidgetGraphics.icon(context, kind, iconPx, frame, pal.paper))
+                // On the live background the day icons move too, like the hero's.
+                if (WidgetPrefs.getBackdrop(context, appWidgetId) == WidgetBackdrop.LIVE) {
+                    for (f in 0 until 4) {
+                        val iconFrame = RemoteViews(context.packageName, R.layout.widget_icon_frame)
+                        iconFrame.setImageViewBitmap(R.id.widget_icon_frame_img, WidgetGraphics.icon(context, kind, iconPx, f, pal.paper))
+                        rv.addView(ICON_FLIP_IDS[i], iconFrame)
+                    }
+                    rv.setViewVisibility(ICON_IDS[i], View.GONE)
+                    rv.setViewVisibility(ICON_FLIP_IDS[i], View.VISIBLE)
+                } else {
+                    rv.setViewVisibility(ICON_FLIP_IDS[i], View.GONE)
+                    rv.setViewVisibility(ICON_IDS[i], View.VISIBLE)
+                }
                 rv.setTextViewText(
                     TEMP_IDS[i],
                     if (metrics.showTempPair) tempSpannable(pal, entry.tempMax, entry.tempMin)
