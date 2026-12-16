@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.6.0-beta.29](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.28...v0.6.0-beta.29) (2026-12-16)
+
+
+### Features
+
+* alert deszczu z radaru, ruch opadów z dwóch klatek jako druga opinia obok prognozy ([9961bbd](https://github.com/pi0trdotsys/Homebrew-Weather/commit/9961bbd95ee28b891b48285f3a00517f008b80c0))
+* ikony dni w ruchu na tle live, tak jak duża ikona ([dcbb41b](https://github.com/pi0trdotsys/Homebrew-Weather/commit/dcbb41b67cd9203e3ba8beb4da4534245d82718b))
+* kondycja widgetu ostrzega, gdy Android wstrzymuje nieużywaną aplikację ([c88e9f2](https://github.com/pi0trdotsys/Homebrew-Weather/commit/c88e9f24ba100f4d6d0809bce59d71f01cddb614))
+* kropki miejsc w nagłówku widgetu, aktywne wypełnione ([27522a1](https://github.com/pi0trdotsys/Homebrew-Weather/commit/27522a153656342679eda6bf61de0faf0cc7903d))
+* szkielet widgetu bez prognozy i czyszczenie klatek ikon przy każdym renderze ([5459938](https://github.com/pi0trdotsys/Homebrew-Weather/commit/5459938b449b290a3720c5335765dbf9caca1ecc))
+* tryb jednej rzeczy dnia na pasku 4x1, największe zdanie, które się mieści ([7b31cea](https://github.com/pi0trdotsys/Homebrew-Weather/commit/7b31cea1ac3d334b5377d5c6618a72e0d89a012d))
+* wybór poziomu, od którego idzie alert smogowy ([6c72615](https://github.com/pi0trdotsys/Homebrew-Weather/commit/6c72615876174b9e98053ae858f4730c60fc8c7a))
+
+
+### Bug Fixes
+
+* etykiety krzywej omijają punkt teraz i znaczniki słońca ([8dd2f81](https://github.com/pi0trdotsys/Homebrew-Weather/commit/8dd2f8127715bc092040d2d9acc962a78a700038))
+* test układów widgetów pilnuje klas dozwolonych w RemoteViews ([7f3b027](https://github.com/pi0trdotsys/Homebrew-Weather/commit/7f3b0276df638f330eede60910bda91aab8f5582))
+* układ małych widgetów nie wczytywał się, RemoteViews nie dopuszcza klasy View ([2f73871](https://github.com/pi0trdotsys/Homebrew-Weather/commit/2f7387156c746c2544a2dd7b312f6c65b1def625))
+
 ## [0.6.0-beta.28](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.27...v0.6.0-beta.28) (2026-12-16)
 
 
