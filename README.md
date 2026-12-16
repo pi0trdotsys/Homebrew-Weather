@@ -256,7 +256,8 @@ Success means the file is byte for byte what this repository's release workflow 
 <sub>
 
 **private by default**: no account, no ads, no tracking, no server of ours, no cloud backup  
-weather from [Open-Meteo](https://open-meteo.com/) · official warnings from IMGW · "on this day" from Wikipedia · new versions from GitHub  
+weather, air quality, pollen and city search from [Open-Meteo](https://open-meteo.com/) · smog from GIOŚ · official warnings from IMGW · radar from RainViewer · map tiles from OpenStreetMap · "on this day" from Wikipedia · new versions from GitHub  
+coordinates go to the weather, air and radar services and, rounded to about 5 km, to OpenStreetMap's Nominatim (a place name, or the Polish county for IMGW warnings); the other hosts get no location  
 location is optional, a city name works too · polski or english · still in beta, so rough edges are expected
 
 <br/>
