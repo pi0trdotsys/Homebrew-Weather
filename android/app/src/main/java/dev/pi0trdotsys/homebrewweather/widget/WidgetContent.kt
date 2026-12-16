@@ -212,8 +212,8 @@ data class WidgetContent(
                 // all four came out the same bar). Only when there are enough hours.
                 showCurve = full && weather.hourly.count { !it.temperature.isNaN() } >= WidgetGraphics.CURVE_MIN_POINTS,
                 metaReadouts = when (density) {
-                    WidgetDensity.FULL -> fullMetaReadouts(weather, texts, nowMillis, pollen, extras)
-                    WidgetDensity.STANDARD -> notableReadouts(weather, texts, nowMillis, pollen, extras).take(NOTABLE_MAX)
+                    WidgetDensity.FULL -> hushed(fullMetaReadouts(weather, texts, nowMillis, pollen, extras))
+                    WidgetDensity.STANDARD -> hushed(notableReadouts(weather, texts, nowMillis, pollen, extras).take(NOTABLE_MAX))
                     WidgetDensity.MINIMAL -> emptyList()
                 },
                 metaLine = when (density) {
@@ -271,6 +271,27 @@ data class WidgetContent(
 
         /** The meta line holds at most this many ordinary readouts: it is one row wide. */
         const val NOTABLE_MAX = 3
+
+        /** How many readouts may be in a colour at once; the rest are drawn quiet. */
+        const val LOUD_MAX = 2
+
+        /**
+         * One line with six coloured icons says nothing: the eye has nowhere to go. At most [LOUD_MAX] readouts keep their
+         * colour (the first ones, which are the most useful: the list is ordered that way); the others are drawn in the
+         * quiet shade, still there for whoever looks. A red readout (a warning or very bad air) is never quietened, and
+         * counts towards the limit, so a warning also pushes a lesser colour out.
+         */
+        fun hushed(readouts: List<Readout>): List<Readout> {
+            var loud = 0
+            return readouts.map { r ->
+                when {
+                    r.tint == MetaTint.DIM -> r
+                    r.tint == MetaTint.CRIMSON -> { loud++; r }
+                    loud < LOUD_MAX -> { loud++; r }
+                    else -> r.copy(tint = MetaTint.DIM)
+                }
+            }
+        }
 
         /** Smog, the day's comparison with the usual, the frost and the sky — what [Extras] asks for, and the data has. */
         private fun signalReadouts(weather: WeatherApi.WeatherData, texts: Texts, nowMillis: Long, extras: Extras, always: Boolean): List<Readout> {

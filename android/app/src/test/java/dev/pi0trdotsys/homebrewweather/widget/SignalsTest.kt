@@ -243,4 +243,27 @@ class SignalsTest {
         assertTrue(PlTexts.smogAlert("Wrocław", 5, "").contains("bardzo złe"))
         assertTrue(EnTexts.smogAlert("Wrocław", 4, "Opole").contains("air bad"))
     }
+
+    private fun r(tint: MetaTint, v: String = "x") = Readout(MetaGlyph.SUN, v, v, tint)
+
+    @Test
+    fun `only two readouts keep their colour, the rest go quiet`() {
+        val out = WidgetContent.hushed(listOf(r(MetaTint.AMBER, "a"), r(MetaTint.CYAN, "b"), r(MetaTint.AMBER, "c"), r(MetaTint.GREEN, "d")))
+        assertEquals(listOf(MetaTint.AMBER, MetaTint.CYAN, MetaTint.DIM, MetaTint.DIM), out.map { it.tint })
+        assertEquals("order and text are kept", listOf("a", "b", "c", "d"), out.map { it.value })
+    }
+
+    @Test
+    fun `a warning is never quietened and takes one of the two places`() {
+        val out = WidgetContent.hushed(listOf(r(MetaTint.AMBER), r(MetaTint.AMBER), r(MetaTint.CRIMSON), r(MetaTint.CRIMSON)))
+        assertEquals(listOf(MetaTint.AMBER, MetaTint.AMBER, MetaTint.CRIMSON, MetaTint.CRIMSON), out.map { it.tint })
+        val late = WidgetContent.hushed(listOf(r(MetaTint.CRIMSON), r(MetaTint.AMBER), r(MetaTint.CYAN)))
+        assertEquals(listOf(MetaTint.CRIMSON, MetaTint.AMBER, MetaTint.DIM), late.map { it.tint })
+    }
+
+    @Test
+    fun `quiet readouts do not use up the places`() {
+        val out = WidgetContent.hushed(listOf(r(MetaTint.DIM), r(MetaTint.DIM), r(MetaTint.AMBER), r(MetaTint.CYAN), r(MetaTint.GREEN)))
+        assertEquals(listOf(MetaTint.DIM, MetaTint.DIM, MetaTint.AMBER, MetaTint.CYAN, MetaTint.DIM), out.map { it.tint })
+    }
 }
