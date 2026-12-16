@@ -39,3 +39,15 @@ object HeatTomorrow {
         return if (high >= thresholdC) kotlin.math.round(high).toInt() else null
     }
 }
+
+/** The wind counterpart: tomorrow's strongest gust at or above the user's own gust threshold, told the evening before. */
+object WindTomorrow {
+
+    /** Tomorrow's strongest gust, rounded, when it reaches [thresholdKmh]; null otherwise (and when there is no tomorrow). */
+    fun gustIfStrong(weather: WeatherApi.WeatherData, thresholdKmh: Double): Int? {
+        val today = weather.hourly.firstOrNull()?.time?.substringBefore('T') ?: weather.daily.firstOrNull()?.date ?: return null
+        val tomorrow = weather.daily.firstOrNull { it.date > today } ?: return null
+        val gust = tomorrow.windGustMaxKmh.takeIf { !it.isNaN() } ?: return null
+        return if (gust >= thresholdKmh) kotlin.math.round(gust).toInt() else null
+    }
+}

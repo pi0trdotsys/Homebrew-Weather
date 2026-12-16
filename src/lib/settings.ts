@@ -156,6 +156,8 @@ export type NotificationSettings = {
   frostAlertEnabled: boolean;
   // The evening before a day at or above the high-temperature threshold.
   heatTomorrowEnabled: boolean;
+  // The evening before a day with gusts at or above the gust threshold.
+  windTomorrowEnabled: boolean;
   // A rain heads-up from the radar itself; off unless chosen (it asks RainViewer for the area around the place).
   radarAlertEnabled: boolean;
   // From which station level the alert goes out: 3 moderate, 4 bad, 5 very bad.
@@ -198,6 +200,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   smogAlertEnabled: true,
   frostAlertEnabled: true,
   heatTomorrowEnabled: true,
+  windTomorrowEnabled: true,
   radarAlertEnabled: false,
   smogAlertLevel: 4,
   nightSkyEnabled: true,
@@ -235,6 +238,7 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   smogAlertEnabled: "settings:notif-smog-enabled",
   frostAlertEnabled: "settings:notif-frost-enabled",
   heatTomorrowEnabled: "settings:notif-heat-tomorrow-enabled",
+  windTomorrowEnabled: "settings:notif-wind-tomorrow-enabled",
   radarAlertEnabled: "settings:notif-radar-enabled",
   smogAlertLevel: "settings:notif-smog-level",
   nightSkyEnabled: "settings:night-sky-enabled",

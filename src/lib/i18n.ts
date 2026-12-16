@@ -360,6 +360,7 @@ const EN = {
   frostAlertToggle: "frost tomorrow morning — a warning the evening before",
   heatTomorrowToggle:
     "heat tomorrow — a warning the evening before (your high-temperature threshold)",
+  windTomorrowToggle: "strong wind tomorrow — a warning the evening before (your gust threshold)",
   shareButton: "share card",
   shareBusy: "drawing…",
   shareFailed: "could not share",
@@ -683,6 +684,8 @@ const PL: Strings = {
   calendarButton: "dodaj deszcz do kalendarza",
   frostAlertToggle: "mróz jutro rano — ostrzeżenie dzień wcześniej",
   heatTomorrowToggle: "upał jutro — ostrzeżenie dzień wcześniej (według Twojego progu upału)",
+  windTomorrowToggle:
+    "silny wiatr jutro — ostrzeżenie dzień wcześniej (według Twojego progu porywów)",
   shareButton: "udostępnij kartę",
   shareBusy: "rysuję…",
   shareFailed: "nie udało się udostępnić",

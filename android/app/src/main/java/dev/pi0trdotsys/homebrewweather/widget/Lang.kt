@@ -122,6 +122,7 @@ interface Texts {
     /** The evening-before frost warning ([FrostTomorrow]). */
     fun frostTomorrow(city: String, lowC: Int): String
     fun heatTomorrow(city: String, highC: Int): String
+    fun windTomorrow(city: String, gustKmh: Int): String
     /** What to wear (see [Outfit]) and the evening preview's extras (see [EveningPreview]). */
     fun outfit(level: Outfit.Level): String
     fun tomorrowWarmer(deg: Int): String
@@ -373,6 +374,7 @@ object PlTexts : Texts {
         "powietrze: " + listOf("bardzo dobre", "dobre", "umiarkowane", "dostateczne", "złe", "bardzo złe").getOrElse(level) { "?" } +
             (if (place.isNotBlank()) " ($place)" else "")
     override fun heatTomorrow(city: String, highC: Int) = "$city: jutro upał do $highC°. Woda, cień, okna otwórz rano"
+    override fun windTomorrow(city: String, gustKmh: Int) = "$city: jutro silny wiatr, porywy do $gustKmh km/h. Zabezpiecz balkon i rzeczy na dworze"
     override fun homeShort(tempC: Int) = "dom $tempC°"
     override fun homeAt(place: String, tempC: Int) = "$place: teraz $tempC°"
     override fun frostTomorrow(city: String, lowC: Int) = "$city: jutro rano mróz, do $lowC°. Szyby, auto, rośliny"
@@ -714,6 +716,7 @@ object EnTexts : Texts {
         "air: " + listOf("very good", "good", "moderate", "unsatisfactory", "bad", "very bad").getOrElse(level) { "?" } +
             (if (place.isNotBlank()) " ($place)" else "")
     override fun heatTomorrow(city: String, highC: Int) = "$city: hot tomorrow, up to $highC°. Water, shade, open the windows early"
+    override fun windTomorrow(city: String, gustKmh: Int) = "$city: strong wind tomorrow, gusts up to $gustKmh km/h. Secure the balcony and outdoor things"
     override fun homeShort(tempC: Int) = "home $tempC°"
     override fun homeAt(place: String, tempC: Int) = "$place: $tempC° now"
     override fun frostTomorrow(city: String, lowC: Int) = "$city: frost tomorrow morning, down to $lowC°. Windscreen, car, plants"

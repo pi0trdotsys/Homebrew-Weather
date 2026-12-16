@@ -56,4 +56,33 @@ class FrostTomorrowTest {
         assertTrue(PlTexts.heatTomorrow("Opole", 34).contains("34°"))
         assertTrue(EnTexts.heatTomorrow("Opole", 34).contains("Opole"))
     }
+
+    @Test
+    fun `strong wind tomorrow is announced from the user's gust threshold`() {
+        val w = WeatherApi.WeatherData(
+            isDay = true, currentWeatherCode = 3, currentTemperature = 10.0,
+            daily = listOf(
+                WeatherApi.DailyEntry("2026-10-10", 3, 12.0, 6.0, 0, windGustMaxKmh = 30.0),
+                WeatherApi.DailyEntry("2026-10-11", 3, 11.0, 6.0, 0, windGustMaxKmh = 68.4),
+            ),
+        )
+        assertEquals(68, WindTomorrow.gustIfStrong(w, 60.0))
+        assertNull(WindTomorrow.gustIfStrong(w, 70.0))
+        assertTrue(PlTexts.windTomorrow("Opole", 68).contains("68 km/h"))
+        assertTrue(EnTexts.windTomorrow("Opole", 68).contains("Opole"))
+    }
+
+    @Test
+    fun `no two alerts of a place share a notification id`() {
+        // every "scope * 100 + N" in the notifier, grouped by N with the channel it posts to: the same N may be reused only by
+        // the alerts that deliberately replace one another (rain soon and rain stop), never by two different ones
+        val src = java.io.File("src/main/java/dev/pi0trdotsys/homebrewweather/widget/WeatherNotifier.kt").readText()
+        val byId = Regex("scope \\* 100 \\+ (\\d+), (CHANNEL_[A-Z_]+)").findAll(src)
+            .groupBy({ it.groupValues[1].toInt() }, { it.groupValues[2] })
+        for ((id, channels) in byId) {
+            if (id > 15) assertEquals("id $id is used once", 1, channels.size)
+        }
+        assertTrue("the tomorrow warnings kept off 14 and 15", byId[14].orEmpty().none { it == "CHANNEL_TEMP_EXTREME" })
+        assertTrue("the tomorrow warnings kept off 15", byId[15].orEmpty().none { it == "CHANNEL_TEMP_EXTREME" })
+    }
 }

@@ -591,6 +591,9 @@ object CapacitorStorage {
     /** An evening warning before a day at or above the high-temperature threshold. On unless switched off. */
     fun heatTomorrowEnabled(context: Context): Boolean = getBool(context, "settings:notif-heat-tomorrow-enabled", true)
 
+    /** An evening warning before a day with gusts at or above the gust threshold. On unless switched off. */
+    fun windTomorrowEnabled(context: Context): Boolean = getBool(context, "settings:notif-wind-tomorrow-enabled", true)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */

@@ -78,6 +78,14 @@ object NotifStatePrefs {
         prefs(context).edit().putString("heat_date_$appWidgetId", isoDate).apply()
     }
 
+    /** Date the "strong wind tomorrow" heads-up last went out for this place. */
+    fun lastWindTomorrowDate(context: Context, appWidgetId: Int): String? =
+        prefs(context).getString("windtmr_date_$appWidgetId", null)
+
+    fun setWindTomorrowDate(context: Context, appWidgetId: Int, isoDate: String) {
+        prefs(context).edit().putString("windtmr_date_$appWidgetId", isoDate).apply()
+    }
+
     /** Date the smog alert last went out for this place. */
     fun lastSmogDate(context: Context, appWidgetId: Int): String? =
         prefs(context).getString("smog_date_$appWidgetId", null)
