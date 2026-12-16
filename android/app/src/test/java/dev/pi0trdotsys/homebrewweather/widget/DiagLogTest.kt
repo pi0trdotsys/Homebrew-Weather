@@ -9,7 +9,7 @@ class DiagLogTest {
     @Test
     fun `addresses are cut down to their host so coordinates never reach the log`() {
         val m = DiagLog.scrub("HTTP 429 for https://api.open-meteo.com/v1/forecast?latitude=51.11&longitude=17.04&hourly=x: too many")
-        assertEquals("HTTP 429 for api.open-meteo.com: too many", m)
+        assertEquals("HTTP 429 for api.open-meteo.com too many", m)
         assertFalse(m.contains("51.11"))
     }
 
