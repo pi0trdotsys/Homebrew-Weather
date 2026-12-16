@@ -113,11 +113,13 @@ object WidgetGraphics {
         val ink = if (paper) 0xFF1B261B.toInt() else Color.WHITE
         val padX = (3 * px)
         val floor = h - px
-        val scale = max(1, ((h * 0.3f) / PixelFont.ROWS).toInt())
+        val scale = max(1, ((h * 0.24f) / PixelFont.ROWS).toInt())
         val labelH = PixelFont.ROWS * scale
-        // Leave room above the plot for the high's label, none below the floor.
+        // Room above the plot for the high's label and below it for the low's: the low always sits on the floor, so
+        // without this its label was pushed up onto the end of the line.
         val top = labelH + px
-        val plotH = max(4f, floor - top)
+        val bottomReserve = labelH + 2 * px
+        val plotH = max(4f, floor - top - bottomReserve)
 
         val n = pts.size
         fun xOf(i: Int) = padX + i * (w - 2 * padX) / max(1, n - 1)
@@ -146,7 +148,7 @@ object WidgetGraphics {
             if (hour.precipitationProbability < RainWindow.LIKELY_POP) return@forEachIndexed
             val frac = if (hour.precipitationMm.isNaN()) 0.35f
             else (hour.precipitationMm / RainWindow.HEAVY_FROM_MM).toFloat().coerceIn(0.15f, 1f)
-            val colH = max(2f, frac * plotH * 0.7f)
+            val colH = max(2f, frac * (floor - top) * 0.7f)
             val storm = Wmo.wmoToKind(hour.weatherCode) == "thunder"
             paint.color = alpha(if (storm) amberInk else cyanInk, 0x66)
             val x = xOf(i)
