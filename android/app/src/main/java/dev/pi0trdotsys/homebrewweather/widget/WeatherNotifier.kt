@@ -225,6 +225,8 @@ object WeatherNotifier {
         if (CapacitorStorage.windTomorrowEnabled(context)) checkWindTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.stormTomorrowEnabled(context)) checkStormTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.blackIceEnabled(context)) checkBlackIce(context, scope, city, weather, texts)
+        if (CapacitorStorage.fogAlertEnabled(context)) checkFog(context, scope, city, weather, texts)
+        if (CapacitorStorage.pollenAllergens(context) != 0) checkPollenAlert(context, scope, city, weather, texts)
         if (CapacitorStorage.laundryReminderEnabled(context)) checkLaundry(context, scope, city, weather, texts)
         if (CapacitorStorage.commuteEnabled(context)) {
             checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteWindow(context), back = false)
@@ -239,7 +241,7 @@ object WeatherNotifier {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
             hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
-            eveningHour = CapacitorStorage.eveningHour(context),
+            eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastFrostDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
@@ -253,7 +255,7 @@ object WeatherNotifier {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
             hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
-            eveningHour = CapacitorStorage.eveningHour(context),
+            eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastHeatDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
@@ -273,6 +275,27 @@ object WeatherNotifier {
         notify(context, scope * 100 + 22, CHANNEL_TEMP_EXTREME, titleFor(city), texts.blackIce(city.name, hour), city = city, figure = "ICE")
     }
 
+    /** One warning a morning when thick fog is forecast ([FogMorning]). */
+    private fun checkFog(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
+        val today = todayIso()
+        if (NotifStatePrefs.lastFogDate(context, scope) == today) return
+        val w = FogMorning.window(weather.hourly, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) ?: return
+        NotifStatePrefs.setFogDate(context, scope, today)
+        // 24: 1-23 of a place are taken (see the notify calls and the id test)
+        notify(context, scope * 100 + 24, CHANNEL_SEVERE, titleFor(city), texts.fogMorning(city.name, w.last), city = city)
+    }
+
+    /** One alert a morning when a pollen kind the user chose is high ([PollenAlert]). */
+    private fun checkPollenAlert(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
+        val today = todayIso()
+        if (NotifStatePrefs.lastPollenAlertDate(context, scope) == today) return
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        if (hour !in LaundryToday.FROM_HOUR..LaundryToday.TO_HOUR) return
+        val hit = PollenAlert.top(weather.pollen, CapacitorStorage.pollenAllergens(context)) ?: return
+        NotifStatePrefs.setPollenAlertDate(context, scope, today)
+        notify(context, scope * 100 + 25, CHANNEL_AQI, titleFor(city), texts.pollenAlert(city.name, texts.pollenName(hit.species), hit.grains, hit.veryHigh), city = city)
+    }
+
     /** One reminder a morning when today has a good stretch for drying washing outside ([LaundryToday]). */
     private fun checkLaundry(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
@@ -286,7 +309,7 @@ object WeatherNotifier {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
             hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
-            eveningHour = CapacitorStorage.eveningHour(context),
+            eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastStormTomorrowDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
@@ -300,7 +323,7 @@ object WeatherNotifier {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
             hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
-            eveningHour = CapacitorStorage.eveningHour(context),
+            eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastWindTomorrowDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
@@ -584,7 +607,7 @@ object WeatherNotifier {
         val today = todayIso()
         val due = EveningPreview.isDue(
             hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
-            eveningHour = CapacitorStorage.eveningHour(context),
+            eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastEveningDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
@@ -613,6 +636,8 @@ object WeatherNotifier {
             "storm" -> notify(context, base * 100 + 21, CHANNEL_SEVERE, title, texts.stormTomorrow(city.name), city = city, figure = "STORM")
             "ice" -> notify(context, base * 100 + 22, CHANNEL_TEMP_EXTREME, title, texts.blackIce(city.name, 19), city = city, figure = "ICE")
             "laundry" -> notify(context, base * 100 + 23, CHANNEL_BRIEF, title, texts.laundryToday(city.name, 10, 15), city = city)
+            "fog" -> notify(context, base * 100 + 24, CHANNEL_SEVERE, title, texts.fogMorning(city.name, 9), city = city)
+            "pollen" -> notify(context, base * 100 + 25, CHANNEL_AQI, title, texts.pollenAlert(city.name, texts.pollenName(Pollen.Species.BIRCH), 240, false), city = city)
             "commute-back" -> notify(context, base * 100 + 19, CHANNEL_RAIN, title, texts.commuteAlert(CommuteAlert.Kind.RAIN, 16, 18), city = city)
             else -> return false
         }

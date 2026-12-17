@@ -110,6 +110,22 @@ object NotifStatePrefs {
         prefs(context).edit().putString("laundry_date_$appWidgetId", isoDate).apply()
     }
 
+    /** Date the morning fog warning last went out for this place. */
+    fun lastFogDate(context: Context, appWidgetId: Int): String? =
+        prefs(context).getString("fog_date_$appWidgetId", null)
+
+    fun setFogDate(context: Context, appWidgetId: Int, isoDate: String) {
+        prefs(context).edit().putString("fog_date_$appWidgetId", isoDate).apply()
+    }
+
+    /** Date the allergen pollen alert last went out for this place. */
+    fun lastPollenAlertDate(context: Context, appWidgetId: Int): String? =
+        prefs(context).getString("pollenalert_date_$appWidgetId", null)
+
+    fun setPollenAlertDate(context: Context, appWidgetId: Int, isoDate: String) {
+        prefs(context).edit().putString("pollenalert_date_$appWidgetId", isoDate).apply()
+    }
+
     /** Date the smog alert last went out for this place. */
     fun lastSmogDate(context: Context, appWidgetId: Int): String? =
         prefs(context).getString("smog_date_$appWidgetId", null)

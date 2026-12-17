@@ -16,6 +16,7 @@ object NotifIcon {
     fun forAlert(channelId: String, notificationId: Int): Int? {
         val k = Math.floorMod(notificationId, 100)
         if (k == 23) return R.drawable.ic_stat_sun // the laundry reminder: dry weather, sun
+        if (k == 24 || k == 25) return R.drawable.ic_stat_haze // morning fog, pollen: haze in the air
         return when (channelId) {
             "rain_alerts" -> R.drawable.ic_stat_rain
             "temp_extreme_alerts" -> when (k) {

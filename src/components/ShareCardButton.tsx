@@ -3,8 +3,14 @@ import { useI18n } from "@/lib/i18n";
 import { isNative, shareImage } from "@/lib/native";
 import { blobToBase64, renderCard, type CardFacts } from "@/lib/share-card";
 
+type Props =
+  | { facts: CardFacts; render?: undefined; title?: undefined; filename?: undefined }
+  | { facts?: undefined; render: () => Promise<Blob>; title: string; filename?: string };
+
 /** "Share": draws the weather card and hands it to the system share sheet (the browser's own, or a download as a last resort). */
-export function ShareCardButton({ facts }: { facts: CardFacts }) {
+export function ShareCardButton(props: Props) {
+  const title = props.facts ? props.facts.city : props.title;
+  const filename = props.filename ?? "homebrew-weather.png";
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -13,20 +19,20 @@ export function ShareCardButton({ facts }: { facts: CardFacts }) {
     setBusy(true);
     setNote(null);
     try {
-      const blob = await renderCard(facts);
+      const blob = await (props.facts ? renderCard(props.facts) : props.render());
       if (isNative()) {
         if (!(await shareImage(await blobToBase64(blob)))) setNote(t.shareFailed);
         return;
       }
-      const file = new File([blob], "homebrew-weather.png", { type: "image/png" });
+      const file = new File([blob], filename, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: facts.city });
+        await navigator.share({ files: [file], title });
         return;
       }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "homebrew-weather.png";
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {

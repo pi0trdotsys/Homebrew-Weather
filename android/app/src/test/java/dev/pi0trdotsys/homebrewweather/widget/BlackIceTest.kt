@@ -42,4 +42,38 @@ class BlackIceTest {
         assertNull(LaundryToday.window(sunny, 14))
         assertNull(LaundryToday.window(sunny, 5))
     }
+
+    private fun fogHour(hour: Int, code: Int = 45) = WeatherApi.HourlyEntry(
+        String.format("2026-12-18T%02d:00", hour), 0, code, 2.0, hour in 8..16, 0.0,
+    )
+
+    @Test
+    fun `morning fog needs two foggy hours before ten`() {
+        val hours = listOf(fogHour(4, 3), fogHour(5, 3), fogHour(6), fogHour(7, 48), fogHour(8, 3), fogHour(9, 3))
+        assertEquals(6..8, FogMorning.window(hours, 5))
+        assertNull(FogMorning.window(hours, 12))
+        assertNull(FogMorning.window(listOf(fogHour(6), fogHour(7, 3)), 5))
+        assertNull(FogMorning.window(hours, 2))
+    }
+
+    @Test
+    fun `the evening hour moves before quiet hours instead of falling into them`() {
+        assertEquals(21, QuietHours.eveningHourFor(23, true, 22, 7))
+        assertEquals(20, QuietHours.eveningHourFor(20, true, 22, 7))
+        assertEquals(23, QuietHours.eveningHourFor(23, false, 22, 7))
+        // quiet from midnight: the hour before is 23
+        assertEquals(23, QuietHours.eveningHourFor(1, true, 0, 7))
+    }
+
+    @Test
+    fun `only the chosen pollen counts`() {
+        val r = WeatherApi.PollenReading(birch = 200.0, grass = 10.0, alder = 60.0)
+        val birchBit = 1 shl Pollen.Species.BIRCH.ordinal
+        val grassBit = 1 shl Pollen.Species.GRASS.ordinal
+        assertEquals(Pollen.Species.BIRCH, PollenAlert.top(r, birchBit or grassBit)?.species)
+        assertNull(PollenAlert.top(r, grassBit))
+        assertNull(PollenAlert.top(r, 0))
+        assertNull(PollenAlert.top(null, birchBit))
+        assertEquals(setOf(Pollen.Species.BIRCH, Pollen.Species.GRASS), PollenAlert.chosen(birchBit or grassBit))
+    }
 }

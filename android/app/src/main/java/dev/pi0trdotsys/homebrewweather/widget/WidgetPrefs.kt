@@ -608,6 +608,12 @@ object CapacitorStorage {
     /** A morning "good washing weather" reminder. Off by default: it is for those who dry their washing outside. */
     fun laundryReminderEnabled(context: Context): Boolean = getBool(context, "settings:notif-laundry-enabled", false)
 
+    /** A warning for thick fog this morning. On unless switched off. */
+    fun fogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-fog-enabled", true)
+
+    /** The pollen kinds the user wants a morning alert for, a bitmask by species ordinal; 0 (the default) is none. */
+    fun pollenAllergens(context: Context): Int = getDouble(context, "settings:pollen-allergens", 0.0).toInt().coerceIn(0, 63)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */
@@ -691,6 +697,10 @@ object CapacitorStorage {
 
     /** Local hour (0-23) the evening preview goes out from, default 20. */
     fun eveningHour(context: Context): Int = getDouble(context, EVENING_HOUR_KEY, 20.0).toInt().coerceIn(0, 23)
+
+    /** [eveningHour], moved to just before quiet hours when it would fall inside them (see [QuietHours.eveningHourFor]). */
+    fun effectiveEveningHour(context: Context): Int =
+        QuietHours.eveningHourFor(eveningHour(context), quietEnabled(context), quietFrom(context), quietTo(context))
 }
 
 /**

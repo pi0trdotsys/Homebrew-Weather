@@ -70,10 +70,58 @@ object StormTomorrow {
  * not lost: the conditions are looked at again on every refresh, so it is said once the window is over.
  */
 object QuietHours {
+    /**
+     * The hour the "tomorrow" warnings and the evening preview go out. Normally [eveningHour]; when quiet hours are on and
+     * that hour falls inside them, the last hour before they begin, so the warning is said while it is still useful
+     * instead of being skipped for the day.
+     */
+    fun eveningHourFor(eveningHour: Int, quietEnabled: Boolean, from: Int, to: Int): Int =
+        if (quietEnabled && isQuiet(eveningHour, from, to)) Math.floorMod(from - 1, 24) else eveningHour
+
     /** Whether [hour] (0-23) falls in the window from [from] to [to], which may run past midnight; from == to means never. */
     fun isQuiet(hour: Int, from: Int, to: Int): Boolean = when {
         from == to -> false
         from < to -> hour in from until to
         else -> hour >= from || hour < to
+    }
+}
+
+/**
+ * Fog this morning: two or more foggy hours (WMO 45, 48) between now and [UNTIL_HOUR], told once at the start of the
+ * morning so there is time to leave earlier or slower. [from]..[to) is the foggy stretch, as local hours.
+ */
+object FogMorning {
+    const val FROM_HOUR = 3
+    const val UNTIL_HOUR = 10
+    const val MIN_HOURS = 2
+
+    fun window(hours: List<WeatherApi.HourlyEntry>, nowHour: Int): IntRange? {
+        if (nowHour !in FROM_HOUR until UNTIL_HOUR) return null
+        val first = hours.firstOrNull()?.time?.substringBefore('T') ?: return null
+        val foggy = hours.filter { it.time.substringBefore('T') == first && (it.weatherCode == 45 || it.weatherCode == 48) }
+            .mapNotNull { it.time.substringAfter('T', "").take(2).toIntOrNull() }
+            .filter { it in nowHour until UNTIL_HOUR }
+            .sorted()
+        if (foggy.size < MIN_HOURS) return null
+        return foggy.first()..(foggy.last() + 1)
+    }
+}
+
+/** Pollen the user chose to hear about: [mask] has bit `ordinal` set for each chosen species; 0 means none. */
+object PollenAlert {
+    fun chosen(mask: Int): Set<Pollen.Species> = Pollen.Species.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet()
+
+    /** The chosen kind that is furthest over its line, or null: nothing chosen, nothing high, or no reading. */
+    fun top(reading: WeatherApi.PollenReading?, mask: Int): Pollen.Hit? {
+        val picked = chosen(mask)
+        if (reading == null || picked.isEmpty()) return null
+        return Pollen.Species.entries
+            .filter { it in picked }
+            .mapNotNull { sp ->
+                val n = Pollen.count(reading, sp)
+                if (n.isNaN() || n < sp.highFrom) null else Triple(sp, n, n / sp.highFrom)
+            }
+            .maxByOrNull { it.third }
+            ?.let { (sp, n, ratio) -> Pollen.Hit(sp, Math.round(n).toInt(), veryHigh = ratio >= Pollen.VERY_HIGH_FACTOR) }
     }
 }

@@ -76,6 +76,7 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "windTomorrowEnabled",
   "stormTomorrowEnabled",
   "blackIceEnabled",
+  "fogAlertEnabled",
   "laundryReminderEnabled",
   "quietEnabled",
   "radarAlertEnabled",
@@ -613,6 +614,35 @@ function Settings() {
               checked={notif.blackIceEnabled}
               onChange={(v) => patch({ blackIceEnabled: v })}
             />
+            <Toggle
+              label={t.fogToggle}
+              checked={notif.fogAlertEnabled}
+              onChange={(v) => patch({ fogAlertEnabled: v })}
+            />
+            <div className="px-1 pt-1 text-sm text-[color:var(--phosphor-dim)]">
+              {t.pollenAllergensLabel}
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              {Object.values(t.pollenSpecies).map((name, bit) => {
+                const on = (notif.pollenAllergens & (1 << bit)) !== 0;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => patch({ pollenAllergens: notif.pollenAllergens ^ (1 << bit) })}
+                    aria-pressed={on}
+                    className={
+                      "border px-2 py-2 text-xs uppercase tracking-widest " +
+                      (on
+                        ? "border-[color:var(--phosphor)] bg-[color:var(--phosphor)] text-black"
+                        : "border-[color:var(--phosphor-dim)]/40 hover:border-[color:var(--phosphor)]")
+                    }
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
             <Toggle
               label={t.laundryToggle}
               checked={notif.laundryReminderEnabled}

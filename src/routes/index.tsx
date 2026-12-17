@@ -18,6 +18,7 @@ import { UpdateBanner } from "@/components/UpdateBanner";
 import { play } from "@/lib/sound";
 import { BootSplash } from "@/components/BootSplash";
 import { WhatsNew } from "@/components/WhatsNew";
+import { YearCard } from "@/components/YearCard";
 import { WeekendCard } from "@/components/WeekendCard";
 import { AccuracyCard } from "@/components/AccuracyCard";
 import { CalendarButton } from "@/components/CalendarButton";
@@ -427,6 +428,12 @@ function Index() {
               {coords && <PollenTimeline lat={coords.lat} lon={coords.lon} />}
               <WeekendCard data={view} />
               <AccuracyCard lat={coords.lat} lon={coords.lon} today={view.daily.time[0]} />
+              <YearCard
+                lat={coords.lat}
+                lon={coords.lon}
+                name={coords.name}
+                today={view.daily.time[0]}
+              />
               <div className="grid gap-4 lg:grid-cols-2">
                 <DailyForecast data={view} focusDay={shownDay} onFocusDay={setFocusDay} />
                 <TerminalOutput data={view} joke={footerLine} source={footerAttribution} />

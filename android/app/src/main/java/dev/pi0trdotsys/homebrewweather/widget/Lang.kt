@@ -125,6 +125,8 @@ interface Texts {
     fun windTomorrow(city: String, gustKmh: Int): String
     fun stormTomorrow(city: String): String
     fun blackIce(city: String, hour: Int): String
+    fun fogMorning(city: String, toHour: Int): String
+    fun pollenAlert(city: String, species: String, grains: Int, veryHigh: Boolean): String
     fun laundryToday(city: String, from: Int, to: Int): String
     /** What to wear (see [Outfit]) and the evening preview's extras (see [EveningPreview]). */
     fun outfit(level: Outfit.Level): String
@@ -381,6 +383,9 @@ object PlTexts : Texts {
     override fun stormTomorrow(city: String) = "$city: jutro burza. Naładuj telefon, odłóż rzeczy z dworu, zaplanuj powrót"
     override fun blackIce(city: String, hour: Int) = "$city: gołoledź możliwa od $hour:00. Mokre drogi i chodniki zamarzną, uważaj"
     override fun laundryToday(city: String, from: Int, to: Int) = "$city: dobre okno na pranie na dworze, $from-$to. Nastaw pranie teraz"
+    override fun fogMorning(city: String, toHour: Int) = "$city: gęsta mgła rano, do $toHour:00. Jedź wolniej, włącz światła, wyjdź wcześniej"
+    override fun pollenAlert(city: String, species: String, grains: Int, veryHigh: Boolean) =
+        "$city: ${if (veryHigh) "bardzo wysokie" else "wysokie"} stężenie pyłków ($species, $grains ziaren/m³). Leki, okna zamknięte"
     override fun homeShort(tempC: Int) = "dom $tempC°"
     override fun homeAt(place: String, tempC: Int) = "$place: teraz $tempC°"
     override fun frostTomorrow(city: String, lowC: Int) = "$city: jutro rano mróz, do $lowC°. Szyby, auto, rośliny"
@@ -726,6 +731,9 @@ object EnTexts : Texts {
     override fun stormTomorrow(city: String) = "$city: thunderstorm tomorrow. Charge the phone, bring things in, plan your way home"
     override fun blackIce(city: String, hour: Int) = "$city: black ice likely from $hour:00. Wet roads and paths will freeze, take care"
     override fun laundryToday(city: String, from: Int, to: Int) = "$city: a good window to dry washing outside, $from-$to. Start a load now"
+    override fun fogMorning(city: String, toHour: Int) = "$city: thick fog this morning, until $toHour:00. Drive slower, lights on, leave earlier"
+    override fun pollenAlert(city: String, species: String, grains: Int, veryHigh: Boolean) =
+        "$city: ${if (veryHigh) "very high" else "high"} pollen ($species, $grains grains/m³). Take your meds, keep the windows shut"
     override fun homeShort(tempC: Int) = "home $tempC°"
     override fun homeAt(place: String, tempC: Int) = "$place: $tempC° now"
     override fun frostTomorrow(city: String, lowC: Int) = "$city: frost tomorrow morning, down to $lowC°. Windscreen, car, plants"

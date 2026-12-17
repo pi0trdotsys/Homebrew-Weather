@@ -162,6 +162,10 @@ export type NotificationSettings = {
   stormTomorrowEnabled: boolean;
   // Wet roads about to freeze.
   blackIceEnabled: boolean;
+  // Thick fog this morning.
+  fogAlertEnabled: boolean;
+  // The pollen kinds to hear about each morning: a bitmask, bit 0 alder, 1 birch, 2 grass, 3 mugwort, 4 olive, 5 ragweed; 0 none.
+  pollenAllergens: number;
   // A morning "good washing weather" reminder.
   laundryReminderEnabled: boolean;
   // Quiet hours: the day's alerts wait out a night window (rain, storms and warnings still ring).
@@ -216,6 +220,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   windTomorrowEnabled: true,
   stormTomorrowEnabled: true,
   blackIceEnabled: true,
+  fogAlertEnabled: true,
+  pollenAllergens: 0,
   laundryReminderEnabled: false,
   quietEnabled: false,
   quietFrom: 22,
@@ -262,6 +268,8 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   windTomorrowEnabled: "settings:notif-wind-tomorrow-enabled",
   stormTomorrowEnabled: "settings:notif-storm-tomorrow-enabled",
   blackIceEnabled: "settings:notif-ice-enabled",
+  fogAlertEnabled: "settings:notif-fog-enabled",
+  pollenAllergens: "settings:pollen-allergens",
   laundryReminderEnabled: "settings:notif-laundry-enabled",
   quietEnabled: "settings:quiet-enabled",
   quietFrom: "settings:quiet-from",
