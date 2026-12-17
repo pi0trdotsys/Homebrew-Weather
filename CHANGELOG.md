@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0-beta.38](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.37...v0.6.0-beta.38) (2026-12-17)
+
+
+### Features
+
+* mgła rano, alert o wybranych pyłkach, ostrzeżenia na jutro przesuwane przed ciszę nocną i karta „rok w pogodzie” ([2fbce7f](https://github.com/pi0trdotsys/Homebrew-Weather/commit/2fbce7fe6bb1821941110fd2f6b2d5fdadbaa550))
+
 ## [0.6.0-beta.37](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.36...v0.6.0-beta.37) (2026-12-17)
 
 
