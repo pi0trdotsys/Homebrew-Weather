@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0-beta.39](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.38...v0.6.0-beta.39) (2026-12-17)
+
+
+### Features
+
+* strzałka kierunku opadów na radarze, alert o silnym opadzie z radaru i porównanie roku z poprzednim ([696d7de](https://github.com/pi0trdotsys/Homebrew-Weather/commit/696d7dee0c075cceeca6560d1c5cb390ad7627fd))
+
 ## [0.6.0-beta.38](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.37...v0.6.0-beta.38) (2026-12-17)
 
 
