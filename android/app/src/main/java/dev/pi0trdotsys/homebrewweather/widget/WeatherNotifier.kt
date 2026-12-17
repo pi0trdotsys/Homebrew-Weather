@@ -337,6 +337,8 @@ object WeatherNotifier {
     /** Within this many minutes of the radar's ETA the heads-up is worth sending; further off it is just weather. */
     private const val RADAR_ALERT_WITHIN_MIN = 40
     private const val RADAR_ALERT_COOLDOWN_MS = 90 * 60_000L
+    private const val RADAR_STORM_WITHIN_MIN = 60
+    private const val RADAR_STORM_COOLDOWN_MS = 3 * 60 * 60_000L
 
     /**
      * A heads-up when the radar's own motion says rain reaches the place soon ([RadarNowcast]), next to the forecast-based one.
@@ -344,10 +346,27 @@ object WeatherNotifier {
      */
     private fun checkRadar(context: Context, scope: Int, city: WidgetCity, texts: Texts) {
         val now = System.currentTimeMillis()
-        if (now - NotifStatePrefs.lastRadarAlertAt(context, scope) < RADAR_ALERT_COOLDOWN_MS) return
+        val rainDue = now - NotifStatePrefs.lastRadarAlertAt(context, scope) >= RADAR_ALERT_COOLDOWN_MS
+        val stormDue = now - NotifStatePrefs.lastRadarStormAt(context, scope) >= RADAR_STORM_COOLDOWN_MS
+        if (!rainDue && !stormDue) return
         RadarBackdrop.refreshBlocking(context, city.lat, city.lon, now)
         val (cur, prev) = RadarBackdrop.cachedPair(context, city.lat, city.lon, now) ?: return
         if (prev == null) return
+        // a heavy core on its way is the more urgent news, so it is looked at first and says it instead of the plain rain
+        if (stormDue) {
+            val older = RadarNowcast.heavyOnly(prev.cells)
+            val newer = RadarNowcast.heavyOnly(cur.cells)
+            val shift = RadarNowcast.shift(older, newer, RadarNowcast.MIN_HEAVY_CELLS)
+            val minutes = shift?.let { RadarNowcast.minutesUntilRain(newer, it) }
+            if (minutes != null && minutes <= RADAR_STORM_WITHIN_MIN) {
+                NotifStatePrefs.setRadarStormAt(context, scope, now)
+                NotifStatePrefs.setRadarAlertAt(context, scope, now)
+                // 26: 1-25 of a place are taken (see the notify calls and the id test)
+                notify(context, scope * 100 + 26, CHANNEL_SEVERE, titleFor(city), texts.radarStorm(city.name, minutes.coerceAtLeast(10)), city = city)
+                return
+            }
+        }
+        if (!rainDue) return
         val shift = RadarNowcast.shift(prev.cells, cur.cells) ?: return
         val minutes = RadarNowcast.minutesUntilRain(cur.cells, shift) ?: return
         if (minutes > RADAR_ALERT_WITHIN_MIN) return
@@ -636,6 +655,7 @@ object WeatherNotifier {
             "storm" -> notify(context, base * 100 + 21, CHANNEL_SEVERE, title, texts.stormTomorrow(city.name), city = city, figure = "STORM")
             "ice" -> notify(context, base * 100 + 22, CHANNEL_TEMP_EXTREME, title, texts.blackIce(city.name, 19), city = city, figure = "ICE")
             "laundry" -> notify(context, base * 100 + 23, CHANNEL_BRIEF, title, texts.laundryToday(city.name, 10, 15), city = city)
+            "radar-storm" -> notify(context, base * 100 + 26, CHANNEL_SEVERE, title, texts.radarStorm(city.name, 40), city = city, figure = "STORM")
             "fog" -> notify(context, base * 100 + 24, CHANNEL_SEVERE, title, texts.fogMorning(city.name, 9), city = city)
             "pollen" -> notify(context, base * 100 + 25, CHANNEL_AQI, title, texts.pollenAlert(city.name, texts.pollenName(Pollen.Species.BIRCH), 240, false), city = city)
             "commute-back" -> notify(context, base * 100 + 19, CHANNEL_RAIN, title, texts.commuteAlert(CommuteAlert.Kind.RAIN, 16, 18), city = city)

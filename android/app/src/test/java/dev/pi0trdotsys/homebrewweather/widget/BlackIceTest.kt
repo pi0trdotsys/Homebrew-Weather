@@ -76,4 +76,23 @@ class BlackIceTest {
         assertNull(PollenAlert.top(null, birchBit))
         assertEquals(setOf(Pollen.Species.BIRCH, Pollen.Species.GRASS), PollenAlert.chosen(birchBit or grassBit))
     }
+
+    @Test
+    fun `a heavy core moving towards the place is found among lighter rain`() {
+        val g = RadarBackdrop.GRID
+        fun cells(coreX: Int): IntArray {
+            val c = IntArray(g * g)
+            for (y in 10 until 22) for (x in 0 until 20) c[y * g + x] = 1 // a wide band of ordinary rain, still
+            for (y in 15..17) for (x in coreX..coreX + 2) c[y * g + x] = 2 // a heavy core on its way east
+            return c
+        }
+        val older = RadarNowcast.heavyOnly(cells(3))
+        val newer = RadarNowcast.heavyOnly(cells(6))
+        assertEquals(9, older.sum())
+        val shift = RadarNowcast.shift(older, newer, RadarNowcast.MIN_HEAVY_CELLS)
+        assertEquals(3 to 0, shift)
+        val minutes = RadarNowcast.minutesUntilRain(newer, shift!!)
+        assertNotNull(minutes)
+        assertEquals(true, minutes!! <= 60)
+    }
 }

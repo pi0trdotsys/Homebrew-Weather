@@ -32,8 +32,8 @@ object RadarNowcast {
      * The shift (dx, dy), in cells over [FRAME_GAP_MIN] minutes, that best carries the rain of [older] onto [newer]; null when
      * there is too little rain to tell, or the best answer is "it did not move" (nothing to extrapolate).
      */
-    fun shift(older: IntArray, newer: IntArray): Pair<Int, Int>? {
-        if (older.count { it > 0 } < MIN_CELLS) return null
+    fun shift(older: IntArray, newer: IntArray, minCells: Int = MIN_CELLS): Pair<Int, Int>? {
+        if (older.count { it > 0 } < minCells) return null
         var best: Pair<Int, Int>? = null
         var bestScore = -1
         for (dy in -MAX_SHIFT..MAX_SHIFT) for (dx in -MAX_SHIFT..MAX_SHIFT) {
@@ -50,9 +50,15 @@ object RadarNowcast {
                 best = dx to dy
             }
         }
-        if (best == null || bestScore < MIN_CELLS / 2 || best == 0 to 0) return null
+        if (best == null || bestScore < minCells / 2 || best == 0 to 0) return null
         return best
     }
+
+    /** Only the heavy cells of [cells] (level 2 in [RadarBackdrop]), as a 0/1 picture: the cores that may be a storm. */
+    fun heavyOnly(cells: IntArray): IntArray = IntArray(cells.size) { if (cells[it] >= 2) 1 else 0 }
+
+    /** Heavy cores are small, so fewer cells are enough to tell how they move. */
+    const val MIN_HEAVY_CELLS = 3
 
     /** Whether it is raining on the place's own cells in [cells] now. */
     fun rainingAtPlace(cells: IntArray): Boolean = cells[MID * G + MID] > 0

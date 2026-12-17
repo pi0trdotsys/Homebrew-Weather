@@ -19,6 +19,8 @@ export type YearSummary = {
   /** Days with 1 mm of rain or more. */
   rainyDays: number;
   totalMm: number;
+  /** Mean of the daily means ((high + low) / 2) over days that have both, null when there are none. */
+  avgTemp: number | null;
 };
 
 export const HOT_DAY_C = 30;
@@ -38,13 +40,20 @@ export function summarizeYear(daily: YearDaily): YearSummary {
     hotDays: 0,
     rainyDays: 0,
     totalMm: 0,
+    avgTemp: null,
   };
+  let meanSum = 0;
+  let meanN = 0;
   daily.time.forEach((date, i) => {
     const hi = daily.temperature_2m_max[i];
     const lo = daily.temperature_2m_min[i];
     const mm = daily.precipitation_sum[i];
     if (!num(hi) && !num(lo) && !num(mm)) return;
     out.days += 1;
+    if (num(hi) && num(lo)) {
+      meanSum += (hi + lo) / 2;
+      meanN += 1;
+    }
     if (num(hi)) {
       if (!out.hottest || hi > out.hottest.temp) out.hottest = { date, temp: hi };
       if (hi >= HOT_DAY_C) out.hotDays += 1;
@@ -60,6 +69,7 @@ export function summarizeYear(daily: YearDaily): YearSummary {
     }
   });
   out.totalMm = Math.round(out.totalMm);
+  out.avgTemp = meanN > 0 ? meanSum / meanN : null;
   return out;
 }
 
@@ -70,12 +80,49 @@ export function daysBefore(from: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** How the year compares with the one before it. Null figures when either year lacks the data. */
+export type YearComparison = {
+  /** This year's mean temperature minus the year before's, in degrees. */
+  tempDelta: number | null;
+  /** This year's rain minus the year before's, in mm. */
+  rainDelta: number | null;
+};
+
+/** Splits [daily] (two years, oldest first) in the middle: the earlier half is "the year before", the later "this year". */
+export function splitYears(
+  daily: YearDaily,
+  thisYearDays = 365,
+): { before: YearDaily; current: YearDaily } {
+  const cut = Math.max(0, daily.time.length - thisYearDays);
+  const part = (a: number, b: number): YearDaily => ({
+    time: daily.time.slice(a, b),
+    temperature_2m_max: daily.temperature_2m_max.slice(a, b),
+    temperature_2m_min: daily.temperature_2m_min.slice(a, b),
+    precipitation_sum: daily.precipitation_sum.slice(a, b),
+  });
+  return { before: part(0, cut), current: part(cut, daily.time.length) };
+}
+
+/** Needs at least [minDays] days in the year before to say anything about it. */
+export function compareYears(
+  current: YearSummary,
+  before: YearSummary,
+  minDays = 300,
+): YearComparison {
+  if (before.days < minDays) return { tempDelta: null, rainDelta: null };
+  return {
+    tempDelta:
+      current.avgTemp !== null && before.avgTemp !== null ? current.avgTemp - before.avgTemp : null,
+    rainDelta: current.totalMm - before.totalMm,
+  };
+}
+
 /** The archive reaches about two days back; the year asked for ends [ARCHIVE_LAG_DAYS] before [today] and runs 365 days. */
 export const ARCHIVE_LAG_DAYS = 3;
 
-export function yearUrl(lat: number, lon: number, today: string): string {
+export function yearUrl(lat: number, lon: number, today: string, years = 1): string {
   const end = daysBefore(today, ARCHIVE_LAG_DAYS);
-  const start = daysBefore(end, 364);
+  const start = daysBefore(end, 365 * years - 1);
   return (
     "https://archive-api.open-meteo.com/v1/archive?" +
     `latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&start_date=${start}&end_date=${end}` +
@@ -83,10 +130,17 @@ export function yearUrl(lat: number, lon: number, today: string): string {
   );
 }
 
-export async function fetchYear(lat: number, lon: number, today: string): Promise<YearSummary> {
-  const res = await fetch(yearUrl(lat, lon, today));
+export async function fetchYear(
+  lat: number,
+  lon: number,
+  today: string,
+): Promise<{ summary: YearSummary; comparison: YearComparison }> {
+  // two years in one request: the year asked for and the one before it, to compare
+  const res = await fetch(yearUrl(lat, lon, today, 2));
   if (!res.ok) throw new Error(`archive ${res.status}`);
   const json = (await res.json()) as { daily?: YearDaily };
   if (!json.daily?.time) throw new Error("archive: no daily data");
-  return summarizeYear(json.daily);
+  const { before, current } = splitYears(json.daily);
+  const summary = summarizeYear(current);
+  return { summary, comparison: compareYears(summary, summarizeYear(before)) };
 }

@@ -62,6 +62,13 @@ object NotifStatePrefs {
         prefs(context).edit().putLong("radar_at_$appWidgetId", millis).apply()
     }
 
+    /** When the radar heavy-rain (possible storm) heads-up last went out for this place (epoch ms), 0 if never. */
+    fun lastRadarStormAt(context: Context, appWidgetId: Int): Long = prefs(context).getLong("radar_storm_at_$appWidgetId", 0L)
+
+    fun setRadarStormAt(context: Context, appWidgetId: Int, millis: Long) {
+        prefs(context).edit().putLong("radar_storm_at_$appWidgetId", millis).apply()
+    }
+
     /** Date the "frost tomorrow" heads-up last went out for this place. */
     fun lastFrostDate(context: Context, appWidgetId: Int): String? =
         prefs(context).getString("frost_date_$appWidgetId", null)

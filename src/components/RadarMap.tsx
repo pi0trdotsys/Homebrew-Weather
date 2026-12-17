@@ -17,6 +17,16 @@ import {
   INDEX_URL,
   type RadarIndex,
 } from "@/lib/radar";
+import {
+  GRID,
+  arrowFor,
+  cellsOf,
+  compassIndex,
+  kmPerWorldPixel,
+  minutesUntil,
+  motion,
+  shiftBetween,
+} from "@/lib/radar-motion";
 import { useI18n } from "@/lib/i18n";
 
 /** What is drawn: the view is VIEW_SPAN world pixels square, drawn at half size so it reads as pixels. */
@@ -92,6 +102,10 @@ export function RadarMap({
     setLook(radarLook(chosen, new Date().getHours()));
   }, []);
   const night = look === "night";
+  // Where the rain is heading, worked out from the two latest past frames (see radar-motion).
+  const [move, setMove] = useState<
+    null | "none" | { arrow: string; dir: number; kmh: number; eta: number | null }
+  >(null);
   const [picked, setPicked] = useState<{ lat: number; lon: number; fx: number; fy: number } | null>(
     null,
   );
@@ -205,6 +219,50 @@ export function RadarMap({
   useEffect(() => {
     if (index && ready) void drawFrame(frame);
   }, [frame, index, ready, drawFrame]);
+
+  // The motion of the rain: the two newest past frames, cut into cells, one shift for the whole picture.
+  useEffect(() => {
+    if (!index || !ready) return;
+    const i = nowIndex(index.frames, nowSec);
+    if (i < 1) return;
+    let alive = true;
+    const cellsOfFrame = async (k: number) => {
+      const f = index.frames[k];
+      const loaded = await Promise.all(
+        view.map((v) =>
+          loadImage(radarTileUrl(index.host, f, zoom, v.x, v.y), tiles.current).then(
+            (img) => [v, img] as const,
+          ),
+        ),
+      );
+      const c = document.createElement("canvas");
+      c.width = SIZE;
+      c.height = SIZE;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("no canvas");
+      for (const [v, img] of loaded) if (img !== "missing") drawTile(ctx, img, v.dx, v.dy);
+      return cellsOf(ctx.getImageData(0, 0, SIZE, SIZE).data, SIZE);
+    };
+    Promise.all([cellsOfFrame(i - 1), cellsOfFrame(i)])
+      .then(([older, newer]) => {
+        if (!alive) return;
+        const gap = (index.frames[i].time - index.frames[i - 1].time) / 60;
+        const sh = shiftBetween(older, newer);
+        if (!sh || gap <= 0) return setMove("none");
+        const cellKm = kmPerWorldPixel(lat, zoom) * (VIEW_SPAN / GRID);
+        const m = motion(sh, cellKm, gap);
+        setMove({
+          arrow: arrowFor(m.toward),
+          dir: compassIndex(m.toward),
+          kmh: m.kmh,
+          eta: minutesUntil(newer, sh, gap),
+        });
+      })
+      .catch(() => alive && setMove(null));
+    return () => {
+      alive = false;
+    };
+  }, [index, ready, view, zoom, lat, nowSec]);
 
   // The loop: a beat per frame, a longer rest on the newest.
   useEffect(() => {
@@ -345,6 +403,13 @@ export function RadarMap({
         </div>
       )}
 
+      {move && (
+        <p className="mx-auto max-w-[640px] text-sm text-[color:var(--phosphor)]">
+          {move === "none"
+            ? t.radarMotionStill
+            : t.radarMotion(move.arrow, t.compassTo[move.dir], Math.round(move.kmh), move.eta)}
+        </p>
+      )}
       <div className="mx-auto flex max-w-[640px] items-center gap-2 text-[10px] uppercase tracking-widest text-[color:var(--phosphor-dim)]">
         <span>{t.radarLegend}</span>
         {LEGEND.map((c) => (

@@ -135,6 +135,7 @@ interface Texts {
     fun bestWindow(activity: Activity, from: Int, to: Int): String
     /** "Radar: rain reaches you in about [minutes] minutes" (the rain alert from the radar). */
     fun radarSoon(city: String, minutes: Int): String
+    fun radarStorm(city: String, minutes: Int): String
     fun oneHot(maxC: Int): String
     fun oneFrost(minC: Int): String
     /** The notification for [CommuteAlert]. */
@@ -424,6 +425,7 @@ object PlTexts : Texts {
         else -> "$from–$to"
     }
     override fun radarSoon(city: String, minutes: Int) = "$city: radar pokazuje deszcz, dotrze za około $minutes min"
+    override fun radarStorm(city: String, minutes: Int) = "$city: radar pokazuje silny opad, możliwa burza, dotrze za około $minutes min"
     override fun umbrellaAt(hour: Int) = "weź parasol, deszcz około $hour"
     override fun oneHot(maxC: Int) = "upał dzisiaj, do $maxC°, pij wodę"
     override fun oneFrost(minC: Int) = "mróz dzisiaj, do $minC°, ubierz się ciepło"
@@ -772,6 +774,7 @@ object EnTexts : Texts {
         else -> "$from–$to"
     }
     override fun radarSoon(city: String, minutes: Int) = "$city: the radar shows rain, reaching you in about $minutes min"
+    override fun radarStorm(city: String, minutes: Int) = "$city: the radar shows a heavy downpour, maybe a storm, reaching you in about $minutes min"
     override fun umbrellaAt(hour: Int) = "take an umbrella, rain around $hour"
     override fun oneHot(maxC: Int) = "hot today, up to $maxC°, drink water"
     override fun oneFrost(minC: Int) = "frost today, down to $minC°, dress warm"

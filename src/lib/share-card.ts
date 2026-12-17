@@ -67,8 +67,26 @@ export type YearCardFacts = {
   title: string;
   /** Big figure lines: label on the left, value on the right. */
   rows: { label: string; value: string; color?: string }[];
-  footer: string;
+  /** Up to two short lines under the figures. */
+  footer: string[];
 };
+
+/** Sets a VT323 font of at most [px] that makes [text] fit [maxW], never smaller than [minPx]. */
+function fitFont(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxW: number,
+  px: number,
+  bold = false,
+  minPx = 26,
+) {
+  let size = px;
+  for (;;) {
+    ctx.font = `${bold ? "bold " : ""}${size}px VT323, ui-monospace, monospace`;
+    if (size <= minPx || ctx.measureText(text).width <= maxW) return;
+    size -= 2;
+  }
+}
 
 export function drawYearCard(ctx: CanvasRenderingContext2D, f: YearCardFacts): void {
   ctx.fillStyle = "#050a05";
@@ -89,21 +107,25 @@ export function drawYearCard(ctx: CanvasRenderingContext2D, f: YearCardFacts): v
   ctx.shadowBlur = 0;
   let y = 440;
   for (const r of f.rows) {
-    ctx.font = "52px VT323, ui-monospace, monospace";
+    ctx.font = "bold 76px VT323, ui-monospace, monospace";
+    const valueW = ctx.measureText(r.value).width;
     ctx.fillStyle = "#4a9a58";
+    fitFont(ctx, r.label, CARD_W - 180 - valueW - 30, 52);
     ctx.fillText(r.label, 90, y);
     ctx.font = "bold 76px VT323, ui-monospace, monospace";
     ctx.fillStyle = r.color ?? "#7dff7d";
     ctx.textAlign = "right";
     ctx.fillText(r.value, CARD_W - 90, y + 6);
     ctx.textAlign = "left";
-    y += 112;
+    y += 106;
   }
-  ctx.font = "44px VT323, ui-monospace, monospace";
   ctx.fillStyle = "#4a9a58";
-  ctx.fillText(f.footer, 90, CARD_H - 150);
+  f.footer.slice(0, 2).forEach((line, i) => {
+    fitFont(ctx, line, CARD_W - 180, 44);
+    ctx.fillText(line, 90, CARD_H - 170 + i * 46);
+  });
   ctx.fillStyle = "#2f6b3a";
-  ctx.fillText("HOMEBREW WEATHER", 90, CARD_H - 90);
+  ctx.fillText("HOMEBREW WEATHER", 90, CARD_H - 70);
 }
 
 async function toBlob(draw: (ctx: CanvasRenderingContext2D) => void): Promise<Blob> {

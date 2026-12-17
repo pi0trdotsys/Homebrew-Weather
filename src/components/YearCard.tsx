@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { fetchYear, type YearSummary } from "@/lib/year-summary";
+import { fetchYear, type YearComparison, type YearSummary } from "@/lib/year-summary";
 import { renderYearCard, type YearCardFacts } from "@/lib/share-card";
 import { ShareCardButton } from "@/components/ShareCardButton";
 
@@ -19,11 +19,14 @@ export function YearCard({
   const { t, lang } = useI18n();
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [sum, setSum] = useState<YearSummary | null>(null);
+  const [cmp, setCmp] = useState<YearComparison | null>(null);
 
   const load = async () => {
     setState("loading");
     try {
-      setSum(await fetchYear(lat, lon, today));
+      const r = await fetchYear(lat, lon, today);
+      setSum(r.summary);
+      setCmp(r.comparison);
       setState("idle");
     } catch {
       setState("error");
@@ -73,7 +76,7 @@ export function YearCard({
           { label: t.yearRainyDays, value: String(sum.rainyDays) },
           { label: t.yearTotalRain, value: `${sum.totalMm} mm` },
         ],
-        footer: t.yearFooter(sum.days),
+        footer: [t.yearFooter(sum.days), yearVersus(cmp, t).join(" · ")].filter(Boolean),
       }
     : null;
 
@@ -108,7 +111,7 @@ export function YearCard({
               </div>
             ))}
           </dl>
-          <p className="text-xs text-[color:var(--phosphor-dim)]">{facts.footer}</p>
+          <p className="text-xs text-[color:var(--phosphor-dim)]">{facts.footer.join(" · ")}</p>
           <ShareCardButton
             render={() => renderYearCard(facts)}
             title={name}
@@ -118,4 +121,26 @@ export function YearCard({
       )}
     </section>
   );
+}
+
+/** The sentences comparing the year with the one before it, as many as there are data for. */
+function yearVersus(
+  cmp: YearComparison | null,
+  t: {
+    yearWarmer: (d: string) => string;
+    yearColder: (d: string) => string;
+    yearWetter: (mm: number) => string;
+    yearDrier: (mm: number) => string;
+  },
+): string[] {
+  const out: string[] = [];
+  if (cmp?.tempDelta != null && Math.abs(cmp.tempDelta) >= 0.1) {
+    const d = Math.abs(cmp.tempDelta).toFixed(1);
+    out.push(cmp.tempDelta > 0 ? t.yearWarmer(d) : t.yearColder(d));
+  }
+  if (cmp?.rainDelta != null && Math.abs(cmp.rainDelta) >= 10) {
+    const mm = Math.abs(Math.round(cmp.rainDelta));
+    out.push(cmp.rainDelta > 0 ? t.yearWetter(mm) : t.yearDrier(mm));
+  }
+  return out;
 }
