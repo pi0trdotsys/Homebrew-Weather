@@ -74,6 +74,8 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "frostAlertEnabled",
   "heatTomorrowEnabled",
   "windTomorrowEnabled",
+  "stormTomorrowEnabled",
+  "quietEnabled",
   "radarAlertEnabled",
 ];
 
@@ -598,6 +600,30 @@ function Settings() {
               label={t.windTomorrowToggle}
               checked={notif.windTomorrowEnabled}
               onChange={(v) => patch({ windTomorrowEnabled: v })}
+            />
+            <Toggle
+              label={t.stormTomorrowToggle}
+              checked={notif.stormTomorrowEnabled}
+              onChange={(v) => patch({ stormTomorrowEnabled: v })}
+            />
+            <Toggle
+              label={t.quietToggle}
+              checked={notif.quietEnabled}
+              onChange={(v) => patch({ quietEnabled: v })}
+            />
+            <HourSelect
+              label={t.quietFrom}
+              value={notif.quietFrom}
+              hours={[19, 20, 21, 22, 23, 0]}
+              disabled={!notif.quietEnabled}
+              onChange={(h) => patch({ quietFrom: h })}
+            />
+            <HourSelect
+              label={t.quietTo}
+              value={notif.quietTo}
+              hours={[5, 6, 7, 8, 9, 10]}
+              disabled={!notif.quietEnabled}
+              onChange={(h) => patch({ quietTo: h })}
             />
             <Toggle
               label={t.radarAlertToggle}

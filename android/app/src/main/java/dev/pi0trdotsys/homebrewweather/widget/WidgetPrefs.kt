@@ -594,6 +594,14 @@ object CapacitorStorage {
     /** An evening warning before a day with gusts at or above the gust threshold. On unless switched off. */
     fun windTomorrowEnabled(context: Context): Boolean = getBool(context, "settings:notif-wind-tomorrow-enabled", true)
 
+    /** An evening warning before a day with a thunderstorm in the forecast. On unless switched off. */
+    fun stormTomorrowEnabled(context: Context): Boolean = getBool(context, "settings:notif-storm-tomorrow-enabled", true)
+
+    /** Quiet hours: off by default; the window is [quietFrom] to [quietTo], local hours. */
+    fun quietEnabled(context: Context): Boolean = getBool(context, "settings:quiet-enabled", false)
+    fun quietFrom(context: Context): Int = getDouble(context, "settings:quiet-from", 22.0).toInt().coerceIn(0, 23)
+    fun quietTo(context: Context): Int = getDouble(context, "settings:quiet-to", 7.0).toInt().coerceIn(0, 23)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */

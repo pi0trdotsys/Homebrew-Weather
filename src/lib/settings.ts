@@ -158,6 +158,12 @@ export type NotificationSettings = {
   heatTomorrowEnabled: boolean;
   // The evening before a day with gusts at or above the gust threshold.
   windTomorrowEnabled: boolean;
+  // The evening before a day with a thunderstorm in the forecast.
+  stormTomorrowEnabled: boolean;
+  // Quiet hours: the day's alerts wait out a night window (rain, storms and warnings still ring).
+  quietEnabled: boolean;
+  quietFrom: number; // local hour, 0-23
+  quietTo: number; // local hour, 0-23
   // A rain heads-up from the radar itself; off unless chosen (it asks RainViewer for the area around the place).
   radarAlertEnabled: boolean;
   // From which station level the alert goes out: 3 moderate, 4 bad, 5 very bad.
@@ -204,6 +210,10 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   frostAlertEnabled: true,
   heatTomorrowEnabled: true,
   windTomorrowEnabled: true,
+  stormTomorrowEnabled: true,
+  quietEnabled: false,
+  quietFrom: 22,
+  quietTo: 7,
   radarAlertEnabled: false,
   smogAlertLevel: 4,
   nightSkyEnabled: true,
@@ -244,6 +254,10 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   frostAlertEnabled: "settings:notif-frost-enabled",
   heatTomorrowEnabled: "settings:notif-heat-tomorrow-enabled",
   windTomorrowEnabled: "settings:notif-wind-tomorrow-enabled",
+  stormTomorrowEnabled: "settings:notif-storm-tomorrow-enabled",
+  quietEnabled: "settings:quiet-enabled",
+  quietFrom: "settings:quiet-from",
+  quietTo: "settings:quiet-to",
   radarAlertEnabled: "settings:notif-radar-enabled",
   smogAlertLevel: "settings:notif-smog-level",
   nightSkyEnabled: "settings:night-sky-enabled",

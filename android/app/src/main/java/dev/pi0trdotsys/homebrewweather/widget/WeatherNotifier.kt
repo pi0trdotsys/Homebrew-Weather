@@ -197,6 +197,10 @@ object WeatherNotifier {
         if (CapacitorStorage.radarAlertEnabled(context)) checkRadar(context, scope, city, texts)
         checkRainStop(context, scope, city, weather, texts)
         if (criticalOnly) return
+        // Quiet hours hold back everything below; the checks above (rain, storms, official warnings) still ring.
+        if (CapacitorStorage.quietEnabled(context) &&
+            QuietHours.isQuiet(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), CapacitorStorage.quietFrom(context), CapacitorStorage.quietTo(context))
+        ) return
         if (CapacitorStorage.briefEnabled(context)) {
             checkBrief(context, scope, city, weather, tone, texts)
         } else {
@@ -210,6 +214,7 @@ object WeatherNotifier {
         if (CapacitorStorage.frostAlertEnabled(context)) checkFrost(context, scope, city, weather, texts)
         if (CapacitorStorage.heatTomorrowEnabled(context)) checkHeatTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.windTomorrowEnabled(context)) checkWindTomorrow(context, scope, city, weather, texts)
+        if (CapacitorStorage.stormTomorrowEnabled(context)) checkStormTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.commuteEnabled(context)) {
             checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteWindow(context), back = false)
             if (CapacitorStorage.commuteBackEnabled(context)) {
@@ -245,6 +250,20 @@ object WeatherNotifier {
         val high = HeatTomorrow.highIfHot(weather, CapacitorStorage.highThreshold(context)) ?: return
         NotifStatePrefs.setHeatDate(context, scope, today)
         notify(context, scope * 100 + 17, CHANNEL_TEMP_EXTREME, titleFor(city), texts.heatTomorrow(city.name, high), city = city)
+    }
+
+    private fun checkStormTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
+        val today = todayIso()
+        val due = FrostTomorrow.isDue(
+            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            eveningHour = CapacitorStorage.eveningHour(context),
+            alreadySentToday = NotifStatePrefs.lastStormTomorrowDate(context, scope) == today,
+            refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
+        )
+        if (!due || !StormTomorrow.expected(weather)) return
+        NotifStatePrefs.setStormTomorrowDate(context, scope, today)
+        // 21: 1-20 of a place are taken (see the notify calls and the id test)
+        notify(context, scope * 100 + 21, CHANNEL_SEVERE, titleFor(city), texts.stormTomorrow(city.name), city = city)
     }
 
     private fun checkWindTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {

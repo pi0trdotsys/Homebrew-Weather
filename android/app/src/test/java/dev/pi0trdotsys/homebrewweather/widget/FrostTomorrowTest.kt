@@ -85,4 +85,32 @@ class FrostTomorrowTest {
         assertTrue("the tomorrow warnings kept off 14 and 15", byId[14].orEmpty().none { it == "CHANNEL_TEMP_EXTREME" })
         assertTrue("the tomorrow warnings kept off 15", byId[15].orEmpty().none { it == "CHANNEL_TEMP_EXTREME" })
     }
+
+    @Test
+    fun `a storm tomorrow is announced, a storm today is not`() {
+        fun w(todayCode: Int, tomorrowCode: Int) = WeatherApi.WeatherData(
+            isDay = true, currentWeatherCode = 0, currentTemperature = 20.0,
+            daily = listOf(
+                WeatherApi.DailyEntry("2026-07-16", todayCode, 24.0, 15.0, 0),
+                WeatherApi.DailyEntry("2026-07-17", tomorrowCode, 24.0, 15.0, 0),
+            ),
+        )
+        assertTrue(StormTomorrow.expected(w(0, 95)))
+        assertTrue(StormTomorrow.expected(w(0, 99)))
+        assertTrue(!StormTomorrow.expected(w(95, 3)))
+        assertTrue(!StormTomorrow.expected(w(0, 61)))
+        assertTrue(PlTexts.stormTomorrow("Opole").contains("Opole"))
+        assertTrue(EnTexts.stormTomorrow("Opole").contains("thunderstorm"))
+    }
+
+    @Test
+    fun `quiet hours wrap past midnight and an empty window is never quiet`() {
+        assertTrue(QuietHours.isQuiet(23, 22, 7))
+        assertTrue(QuietHours.isQuiet(3, 22, 7))
+        assertTrue(!QuietHours.isQuiet(7, 22, 7))
+        assertTrue(!QuietHours.isQuiet(12, 22, 7))
+        assertTrue(QuietHours.isQuiet(13, 12, 14))
+        assertTrue(!QuietHours.isQuiet(14, 12, 14))
+        assertTrue(!QuietHours.isQuiet(5, 8, 8))
+    }
 }

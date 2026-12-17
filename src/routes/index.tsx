@@ -17,6 +17,7 @@ import { AddWidgetPrompt } from "@/components/AddWidget";
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { play } from "@/lib/sound";
 import { BootSplash } from "@/components/BootSplash";
+import { WhatsNew } from "@/components/WhatsNew";
 import { WeekendCard } from "@/components/WeekendCard";
 import { AccuracyCard } from "@/components/AccuracyCard";
 import { CalendarButton } from "@/components/CalendarButton";
@@ -358,6 +359,7 @@ function Index() {
 
       <BootSplash />
       <UpdateBanner />
+      <WhatsNew />
 
       {coords && <AddWidgetPrompt />}
 
