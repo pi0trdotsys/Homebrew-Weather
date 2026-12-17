@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0-beta.37](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.36...v0.6.0-beta.37) (2026-12-17)
+
+
+### Features
+
+* ostrzeżenie o gołoledzi, przypomnienie o praniu, obrazek w rozwiniętym alercie i nocny wygląd radaru ([c34ec8f](https://github.com/pi0trdotsys/Homebrew-Weather/commit/c34ec8f23297b027ec82282bb8daf95295bc3f1a))
+
 ## [0.6.0-beta.36](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.35...v0.6.0-beta.36) (2026-12-17)
 
 
