@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0-beta.36](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.35...v0.6.0-beta.36) (2026-12-17)
+
+
+### Features
+
+* ostrzeżenie o burzy na jutro, ciche godziny dla alertów dnia i karta „co nowego” po aktualizacji ([a3037e3](https://github.com/pi0trdotsys/Homebrew-Weather/commit/a3037e3402faa352d669083bb443e3cb546cb476))
+
 ## [0.6.0-beta.35](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.34...v0.6.0-beta.35) (2026-12-16)
 
 
