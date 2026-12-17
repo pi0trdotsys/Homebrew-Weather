@@ -122,6 +122,7 @@ object WeatherNotifier {
         expanded: String? = null,
         city: WidgetCity? = null,
         priority: Int = NotificationCompat.PRIORITY_DEFAULT,
+        figure: String? = null,
     ) {
         try {
             // Opening a notification opens the app on the city it's about,
@@ -148,7 +149,15 @@ object WeatherNotifier {
                 .setAutoCancel(true)
                 .setContentIntent(pending)
                 .setPriority(priority)
-            if (expanded != null && expanded != text) {
+            val icon = NotifIcon.forAlert(channelId, notificationId)
+            if (figure != null && icon != null) {
+                // an expanded alert gets a drawn picture of the phenomenon and its figure, with the sentence under it
+                builder.setStyle(
+                    NotificationCompat.BigPictureStyle()
+                        .bigPicture(NotifPicture.render(context, icon, figure))
+                        .setSummaryText(expanded ?: text),
+                )
+            } else if (expanded != null && expanded != text) {
                 builder.setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
             }
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
@@ -215,6 +224,8 @@ object WeatherNotifier {
         if (CapacitorStorage.heatTomorrowEnabled(context)) checkHeatTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.windTomorrowEnabled(context)) checkWindTomorrow(context, scope, city, weather, texts)
         if (CapacitorStorage.stormTomorrowEnabled(context)) checkStormTomorrow(context, scope, city, weather, texts)
+        if (CapacitorStorage.blackIceEnabled(context)) checkBlackIce(context, scope, city, weather, texts)
+        if (CapacitorStorage.laundryReminderEnabled(context)) checkLaundry(context, scope, city, weather, texts)
         if (CapacitorStorage.commuteEnabled(context)) {
             checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteWindow(context), back = false)
             if (CapacitorStorage.commuteBackEnabled(context)) {
@@ -235,7 +246,7 @@ object WeatherNotifier {
         if (!due) return
         val low = FrostTomorrow.lowIfFrost(weather) ?: return
         NotifStatePrefs.setFrostDate(context, scope, today)
-        notify(context, scope * 100 + 16, CHANNEL_TEMP_EXTREME, titleFor(city), texts.frostTomorrow(city.name, low), city = city)
+        notify(context, scope * 100 + 16, CHANNEL_TEMP_EXTREME, titleFor(city), texts.frostTomorrow(city.name, low), city = city, figure = "$low°")
     }
 
     private fun checkHeatTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
@@ -249,7 +260,26 @@ object WeatherNotifier {
         if (!due) return
         val high = HeatTomorrow.highIfHot(weather, CapacitorStorage.highThreshold(context)) ?: return
         NotifStatePrefs.setHeatDate(context, scope, today)
-        notify(context, scope * 100 + 17, CHANNEL_TEMP_EXTREME, titleFor(city), texts.heatTomorrow(city.name, high), city = city)
+        notify(context, scope * 100 + 17, CHANNEL_TEMP_EXTREME, titleFor(city), texts.heatTomorrow(city.name, high), city = city, figure = "$high°")
+    }
+
+    /** One warning a day when wet roads are forecast to freeze in the next hours ([BlackIce]). */
+    private fun checkBlackIce(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
+        val today = todayIso()
+        if (NotifStatePrefs.lastIceDate(context, scope) == today) return
+        val hour = BlackIce.risk(weather.hourly) ?: return
+        NotifStatePrefs.setIceDate(context, scope, today)
+        // 22: 1-21 of a place are taken (see the notify calls and the id test)
+        notify(context, scope * 100 + 22, CHANNEL_TEMP_EXTREME, titleFor(city), texts.blackIce(city.name, hour), city = city, figure = "ICE")
+    }
+
+    /** One reminder a morning when today has a good stretch for drying washing outside ([LaundryToday]). */
+    private fun checkLaundry(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
+        val today = todayIso()
+        if (NotifStatePrefs.lastLaundryDate(context, scope) == today) return
+        val w = LaundryToday.window(weather.hourly, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) ?: return
+        NotifStatePrefs.setLaundryDate(context, scope, today)
+        notify(context, scope * 100 + 23, CHANNEL_BRIEF, titleFor(city), texts.laundryToday(city.name, w.from, w.to), city = city)
     }
 
     private fun checkStormTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
@@ -263,7 +293,7 @@ object WeatherNotifier {
         if (!due || !StormTomorrow.expected(weather)) return
         NotifStatePrefs.setStormTomorrowDate(context, scope, today)
         // 21: 1-20 of a place are taken (see the notify calls and the id test)
-        notify(context, scope * 100 + 21, CHANNEL_SEVERE, titleFor(city), texts.stormTomorrow(city.name), city = city)
+        notify(context, scope * 100 + 21, CHANNEL_SEVERE, titleFor(city), texts.stormTomorrow(city.name), city = city, figure = "STORM")
     }
 
     private fun checkWindTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
@@ -278,7 +308,7 @@ object WeatherNotifier {
         val gust = WindTomorrow.gustIfStrong(weather, CapacitorStorage.gustThreshold(context)) ?: return
         NotifStatePrefs.setWindTomorrowDate(context, scope, today)
         // 18: the ids 1-17 of a place are taken (see the notify calls above); the "tomorrow" warnings must not overwrite the others
-        notify(context, scope * 100 + 18, CHANNEL_GUST, titleFor(city), texts.windTomorrow(city.name, gust), city = city)
+        notify(context, scope * 100 + 18, CHANNEL_GUST, titleFor(city), texts.windTomorrow(city.name, gust), city = city, figure = "$gust km/h")
     }
 
     /** Within this many minutes of the radar's ETA the heads-up is worth sending; further off it is just weather. */
@@ -562,6 +592,31 @@ object WeatherNotifier {
         val preview = EveningPreview.compose(city.name, weather, texts, CapacitorStorage.activity(context)) ?: return
         NotifStatePrefs.setEveningDate(context, scope, today)
         notify(context, scope * 100 + 8, CHANNEL_EVENING, preview.title, preview.summary, preview.full, city)
+    }
+
+    /**
+     * Posts one sample of a single alert kind ("frost", "heat", "wind", "storm", "ice", "laundry", "commute-back") for a
+     * made-up Wrocław, the same way the real check would: same text, icon and picture. For looking at them on a device;
+     * the debug preview activity calls it. Returns false for an unknown kind or without notification permission.
+     */
+    fun sendSample(context: Context, kind: String): Boolean {
+        if (!hasPermission(context)) return false
+        val texts = CapacitorStorage.lang(context).texts
+        ensureChannels(context, texts)
+        val city = WidgetCity(51.1079, 17.0385, "Wrocław")
+        val base = TEST_ID_BASE
+        val title = "[sample] " + titleFor(city)
+        when (kind) {
+            "frost" -> notify(context, base * 100 + 16, CHANNEL_TEMP_EXTREME, title, texts.frostTomorrow(city.name, -3), city = city, figure = "-3°")
+            "heat" -> notify(context, base * 100 + 17, CHANNEL_TEMP_EXTREME, title, texts.heatTomorrow(city.name, 34), city = city, figure = "34°")
+            "wind" -> notify(context, base * 100 + 18, CHANNEL_GUST, title, texts.windTomorrow(city.name, 68), city = city, figure = "68 km/h")
+            "storm" -> notify(context, base * 100 + 21, CHANNEL_SEVERE, title, texts.stormTomorrow(city.name), city = city, figure = "STORM")
+            "ice" -> notify(context, base * 100 + 22, CHANNEL_TEMP_EXTREME, title, texts.blackIce(city.name, 19), city = city, figure = "ICE")
+            "laundry" -> notify(context, base * 100 + 23, CHANNEL_BRIEF, title, texts.laundryToday(city.name, 10, 15), city = city)
+            "commute-back" -> notify(context, base * 100 + 19, CHANNEL_RAIN, title, texts.commuteAlert(CommuteAlert.Kind.RAIN, 16, 18), city = city)
+            else -> return false
+        }
+        return true
     }
 
     /**

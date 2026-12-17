@@ -3,6 +3,7 @@ import {
   TILE,
   VIEW_SPAN,
   baseTileUrl,
+  radarLook,
   clampZoom,
   frameLabel,
   nowIndex,
@@ -156,5 +157,21 @@ describe("tap to place", () => {
     const back = latLonAt(w.x, w.y, 6);
     expect(back.lat).toBeCloseTo(48.2, 6);
     expect(back.lon).toBeCloseTo(16.4, 6);
+  });
+});
+
+describe("radar night look", () => {
+  test("the clock decides until someone chooses", () => {
+    expect(radarLook(null, 23)).toBe("night");
+    expect(radarLook(null, 3)).toBe("night");
+    expect(radarLook(null, 6)).toBe("day");
+    expect(radarLook(null, 14)).toBe("day");
+    expect(radarLook(null, 21)).toBe("night");
+  });
+
+  test("a choice wins over the clock, junk is ignored", () => {
+    expect(radarLook("day", 23)).toBe("day");
+    expect(radarLook("night", 12)).toBe("night");
+    expect(radarLook("dusk", 23)).toBe("night");
   });
 });

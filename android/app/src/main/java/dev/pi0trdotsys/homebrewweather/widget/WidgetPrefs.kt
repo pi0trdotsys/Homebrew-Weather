@@ -602,6 +602,12 @@ object CapacitorStorage {
     fun quietFrom(context: Context): Int = getDouble(context, "settings:quiet-from", 22.0).toInt().coerceIn(0, 23)
     fun quietTo(context: Context): Int = getDouble(context, "settings:quiet-to", 7.0).toInt().coerceIn(0, 23)
 
+    /** A warning when wet roads are about to freeze. On unless switched off. */
+    fun blackIceEnabled(context: Context): Boolean = getBool(context, "settings:notif-ice-enabled", true)
+
+    /** A morning "good washing weather" reminder. Off by default: it is for those who dry their washing outside. */
+    fun laundryReminderEnabled(context: Context): Boolean = getBool(context, "settings:notif-laundry-enabled", false)
+
     fun smogAlertEnabled(context: Context): Boolean = getBool(context, "settings:notif-smog-enabled", true)
 
     /** "7° warmer than usual" and the first frost (see [ClimateNormals]). */

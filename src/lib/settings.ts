@@ -160,6 +160,10 @@ export type NotificationSettings = {
   windTomorrowEnabled: boolean;
   // The evening before a day with a thunderstorm in the forecast.
   stormTomorrowEnabled: boolean;
+  // Wet roads about to freeze.
+  blackIceEnabled: boolean;
+  // A morning "good washing weather" reminder.
+  laundryReminderEnabled: boolean;
   // Quiet hours: the day's alerts wait out a night window (rain, storms and warnings still ring).
   quietEnabled: boolean;
   quietFrom: number; // local hour, 0-23
@@ -211,6 +215,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   heatTomorrowEnabled: true,
   windTomorrowEnabled: true,
   stormTomorrowEnabled: true,
+  blackIceEnabled: true,
+  laundryReminderEnabled: false,
   quietEnabled: false,
   quietFrom: 22,
   quietTo: 7,
@@ -255,6 +261,8 @@ const NOTIF_KEYS: Record<keyof NotificationSettings, string> = {
   heatTomorrowEnabled: "settings:notif-heat-tomorrow-enabled",
   windTomorrowEnabled: "settings:notif-wind-tomorrow-enabled",
   stormTomorrowEnabled: "settings:notif-storm-tomorrow-enabled",
+  blackIceEnabled: "settings:notif-ice-enabled",
+  laundryReminderEnabled: "settings:notif-laundry-enabled",
   quietEnabled: "settings:quiet-enabled",
   quietFrom: "settings:quiet-from",
   quietTo: "settings:quiet-to",

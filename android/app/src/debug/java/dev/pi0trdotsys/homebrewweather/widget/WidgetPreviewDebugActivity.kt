@@ -67,6 +67,29 @@ class WidgetPreviewDebugActivity : Activity() {
             return
         }
 
+        // `--es sample <kind>` posts one sample alert (see WeatherNotifier.sendSample) and closes again.
+        intent.getStringExtra("sample")?.let { kind ->
+            if (kind == "pictures") {
+                // the expanded-alert pictures as files, to look at without the shade: files/pictures/<kind>.png
+                val dir = java.io.File(filesDir, "pictures").apply { mkdirs() }
+                for ((name, pair) in listOf(
+                    "frost" to (R.drawable.ic_stat_snow to "-3°"), "heat" to (R.drawable.ic_stat_sun to "34°"),
+                    "wind" to (R.drawable.ic_stat_wind to "68 km/h"), "storm" to (R.drawable.ic_stat_bolt to "STORM"),
+                    "ice" to (R.drawable.ic_stat_snow to "ICE"),
+                )) {
+                    java.io.FileOutputStream(java.io.File(dir, "$name.png")).use {
+                        NotifPicture.render(this, pair.first, pair.second).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                }
+                finish()
+                return
+            }
+            val ok = WeatherNotifier.sendSample(this, kind)
+            android.util.Log.i("HbwSample", "sample $kind posted=$ok")
+            finish()
+            return
+        }
+
         // `--es shot <name>` shows that one README picture in a real window, at (SHOT_LEFT_DP, SHOT_TOP_DP), on
         // black, so it can be screenshotted and cropped (the offscreen export below lets a few text views go
         // missing, which a real window does not).

@@ -141,3 +141,19 @@ export function nowIndex(frames: Frame[], nowSec: number): number {
 export function clampZoom(z: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(z)));
 }
+
+/** The map starts in its dim "night" look from this hour on... */
+export const NIGHT_FROM = 21;
+/** ...until this one in the morning. */
+export const NIGHT_UNTIL = 6;
+
+/** Whether [hour] (0-23) is in the night window; used to pick the radar's look when nobody has chosen one. */
+export function isNightHour(hour: number): boolean {
+  return hour >= NIGHT_FROM || hour < NIGHT_UNTIL;
+}
+
+/** The radar's look: [chosen] is what was saved ("night" / "day"), null when nobody chose, then the clock decides. */
+export function radarLook(chosen: string | null, hour: number): "night" | "day" {
+  if (chosen === "night" || chosen === "day") return chosen;
+  return isNightHour(hour) ? "night" : "day";
+}

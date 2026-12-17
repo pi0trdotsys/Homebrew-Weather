@@ -6,6 +6,7 @@ import {
   TILE,
   VIEW_SPAN,
   baseTileUrl,
+  radarLook,
   clampZoom,
   frameLabel,
   nowIndex,
@@ -79,6 +80,18 @@ export function RadarMap({
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [ready, setReady] = useState(false);
+  // The dim "night" look: saved once chosen, else by the clock (see radarLook).
+  const [look, setLook] = useState<"night" | "day">("day");
+  useEffect(() => {
+    let chosen: string | null = null;
+    try {
+      chosen = localStorage.getItem("hbw:radar-look");
+    } catch {
+      // private mode: the clock decides
+    }
+    setLook(radarLook(chosen, new Date().getHours()));
+  }, []);
+  const night = look === "night";
   const [picked, setPicked] = useState<{ lat: number; lon: number; fx: number; fy: number } | null>(
     null,
   );
@@ -234,8 +247,7 @@ export function RadarMap({
             ...canvasStyle,
             position: "absolute",
             inset: 0,
-            filter:
-              "invert(1) grayscale(1) sepia(1) hue-rotate(62deg) saturate(2.4) brightness(0.55) contrast(1.1)",
+            filter: `invert(1) grayscale(1) sepia(1) hue-rotate(62deg) saturate(2.4) brightness(${night ? 0.28 : 0.55}) contrast(1.1)`,
           }}
           aria-hidden
         />
@@ -243,7 +255,7 @@ export function RadarMap({
           ref={radarRef}
           width={SIZE}
           height={SIZE}
-          style={{ ...canvasStyle, position: "absolute", inset: 0 }}
+          style={{ ...canvasStyle, position: "absolute", inset: 0, opacity: night ? 0.72 : 1 }}
           role="img"
           aria-label={`${name}: radar ${label}`}
         />
@@ -267,6 +279,22 @@ export function RadarMap({
       </div>
 
       <div className="mx-auto flex max-w-[640px] flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className={btn}
+          aria-pressed={night}
+          onClick={() => {
+            const next = night ? "day" : "night";
+            setLook(next);
+            try {
+              localStorage.setItem("hbw:radar-look", next);
+            } catch {
+              // ignore
+            }
+          }}
+        >
+          {night ? t.radarDay : t.radarNight}
+        </button>
         <button type="button" className={btn} onClick={() => setPlaying((p) => !p)}>
           {playing ? t.radarPause : t.radarPlay}
         </button>

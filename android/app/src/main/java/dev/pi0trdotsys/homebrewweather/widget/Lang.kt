@@ -124,6 +124,8 @@ interface Texts {
     fun heatTomorrow(city: String, highC: Int): String
     fun windTomorrow(city: String, gustKmh: Int): String
     fun stormTomorrow(city: String): String
+    fun blackIce(city: String, hour: Int): String
+    fun laundryToday(city: String, from: Int, to: Int): String
     /** What to wear (see [Outfit]) and the evening preview's extras (see [EveningPreview]). */
     fun outfit(level: Outfit.Level): String
     fun tomorrowWarmer(deg: Int): String
@@ -377,6 +379,8 @@ object PlTexts : Texts {
     override fun heatTomorrow(city: String, highC: Int) = "$city: jutro upał do $highC°. Woda, cień, okna otwórz rano"
     override fun windTomorrow(city: String, gustKmh: Int) = "$city: jutro silny wiatr, porywy do $gustKmh km/h. Zabezpiecz balkon i rzeczy na dworze"
     override fun stormTomorrow(city: String) = "$city: jutro burza. Naładuj telefon, odłóż rzeczy z dworu, zaplanuj powrót"
+    override fun blackIce(city: String, hour: Int) = "$city: gołoledź możliwa od $hour:00. Mokre drogi i chodniki zamarzną, uważaj"
+    override fun laundryToday(city: String, from: Int, to: Int) = "$city: dobre okno na pranie na dworze, $from-$to. Nastaw pranie teraz"
     override fun homeShort(tempC: Int) = "dom $tempC°"
     override fun homeAt(place: String, tempC: Int) = "$place: teraz $tempC°"
     override fun frostTomorrow(city: String, lowC: Int) = "$city: jutro rano mróz, do $lowC°. Szyby, auto, rośliny"
@@ -720,6 +724,8 @@ object EnTexts : Texts {
     override fun heatTomorrow(city: String, highC: Int) = "$city: hot tomorrow, up to $highC°. Water, shade, open the windows early"
     override fun windTomorrow(city: String, gustKmh: Int) = "$city: strong wind tomorrow, gusts up to $gustKmh km/h. Secure the balcony and outdoor things"
     override fun stormTomorrow(city: String) = "$city: thunderstorm tomorrow. Charge the phone, bring things in, plan your way home"
+    override fun blackIce(city: String, hour: Int) = "$city: black ice likely from $hour:00. Wet roads and paths will freeze, take care"
+    override fun laundryToday(city: String, from: Int, to: Int) = "$city: a good window to dry washing outside, $from-$to. Start a load now"
     override fun homeShort(tempC: Int) = "home $tempC°"
     override fun homeAt(place: String, tempC: Int) = "$place: $tempC° now"
     override fun frostTomorrow(city: String, lowC: Int) = "$city: frost tomorrow morning, down to $lowC°. Windscreen, car, plants"

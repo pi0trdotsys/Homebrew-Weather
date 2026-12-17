@@ -10,11 +10,12 @@ import dev.pi0trdotsys.homebrewweather.R
 object NotifIcon {
 
     private val HEAT = setOf(2, 17)
-    private val COLD = setOf(3, 16)
+    private val COLD = setOf(3, 16, 22)
 
     /** The drawable for [channelId] and [notificationId]; null keeps the app icon (briefs and previews are about many things). */
     fun forAlert(channelId: String, notificationId: Int): Int? {
         val k = Math.floorMod(notificationId, 100)
+        if (k == 23) return R.drawable.ic_stat_sun // the laundry reminder: dry weather, sun
         return when (channelId) {
             "rain_alerts" -> R.drawable.ic_stat_rain
             "temp_extreme_alerts" -> when (k) {

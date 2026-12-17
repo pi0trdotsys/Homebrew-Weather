@@ -75,6 +75,8 @@ const NOTIFYING: Array<keyof NotificationSettings> = [
   "heatTomorrowEnabled",
   "windTomorrowEnabled",
   "stormTomorrowEnabled",
+  "blackIceEnabled",
+  "laundryReminderEnabled",
   "quietEnabled",
   "radarAlertEnabled",
 ];
@@ -605,6 +607,16 @@ function Settings() {
               label={t.stormTomorrowToggle}
               checked={notif.stormTomorrowEnabled}
               onChange={(v) => patch({ stormTomorrowEnabled: v })}
+            />
+            <Toggle
+              label={t.blackIceToggle}
+              checked={notif.blackIceEnabled}
+              onChange={(v) => patch({ blackIceEnabled: v })}
+            />
+            <Toggle
+              label={t.laundryToggle}
+              checked={notif.laundryReminderEnabled}
+              onChange={(v) => patch({ laundryReminderEnabled: v })}
             />
             <Toggle
               label={t.quietToggle}
