@@ -304,6 +304,16 @@ class OneAlertPerEventTest {
     }
 
     @Test
+    fun `an official warning from the morning does not hide the storm that comes in the evening`() {
+        sky.official = listOf(official("Sk1", "Burze z gradem", "13:00", "23:00"))
+        storm("20:00", "21:00")
+        live("10:10", "13:50")
+        rang(1)
+        live("13:50", "21:30")
+        assertEquals(listOf("Ostrzeżenie IMGW, 1. stopnia: burze z gradem", "Ostrzeżenie: burza"), phone.rang.map { it.title })
+    }
+
+    @Test
     fun `an official warning for the evening does not hide a storm at noon`() {
         sky.official = listOf(official("Sk1", "Burze", "20:00", "23:00"))
         storm("12:00", "13:00")

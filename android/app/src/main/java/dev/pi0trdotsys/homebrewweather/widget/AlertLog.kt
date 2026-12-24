@@ -97,15 +97,18 @@ data class Said(
  * - an alert about something already said there stays home, unless it is worth more ([Rank]);
  * - when it is worth more it rings, and the one it makes out of date leaves the shade.
  *
- * Missing a storm is worse than hearing of it twice, so in doubt it rings: an official warning is held back only by itself,
- * and nothing that was merely seen, or that the system did not show, counts as said.
+ * Missing a storm is worse than hearing of it twice, so in doubt it rings: an official warning is held back only by itself
+ * and does not silence a storm for long, and nothing that was merely seen, or that the system did not show, counts as said.
  *
  * The object is also the lock: a check and what it posts happen under it, so two refreshes at once cannot both find an alert
  * unsaid. Nothing slow (no network) may run inside. The rules are pure; see AlertLogTest and OneAlertPerEventTest.
  */
 object AlertLog {
 
-    /** Said this recently, it is fresh in mind: an alert for a trip need not ring for it, and the brief leaves it out. */
+    /**
+     * Said this recently, it is fresh in mind: an alert for a trip need not ring for it, the brief leaves it out, and a storm in
+     * an official warning's hours is no news.
+     */
     const val RECENT_MS = 3 * HOUR_MS
 
     /** Gusts this much stronger than what was said are news again. */
@@ -149,6 +152,8 @@ object AlertLog {
             !(if (itsRain) old.meets(news, slackMs = 0L) else old.meets(news)) -> false
             // Asked for on purpose, and timed: only what was said just now can stand in for it.
             news.rank == Rank.TRIP -> now - said.at <= RECENT_MS
+            // "Storms from noon to eleven", read out in the morning, does not say that one is coming at eight.
+            old.rank == Rank.OFFICIAL && news.rank > Rank.TRIP && news.topic in setOf(Topic.STORM, Topic.HAIL) -> now - said.at <= RECENT_MS
             else -> old.rank >= news.rank && strongEnough(old, news)
         }
     }

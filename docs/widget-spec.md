@@ -719,6 +719,8 @@ co już powiedziano o tym miejscu i tej porze:
   wtedy z listy powiadomień;
 - oficjalne ostrzeżenie zatrzymuje wyłącznie ono samo, już raz pokazane. W razie
   wątpliwości alert dzwoni; to, czego system nie pokazał, nie liczy się jako powiedziane;
+- oficjalne ostrzeżenie o burzach obejmuje wiele godzin, więc burzę z prognozy albo z radaru
+  zastępuje tylko przez trzy godziny od pokazania (`RECENT_MS`); późniejsza dzwoni osobno;
 - deszcz dzwoni **w karcie odliczania**, więc na liście jest jeden wpis. Po minucie karta
   odlicza dalej po cichu. Zsunięta z ekranu nie wraca do końca tego deszczu;
 - opady i burze oddalone o mniej niż godzinę to jedno zdarzenie; `AlertLog.follow`
