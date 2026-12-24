@@ -74,16 +74,14 @@ class FrostTomorrowTest {
 
     @Test
     fun `no two alerts of a place share a notification id`() {
-        // every "scope * 100 + N" in the notifier, grouped by N with the channel it posts to: the same N may be reused only by
-        // the alerts that deliberately replace one another (rain soon and rain stop), never by two different ones
+        val slots = WeatherNotifier.Slot.entries
+        assertEquals(slots.map { it.name }.toString(), slots.size, slots.map { it.number }.toSet().size)
+        // official warnings take the numbers from theirs up, and the next place's begin a hundred further
+        assertEquals(WeatherNotifier.Slot.OFFICIAL, slots.maxByOrNull { it.number })
+        assertTrue(slots.all { it.number in 1..99 })
+        // every alert is posted through its slot: a bare number in the notifier could be anybody's
         val src = java.io.File("src/main/java/dev/pi0trdotsys/homebrewweather/widget/WeatherNotifier.kt").readText()
-        val byId = Regex("scope \\* 100 \\+ (\\d+), (CHANNEL_[A-Z_]+)").findAll(src)
-            .groupBy({ it.groupValues[1].toInt() }, { it.groupValues[2] })
-        for ((id, channels) in byId) {
-            if (id > 15) assertEquals("id $id is used once", 1, channels.size)
-        }
-        assertTrue("the tomorrow warnings kept off 14 and 15", byId[14].orEmpty().none { it == "CHANNEL_TEMP_EXTREME" })
-        assertTrue("the tomorrow warnings kept off 15", byId[15].orEmpty().none { it == "CHANNEL_TEMP_EXTREME" })
+        assertTrue(Regex("scope \\* 100 \\+ (?!100)\\d").findAll(src).none())
     }
 
     @Test

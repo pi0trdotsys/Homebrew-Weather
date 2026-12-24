@@ -202,7 +202,7 @@ object RainWindow {
         return if (known.isEmpty()) Double.NaN to Double.NaN else known.sum() to known.max()
     }
 
-    private fun severest(codes: List<Int>): Kind = when {
+    internal fun severest(codes: List<Int>): Kind = when {
         codes.any { Wmo.wmoToKind(it) == "thunder" } -> Kind.THUNDER
         codes.any { Wmo.wmoToKind(it) == "snow" } -> Kind.SNOW
         else -> Kind.RAIN

@@ -108,7 +108,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         // later, from the then-current options, so the widget never stays on the footprint of the other orientation.
         settleHandler.postDelayed({
             try {
-                refreshWidget(context, appWidgetManager, appWidgetId, announce = false)
+                refreshWidget(context, appWidgetManager, appWidgetId)
             } catch (e: Exception) {
                 // best-effort
             }
@@ -1240,7 +1240,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val grid = Terrain.cached(context, city.lat, city.lon)
                 if (grid == null) {
                     Terrain.request(context, city.lat, city.lon) {
-                        refreshWidget(context, AppWidgetManager.getInstance(context), appWidgetId, announce = false)
+                        refreshWidget(context, AppWidgetManager.getInstance(context), appWidgetId)
                     }
                 }
                 val primaryRes = if (theme == WidgetTheme.AUTO_HEALTH) {
@@ -1277,7 +1277,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 // Where it is raining around the place; fetched behind the render, which redraws when it lands.
                 val radar = RadarBackdrop.cached(context, city.lat, city.lon)
                 RadarBackdrop.request(context, city.lat, city.lon) {
-                    refreshWidget(context, AppWidgetManager.getInstance(context), appWidgetId, announce = false)
+                    refreshWidget(context, AppWidgetManager.getInstance(context), appWidgetId)
                 }
                 if (radar != null) {
                     rv.setImageViewBitmap(

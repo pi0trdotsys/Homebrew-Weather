@@ -80,21 +80,30 @@ object ImgwWarnings {
     /** "2026-11-18 19:00:00" to "2026-11-18T19:00". */
     private fun localIso(feedTime: String): String = feedTime.trim().replace(' ', 'T').take(16)
 
-    /**
-     * The kind of derived warning an official one is the same hazard as, or null
-     * for the ones with no counterpart (frost, fog, snow...). Used to keep a derived
-     * notification from arriving beside the official one about the same thing.
-     */
-    fun kindOf(event: String): SevereWeather.Kind? {
+    /** What the warning is about, for telling whether another alert has already spoken of it ([AlertLog]). */
+    fun topicOf(event: String): Topic {
         val e = event.lowercase()
         return when {
-            "burz" in e && "grad" in e -> SevereWeather.Kind.HAIL
-            "burz" in e -> SevereWeather.Kind.STORM
-            "wiatr" in e -> SevereWeather.Kind.WIND
-            "upał" in e -> SevereWeather.Kind.HEAT
-            else -> null
+            "burz" in e -> Topic.STORM
+            "wiatr" in e -> Topic.WIND
+            "upał" in e -> Topic.HEAT
+            "mgł" in e -> Topic.FOG
+            "oblodz" in e || "gołoled" in e || "marzn" in e -> Topic.ICE
+            "mróz" in e || "przymroz" in e -> Topic.COLD
+            else -> Topic.OTHER
         }
     }
+
+    private val HAIL = Regex("""\bgrad(u|em|zie|obici\w*)?\b""")
+    private val GUST = Regex("""(\d{2,3})\s*km/h""")
+
+    fun speaksOfHail(w: WeatherApi.OfficialWarning): Boolean = HAIL.containsMatchIn("${w.event} ${w.text}".lowercase())
+
+    /** The strongest gust the text names ("porywy wiatru do 70 km/h"), or null. */
+    fun gustKmh(w: WeatherApi.OfficialWarning): Int? = GUST.findAll(w.text).mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull()
+
+    /** Which warning this is. IMGW numbers them; one without a number is known by what it says. */
+    fun keyOf(w: WeatherApi.OfficialWarning): String = w.id.ifBlank { "${w.event}|${w.from}|${w.to}" }
 
     /**
      * The official warnings for the place at ([lat], [lon]): an empty list outside

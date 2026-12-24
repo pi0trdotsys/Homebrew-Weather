@@ -707,6 +707,33 @@ w bieżącej lub następnej godzinie. Wyzwalany na zboczu, nie per okno: okno �
 teraz" dostaje co godzinę nowy start, więc klucz po oknie wysyłałby powiadomienie
 co godzinę przez cały deszcz. Brief wyłączony = osobne alerty jak wcześniej.
 
+**Jedno zdarzenie, jedno powiadomienie (2026-12-24).** Każdy alert ma swój warunek
+i swoją pamięć „już wysłany”, osobno dla każdego widgetu. O jednym deszczu mówiły więc
+prognoza, radar, alert o dojeździe i karta odliczania, a drugi widget z tym samym miastem
+powtarzał wszystko od nowa. Teraz każdy alert, zanim wyjdzie, sprawdza w `AlertLog`,
+co już powiedziano o tym miejscu i tej porze:
+
+- wpis to temat (`Topic`), waga (`Rank`), godziny od–do, miejsce i numer powiadomienia;
+  jest jeden dla wszystkich widgetów i źródeł;
+- drugi alert o tym samym dzwoni tylko wtedy, gdy jest ważniejszy, a mniej ważny znika
+  wtedy z listy powiadomień;
+- oficjalne ostrzeżenie zatrzymuje wyłącznie ono samo, już raz pokazane. W razie
+  wątpliwości alert dzwoni; to, czego system nie pokazał, nie liczy się jako powiedziane;
+- deszcz dzwoni **w karcie odliczania**, więc na liście jest jeden wpis. Po minucie karta
+  odlicza dalej po cichu. Zsunięta z ekranu nie wraca do końca tego deszczu;
+- opady i burze oddalone o mniej niż godzinę to jedno zdarzenie; `AlertLog.follow`
+  wydłuża i skraca wpis razem z prognozą;
+- „tu jestem” i to samo miasto z listy to jedno miejsce (`AlertLog.samePlace`).
+
+Świadomie zostają dwa wpisy: przy burzy ostrzeżenie i cicha karta odliczania, a także
+wieczorne „jutro burza” i ostrzeżenie następnego dnia.
+
+Numer powiadomienia to `scope * 100 + Slot.number`; każdy alert ma własną pozycję
+w `WeatherNotifier.Slot` (wcześniej alert o dojeździe i ostrzeżenie o burzy miały ten
+sam numer i jeden kasował drugi). Nowy alert: pozycja w `Slot`, godziny z `AlertTimes`,
+wysyłka przez `tell` albo `tellRain`. Testy: `OneAlertPerEventTest` (dzień pogody na
+prawdziwych regułach) i `AlertLogTest` (same reguły).
+
 ### 10.6 Ton aplikacji (`Tone.kt`, `settings:tone`)
 
 `clean` / `sigma` / `rude` (domyślnie `rude` = zachowanie sprzed zmiany). Steruje

@@ -46,11 +46,25 @@ import kotlin.math.roundToInt
  * With the brief switched off in settings, the separate alerts come back
  * exactly as before — nothing that was configurable has stopped being so.
  *
+ * ## One event, one notification
+ *
+ * Each check decides whether its alert is due, for one widget and one place.
+ * Whether it is still news is [AlertLog]'s to say: everything goes out through
+ * [tell], so of the radar, the forecast, the met office, the trip to work and a
+ * second widget with the same town only the first to speak of something rings,
+ * or one that is worth more. Rain rings in the countdown card, where there is
+ * one, instead of lying beside it ([tellRain]).
+ *
  * All settings are read live from the shared "CapacitorStorage" prefs file
  * (see [CapacitorStorage]); dedupe state lives in [NotifStatePrefs]. Wording
  * follows the app-wide [Tone] and [Lang].
  */
 object WeatherNotifier {
+
+    /** The phone the alerts go to: its clock and its notification shade. Tests put a recording here. */
+    @Volatile
+    internal var system: AlertSystem = AndroidAlertSystem
+
     private const val CHANNEL_RAIN = "rain_alerts"
     private const val CHANNEL_BRIEF = "morning_brief"
     private const val CHANNEL_EVENING = "evening_preview"
@@ -60,6 +74,45 @@ object WeatherNotifier {
     private const val CHANNEL_UV = "uv_alerts"
     private const val CHANNEL_GUST = "gust_alerts"
     private const val CHANNEL_SEVERE = "severe_alerts"
+
+    /**
+     * The alerts a place can have, each with a number of its own. A notification's id is `scope * 100 + number`, so two
+     * alerts with one number would replace each other in the shade, as the trip to work once could a storm warning.
+     */
+    internal enum class Slot(val number: Int, val channelId: String) {
+        RAIN_SOON(1, CHANNEL_RAIN),
+        HIGH(2, CHANNEL_TEMP_EXTREME),
+        LOW(3, CHANNEL_TEMP_EXTREME),
+        SWING(4, CHANNEL_TEMP_SWING),
+        AQI(5, CHANNEL_AQI),
+        BRIEF(6, CHANNEL_BRIEF),
+        RAIN_STOP(7, CHANNEL_RAIN),
+        EVENING(8, CHANNEL_EVENING),
+        HAIL(10, CHANNEL_SEVERE),
+        STORM(11, CHANNEL_SEVERE),
+        WIND(12, CHANNEL_SEVERE),
+        HEAT(13, CHANNEL_SEVERE),
+        UV(14, CHANNEL_UV),
+        GUST(15, CHANNEL_GUST),
+        FROST(16, CHANNEL_TEMP_EXTREME),
+        HEAT_TOMORROW(17, CHANNEL_TEMP_EXTREME),
+        WIND_TOMORROW(18, CHANNEL_GUST),
+        COMMUTE_BACK(19, CHANNEL_RAIN),
+        STORM_TOMORROW(21, CHANNEL_SEVERE),
+        BLACK_ICE(22, CHANNEL_TEMP_EXTREME),
+        LAUNDRY(23, CHANNEL_BRIEF),
+        FOG(24, CHANNEL_SEVERE),
+        POLLEN(25, CHANNEL_AQI),
+        RADAR_STORM(26, CHANNEL_SEVERE),
+        COMMUTE(27, CHANNEL_RAIN),
+        SMOG(28, CHANNEL_AQI),
+        RADAR_RAIN(29, CHANNEL_RAIN),
+
+        /** Official warnings take this number and those above it, one each. */
+        OFFICIAL(40, CHANNEL_SEVERE);
+
+        fun id(scope: Int): Int = scope * 100 + number
+    }
 
     /** How close a rain window has to be to warn about it: the current hour
      * or the next one, i.e. roughly a 0-2 hour heads-up. */
@@ -77,7 +130,11 @@ object WeatherNotifier {
     /** Local hours a UV alert may go out in: from the morning, until the sun is past its worst. */
     private val UV_ALERT_HOURS = 6..16
 
-    private fun todayIso(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    private fun todayIso(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(system.now()))
+
+    private fun clock(): Calendar = Calendar.getInstance().apply { timeInMillis = system.now() }
+
+    private fun hourNow(): Int = clock().get(Calendar.HOUR_OF_DAY)
 
     /** Creating a channel that exists updates its name and description, so
      * this also relabels them when the language changes. */
@@ -113,59 +170,127 @@ object WeatherNotifier {
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    private fun notify(
-        context: Context,
-        notificationId: Int,
-        channelId: String,
-        title: String,
-        text: String,
-        expanded: String? = null,
-        city: WidgetCity? = null,
-        priority: Int = NotificationCompat.PRIORITY_DEFAULT,
-        figure: String? = null,
-    ) {
+    /** Draws [alert] and hands it to the system. The rules reach it through [system]; only samples and tests come here directly. */
+    internal fun show(context: Context, alert: Alert) {
         try {
             // Opening a notification opens the app on the city it's about,
             // same as tapping the widget (see MainActivity).
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                if (city != null) {
-                    putExtra(MainActivity.EXTRA_CITY_LAT, city.lat)
-                    putExtra(MainActivity.EXTRA_CITY_LON, city.lon)
-                    putExtra(MainActivity.EXTRA_CITY_NAME, city.name)
-                    putExtra(MainActivity.EXTRA_CITY_LIVE, city.isLive)
-                }
+                putExtra(MainActivity.EXTRA_CITY_LAT, alert.city.lat)
+                putExtra(MainActivity.EXTRA_CITY_LON, alert.city.lon)
+                putExtra(MainActivity.EXTRA_CITY_NAME, alert.city.name)
+                putExtra(MainActivity.EXTRA_CITY_LIVE, alert.city.isLive)
             }
             val pending = PendingIntent.getActivity(
                 context,
-                notificationId,
+                alert.id,
                 openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val builder = NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(NotifIcon.forAlert(channelId, notificationId) ?: R.mipmap.ic_launcher)
-                .setContentTitle(title)
-                .setContentText(text)
+            val icon = NotifIcon.forAlert(alert.channelId, alert.id)
+            val builder = NotificationCompat.Builder(context, alert.channelId)
+                .setSmallIcon(icon ?: R.mipmap.ic_launcher)
+                .setContentTitle(alert.title)
+                .setContentText(alert.text)
                 .setAutoCancel(true)
                 .setContentIntent(pending)
-                .setPriority(priority)
-            val icon = NotifIcon.forAlert(channelId, notificationId)
-            if (figure != null && icon != null) {
+                .setPriority(alert.priority)
+                .setSilent(alert.quiet)
+            if (alert.figure != null && icon != null) {
                 // an expanded alert gets a drawn picture of the phenomenon and its figure, with the sentence under it
                 builder.setStyle(
                     NotificationCompat.BigPictureStyle()
-                        .bigPicture(NotifPicture.render(context, icon, figure))
-                        .setSummaryText(expanded ?: text),
+                        .bigPicture(NotifPicture.render(context, icon, alert.figure))
+                        .setSummaryText(alert.expanded ?: alert.text),
                 )
-            } else if (expanded != null && expanded != text) {
-                builder.setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
+            } else if (alert.expanded != null && alert.expanded != alert.text) {
+                builder.setStyle(NotificationCompat.BigTextStyle().bigText(alert.expanded))
             }
-            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+            NotificationManagerCompat.from(context).notify(alert.id, builder.build())
         } catch (e: SecurityException) {
             // Permission revoked between the areNotificationsEnabled() check and here
             // (or on some OEM skins that fib about it) — never let a notification
             // crash the widget/worker.
         }
+    }
+
+    /** Whether any of [news] about [city] has yet to be said. */
+    private fun isNews(context: Context, city: WidgetCity, news: List<News>): Boolean =
+        AlertLog.load(context).let { log -> news.any { !AlertLog.isOldNews(log, it, city, system.now()) } }
+
+    /**
+     * Sends one alert, unless it is old news or its channel is switched off in the system. With the lock on [AlertLog] held,
+     * like everything below. Returns whether it went out.
+     */
+    private fun tell(
+        context: Context,
+        scope: Int,
+        slot: Slot,
+        city: WidgetCity,
+        news: List<News>,
+        text: String,
+        title: String = titleFor(city),
+        expanded: String? = null,
+        priority: Int = NotificationCompat.PRIORITY_DEFAULT,
+        figure: String? = null,
+        id: Int = slot.id(scope),
+        listed: Set<String> = emptySet(),
+    ): Boolean {
+        if (!isNews(context, city, news) || !system.open(context, slot.channelId)) return false
+        send(context, Alert(id, slot.channelId, title, text, city, expanded, priority, figure), news, listed = listed)
+        return true
+    }
+
+    private fun tell(context: Context, scope: Int, slot: Slot, city: WidgetCity, news: News, text: String, figure: String? = null): Boolean =
+        tell(context, scope, slot, city, listOf(news), text, figure = figure)
+
+    /** Posts [alert], takes what it makes out of date out of the shade, and writes down that its [news] has been said. */
+    private fun send(
+        context: Context, alert: Alert, news: List<News>,
+        note: String? = null, tail: String? = null, listed: Set<String> = emptySet(),
+    ) {
+        val now = system.now()
+        val log = AlertLog.load(context)
+        val gone = AlertLog.outdatedBy(log, news, alert.city, now, listed)
+        // The countdown card goes by itself, when there is nothing left to count to.
+        gone.map { it.id }.distinct().filter { it != alert.id && it != LiveNotifications.ID_LIVE_RAIN }.forEach { system.cancel(context, it) }
+        system.post(context, alert)
+        AlertLog.save(context, AlertLog.after(log, news, alert.city, now, alert.id, gone, note, tail))
+    }
+
+    /**
+     * Sends an alert about rain. It rings in the countdown card, which is about that same rain
+     * ([LiveNotifications.LiveRain]), so there is one entry in the shade and not two. With the card off, swiped away or busy
+     * with another place, and for a place no widget [shown] right now shows, it is a notification of its own.
+     *
+     * [inCard] gives the title and the text there; [note] and [tail] are what the card goes on showing afterwards.
+     */
+    private fun tellRain(
+        context: Context,
+        scope: Int,
+        slot: Slot,
+        city: WidgetCity,
+        weather: WeatherApi.WeatherData,
+        news: News,
+        shown: Boolean,
+        text: String,
+        inCard: (LiveNotifications.LiveRain.Plan) -> Pair<String, String>,
+        note: String? = null,
+        tail: String? = null,
+        quiet: Boolean = false,
+    ) {
+        if (!system.open(context, slot.channelId)) return
+        fun withTail(line: String) = tail?.let { "$line\n\n$it" }
+        val plan = if (shown) LiveNotifications.LiveRain.planFor(context, city, weather) else null
+        val alert = if (plan != null) {
+            val (title, line) = inCard(plan)
+            val channel = if (quiet) LiveNotifications.CHANNEL_LIVE_RAIN else slot.channelId
+            Alert(LiveNotifications.ID_LIVE_RAIN, channel, title, line, city, withTail(line), card = plan, quiet = quiet)
+        } else {
+            Alert(slot.id(scope), slot.channelId, titleFor(city), text, city, withTail(text), quiet = quiet)
+        }
+        send(context, alert, listOf(news), note, tail)
     }
 
     private fun titleFor(city: WidgetCity) = "Homebrew Weather — ${city.name}"
@@ -195,21 +320,51 @@ object WeatherNotifier {
         weather: WeatherApi.WeatherData,
         criticalOnly: Boolean = false,
     ) {
-        if (!hasPermission(context)) return
-        val lang = CapacitorStorage.lang(context)
-        val texts = lang.texts
+        if (!system.allowed(context)) return
+        val texts = CapacitorStorage.lang(context).texts
         ensureChannels(context, texts)
         val tone = CapacitorStorage.tone(context)
         val scope = scopeOf(appWidgetId, city)
-        checkSevere(context, scope, city, weather, texts)
-        checkRainSoon(context, scope, city, weather, tone, texts)
-        if (CapacitorStorage.radarAlertEnabled(context)) checkRadar(context, scope, city, texts)
-        checkRainStop(context, scope, city, weather, texts)
-        if (criticalOnly) return
-        // Quiet hours hold back everything below; the checks above (rain, storms, official warnings) still ring.
-        if (CapacitorStorage.quietEnabled(context) &&
-            QuietHours.isQuiet(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), CapacitorStorage.quietFrom(context), CapacitorStorage.quietTo(context))
-        ) return
+        // Quiet hours hold back everything but rain about to fall, storms and official warnings: those still ring.
+        val quiet = CapacitorStorage.quietEnabled(context) &&
+            QuietHours.isQuiet(hourNow(), CapacitorStorage.quietFrom(context), CapacitorStorage.quietTo(context))
+        // One refresh at a time: two at once would each find the same alert unsaid, and both would send it.
+        synchronized(AlertLog) {
+            val rain = followWeather(context, city, weather)
+            checkSevere(context, scope, city, weather, texts)
+            // Before the other rain alerts: that it rains at the time of the trip says more than that it rains.
+            if (!criticalOnly && !quiet && CapacitorStorage.commuteEnabled(context)) {
+                checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteWindow(context), back = false)
+                if (CapacitorStorage.commuteBackEnabled(context)) {
+                    checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteBackWindow(context), back = true)
+                }
+            }
+            checkRainSoon(context, scope, city, weather, rain, tone, texts, shown = !criticalOnly)
+        }
+        val radar = CapacitorStorage.radarAlertEnabled(context)
+        // The radar's pictures come over the network. Neither a warning nor another refresh waits for them.
+        if (radar && (radarRainDue(context, scope) || radarStormDue(context, scope))) {
+            RadarBackdrop.refreshBlocking(context, city.lat, city.lon, system.now())
+        }
+        synchronized(AlertLog) {
+            if (radar) checkRadar(context, scope, city, weather, texts, shown = !criticalOnly)
+            checkRainStop(context, scope, city, weather, texts, shown = !criticalOnly)
+            if (!criticalOnly && !quiet) checkDaily(context, scope, city, weather, tone, texts)
+        }
+    }
+
+    /** Brings what [AlertLog] knows of the rain and the storms at [city] in step with the new forecast. Returns the rain in sight. */
+    private fun followWeather(context: Context, city: WidgetCity, weather: WeatherApi.WeatherData): RainSpell? {
+        val now = system.now()
+        val rain = AlertTimes.rain(weather, now)
+        var log = AlertLog.follow(AlertLog.load(context), city, Topic.STORM, AlertTimes.storm(weather, now), now)
+        log = AlertLog.follow(log, city, Topic.RAIN, rain?.news, now)
+        AlertLog.save(context, AlertLog.withRainOf(log, city, rain?.news, now))
+        return rain
+    }
+
+    /** The alerts that come at most once a day, and only for the place on show. */
+    private fun checkDaily(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, tone: Tone, texts: Texts) {
         if (CapacitorStorage.briefEnabled(context)) {
             checkBrief(context, scope, city, weather, tone, texts)
         } else {
@@ -228,19 +383,13 @@ object WeatherNotifier {
         if (CapacitorStorage.fogAlertEnabled(context)) checkFog(context, scope, city, weather, texts)
         if (CapacitorStorage.pollenAllergens(context) != 0) checkPollenAlert(context, scope, city, weather, texts)
         if (CapacitorStorage.laundryReminderEnabled(context)) checkLaundry(context, scope, city, weather, texts)
-        if (CapacitorStorage.commuteEnabled(context)) {
-            checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteWindow(context), back = false)
-            if (CapacitorStorage.commuteBackEnabled(context)) {
-                checkCommute(context, scope, city, weather, texts, CapacitorStorage.commuteBackWindow(context), back = true)
-            }
-        }
         if (CapacitorStorage.smogAlertEnabled(context) && CapacitorStorage.smogEnabled(context)) checkSmog(context, scope, city, weather, texts)
     }
 
     private fun checkFrost(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
-            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            hourNow = hourNow(),
             eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastFrostDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
@@ -248,21 +397,24 @@ object WeatherNotifier {
         if (!due) return
         val low = FrostTomorrow.lowIfFrost(weather) ?: return
         NotifStatePrefs.setFrostDate(context, scope, today)
-        notify(context, scope * 100 + 16, CHANNEL_TEMP_EXTREME, titleFor(city), texts.frostTomorrow(city.name, low), city = city, figure = "$low°")
+        val news = AlertTimes.tomorrow(Topic.COLD, weather, system.now()) { it.temperature < FrostTomorrow.BELOW_C }
+        tell(context, scope, Slot.FROST, city, news, texts.frostTomorrow(city.name, low), figure = "$low°")
     }
 
     private fun checkHeatTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
-            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            hourNow = hourNow(),
             eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastHeatDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
         if (!due) return
-        val high = HeatTomorrow.highIfHot(weather, CapacitorStorage.highThreshold(context)) ?: return
+        val threshold = CapacitorStorage.highThreshold(context)
+        val high = HeatTomorrow.highIfHot(weather, threshold) ?: return
         NotifStatePrefs.setHeatDate(context, scope, today)
-        notify(context, scope * 100 + 17, CHANNEL_TEMP_EXTREME, titleFor(city), texts.heatTomorrow(city.name, high), city = city, figure = "$high°")
+        val news = AlertTimes.tomorrow(Topic.HEAT, weather, system.now()) { it.temperature >= threshold }
+        tell(context, scope, Slot.HEAT_TOMORROW, city, news, texts.heatTomorrow(city.name, high), figure = "$high°")
     }
 
     /** One warning a day when wet roads are forecast to freeze in the next hours ([BlackIce]). */
@@ -271,67 +423,66 @@ object WeatherNotifier {
         if (NotifStatePrefs.lastIceDate(context, scope) == today) return
         val hour = BlackIce.risk(weather.hourly) ?: return
         NotifStatePrefs.setIceDate(context, scope, today)
-        // 22: 1-21 of a place are taken (see the notify calls and the id test)
-        notify(context, scope * 100 + 22, CHANNEL_TEMP_EXTREME, titleFor(city), texts.blackIce(city.name, hour), city = city, figure = "ICE")
+        tell(context, scope, Slot.BLACK_ICE, city, AlertTimes.ice(weather, system.now(), hour), texts.blackIce(city.name, hour), figure = "ICE")
     }
 
     /** One warning a morning when thick fog is forecast ([FogMorning]). */
     private fun checkFog(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
         if (NotifStatePrefs.lastFogDate(context, scope) == today) return
-        val w = FogMorning.window(weather.hourly, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) ?: return
+        val w = FogMorning.window(weather.hourly, hourNow()) ?: return
         NotifStatePrefs.setFogDate(context, scope, today)
-        // 24: 1-23 of a place are taken (see the notify calls and the id test)
-        notify(context, scope * 100 + 24, CHANNEL_SEVERE, titleFor(city), texts.fogMorning(city.name, w.last), city = city)
+        tell(context, scope, Slot.FOG, city, AlertTimes.fog(system.now(), w.last), texts.fogMorning(city.name, w.last))
     }
 
     /** One alert a morning when a pollen kind the user chose is high ([PollenAlert]). */
     private fun checkPollenAlert(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
         if (NotifStatePrefs.lastPollenAlertDate(context, scope) == today) return
-        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        if (hour !in LaundryToday.FROM_HOUR..LaundryToday.TO_HOUR) return
+        if (hourNow() !in LaundryToday.FROM_HOUR..LaundryToday.TO_HOUR) return
         val hit = PollenAlert.top(weather.pollen, CapacitorStorage.pollenAllergens(context)) ?: return
         NotifStatePrefs.setPollenAlertDate(context, scope, today)
-        notify(context, scope * 100 + 25, CHANNEL_AQI, titleFor(city), texts.pollenAlert(city.name, texts.pollenName(hit.species), hit.grains, hit.veryHigh), city = city)
+        val text = texts.pollenAlert(city.name, texts.pollenName(hit.species), hit.grains, hit.veryHigh)
+        tell(context, scope, Slot.POLLEN, city, AlertTimes.today(Topic.POLLEN, system.now()), text)
     }
 
     /** One reminder a morning when today has a good stretch for drying washing outside ([LaundryToday]). */
     private fun checkLaundry(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
         if (NotifStatePrefs.lastLaundryDate(context, scope) == today) return
-        val w = LaundryToday.window(weather.hourly, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) ?: return
+        val w = LaundryToday.window(weather.hourly, hourNow()) ?: return
         NotifStatePrefs.setLaundryDate(context, scope, today)
-        notify(context, scope * 100 + 23, CHANNEL_BRIEF, titleFor(city), texts.laundryToday(city.name, w.from, w.to), city = city)
+        tell(context, scope, Slot.LAUNDRY, city, AlertTimes.today(Topic.LAUNDRY, system.now()), texts.laundryToday(city.name, w.from, w.to))
     }
 
     private fun checkStormTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
-            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            hourNow = hourNow(),
             eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastStormTomorrowDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
         if (!due || !StormTomorrow.expected(weather)) return
         NotifStatePrefs.setStormTomorrowDate(context, scope, today)
-        // 21: 1-20 of a place are taken (see the notify calls and the id test)
-        notify(context, scope * 100 + 21, CHANNEL_SEVERE, titleFor(city), texts.stormTomorrow(city.name), city = city, figure = "STORM")
+        val news = AlertTimes.tomorrow(Topic.STORM, weather, system.now()) { StormTomorrow.isStorm(it.weatherCode) }
+        tell(context, scope, Slot.STORM_TOMORROW, city, news, texts.stormTomorrow(city.name), figure = "STORM")
     }
 
     private fun checkWindTomorrow(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts) {
         val today = todayIso()
         val due = FrostTomorrow.isDue(
-            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            hourNow = hourNow(),
             eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastWindTomorrowDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
         if (!due) return
-        val gust = WindTomorrow.gustIfStrong(weather, CapacitorStorage.gustThreshold(context)) ?: return
+        val threshold = CapacitorStorage.gustThreshold(context)
+        val gust = WindTomorrow.gustIfStrong(weather, threshold) ?: return
         NotifStatePrefs.setWindTomorrowDate(context, scope, today)
-        // 18: the ids 1-17 of a place are taken (see the notify calls above); the "tomorrow" warnings must not overwrite the others
-        notify(context, scope * 100 + 18, CHANNEL_GUST, titleFor(city), texts.windTomorrow(city.name, gust), city = city, figure = "$gust km/h")
+        val news = AlertTimes.tomorrow(Topic.WIND, weather, system.now()) { it.windGustKmh >= threshold }.copy(gustKmh = gust)
+        tell(context, scope, Slot.WIND_TOMORROW, city, news, texts.windTomorrow(city.name, gust), figure = "$gust km/h")
     }
 
     /** Within this many minutes of the radar's ETA the heads-up is worth sending; further off it is just weather. */
@@ -340,16 +491,22 @@ object WeatherNotifier {
     private const val RADAR_STORM_WITHIN_MIN = 60
     private const val RADAR_STORM_COOLDOWN_MS = 3 * 60 * 60_000L
 
+    private fun radarRainDue(context: Context, scope: Int): Boolean =
+        system.now() - NotifStatePrefs.lastRadarAlertAt(context, scope) >= RADAR_ALERT_COOLDOWN_MS
+
+    private fun radarStormDue(context: Context, scope: Int): Boolean =
+        system.now() - NotifStatePrefs.lastRadarStormAt(context, scope) >= RADAR_STORM_COOLDOWN_MS
+
     /**
      * A heads-up when the radar's own motion says rain reaches the place soon ([RadarNowcast]), next to the forecast-based one.
-     * Off unless chosen; at most one per 90 minutes. It adds a second opinion, so it also fires when the forecast says dry.
+     * Off unless chosen; at most one per 90 minutes. It adds a second opinion, so it also fires when the forecast says dry;
+     * rain that has been announced already it does not announce again. Reads the pictures [evaluate] has just fetched.
      */
-    private fun checkRadar(context: Context, scope: Int, city: WidgetCity, texts: Texts) {
-        val now = System.currentTimeMillis()
-        val rainDue = now - NotifStatePrefs.lastRadarAlertAt(context, scope) >= RADAR_ALERT_COOLDOWN_MS
-        val stormDue = now - NotifStatePrefs.lastRadarStormAt(context, scope) >= RADAR_STORM_COOLDOWN_MS
+    private fun checkRadar(context: Context, scope: Int, city: WidgetCity, weather: WeatherApi.WeatherData, texts: Texts, shown: Boolean) {
+        val now = system.now()
+        val rainDue = radarRainDue(context, scope)
+        val stormDue = radarStormDue(context, scope)
         if (!rainDue && !stormDue) return
-        RadarBackdrop.refreshBlocking(context, city.lat, city.lon, now)
         val (cur, prev) = RadarBackdrop.cachedPair(context, city.lat, city.lon, now) ?: return
         if (prev == null) return
         // a heavy core on its way is the more urgent news, so it is looked at first and says it instead of the plain rain
@@ -361,8 +518,10 @@ object WeatherNotifier {
             if (minutes != null && minutes <= RADAR_STORM_WITHIN_MIN) {
                 NotifStatePrefs.setRadarStormAt(context, scope, now)
                 NotifStatePrefs.setRadarAlertAt(context, scope, now)
-                // 26: 1-25 of a place are taken (see the notify calls and the id test)
-                notify(context, scope * 100 + 26, CHANNEL_SEVERE, titleFor(city), texts.radarStorm(city.name, minutes.coerceAtLeast(10)), city = city)
+                tell(
+                    context, scope, Slot.RADAR_STORM, city, AlertTimes.radar(minutes, storm = true, now),
+                    texts.radarStorm(city.name, minutes.coerceAtLeast(10)),
+                )
                 return
             }
         }
@@ -371,7 +530,10 @@ object WeatherNotifier {
         val minutes = RadarNowcast.minutesUntilRain(cur.cells, shift) ?: return
         if (minutes > RADAR_ALERT_WITHIN_MIN) return
         NotifStatePrefs.setRadarAlertAt(context, scope, now)
-        notify(context, scope * 100 + 13, CHANNEL_RAIN, titleFor(city), texts.radarSoon(city.name, minutes.coerceAtLeast(10)), city = city)
+        val news = AlertTimes.radar(minutes, storm = false, now)
+        if (!isNews(context, city, listOf(news))) return
+        val text = texts.radarSoon(city.name, minutes.coerceAtLeast(10))
+        tellRain(context, scope, Slot.RADAR_RAIN, city, weather, news, shown, text, { LiveNotifications.LiveRain.title(it, texts) to text })
     }
 
     /** Once a day, when the nearest station calls the air bad in the heating season ([Smog.alertDue]). */
@@ -384,14 +546,17 @@ object WeatherNotifier {
     ) {
         val today = todayIso()
         val reading = weather.smog
-        if (!Smog.alertDue(reading, Calendar.getInstance().get(Calendar.MONTH) + 1, NotifStatePrefs.lastSmogDate(context, scope) == today, CapacitorStorage.smogAlertLevel(context))) return
+        if (!Smog.alertDue(reading, clock().get(Calendar.MONTH) + 1, NotifStatePrefs.lastSmogDate(context, scope) == today, CapacitorStorage.smogAlertLevel(context))) return
         NotifStatePrefs.setSmogDate(context, scope, today)
-        notify(context, scope * 100 + 12, CHANNEL_AQI, titleFor(city), texts.smogAlert(city.name, reading!!.level, reading.place), city = city)
+        tell(context, scope, Slot.SMOG, city, AlertTimes.today(Topic.AIR, system.now()), texts.smogAlert(city.name, reading!!.level, reading.place))
     }
 
     /**
      * One warning a day per trip, in the 90 minutes before it starts, if the trip is wet ([CommuteAlert]). The way back
      * ([back]) is its own trip with its own once-a-day mark and notification, so the morning warning never hides it.
+     *
+     * When that rain has only just been announced, the trip does not ring for it again: the entry already in the shade
+     * quietly says which trip it is about.
      */
     private fun checkCommute(
         context: Context,
@@ -405,14 +570,21 @@ object WeatherNotifier {
         val today = todayIso()
         val last = if (back) NotifStatePrefs.lastCommuteBackDate(context, scope) else NotifStatePrefs.lastCommuteDate(context, scope)
         if (last == today) return
-        val now = Calendar.getInstance()
+        val now = clock()
         val alert = CommuteAlert.evaluate(
             window, weather.hourly,
             now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE), now.get(Calendar.DAY_OF_WEEK) - 1,
         ) ?: return
         if (back) NotifStatePrefs.setCommuteBackDate(context, scope, today) else NotifStatePrefs.setCommuteDate(context, scope, today)
-        // 19 for the way back: 1-18 of a place are taken (see the notify calls above and the id test)
-        notify(context, scope * 100 + if (back) 19 else 11, CHANNEL_RAIN, titleFor(city), texts.commuteAlert(alert.kind, alert.from, alert.to), city = city)
+        val news = AlertTimes.trip(alert, system.now())
+        val rings = isNews(context, city, listOf(news))
+        if (!rings && !AlertLog.canJoin(AlertLog.load(context), news, city)) return
+        val text = texts.commuteAlert(alert.kind, alert.from, alert.to)
+        tellRain(
+            context, scope, if (back) Slot.COMMUTE_BACK else Slot.COMMUTE, city, weather, news, shown = true, text,
+            inCard = { text to "${LiveNotifications.LiveRain.title(it, texts)} · ${LiveNotifications.LiveRain.body(it, texts)}" },
+            note = texts.onTrip(alert.from, alert.to), quiet = !rings,
+        )
     }
 
     /**
@@ -442,79 +614,61 @@ object WeatherNotifier {
      * makes one rain spell produce one notification: a window that is
      * *ongoing* gets a new start time every hour it keeps raining, so keying
      * on the window itself would re-alert hourly for as long as it rains.
+     *
+     * A storm that has been warned about does not get a rain heads-up as well
+     * (see [AlertLog]); one that has not, still does.
      */
     private fun checkRainSoon(
         context: Context,
         scope: Int,
         city: WidgetCity,
         weather: WeatherApi.WeatherData,
+        rain: RainSpell?,
         tone: Tone,
         texts: Texts,
+        shown: Boolean,
     ) {
-        val now = System.currentTimeMillis()
+        val now = system.now()
         val imminent = rainImminent(weather, now)
         // Rain close but not yet close enough to announce: look again soon, rather
         // than after the next scheduled refresh (up to half an hour away).
         if (CapacitorStorage.rainEnabled(context) && !imminent) {
             val starts = RainNowcast.forWeather(weather, now)?.startsInMinutes
-            if (starts != null && starts > RAIN_SOON_MINUTES) WeatherWorker.scheduleRecheck(context, RAIN_RECHECK_MINUTES)
+            if (starts != null && starts > RAIN_SOON_MINUTES) system.lookAgain(context, RAIN_RECHECK_MINUTES)
         }
         val was = NotifStatePrefs.wasRaining(context, scope)
         NotifStatePrefs.setWasRaining(context, scope, imminent)
-        if (!CapacitorStorage.rainEnabled(context) || !imminent || was) return
-
-        val hourly = RainWindow.find(weather.hourly, weather.currentWeatherCode)
-        // A storm is the severe alert's to announce (plain voice, own channel);
-        // sending the rain heads-up as well would be the same storm twice.
-        if (hourly?.kind == RainWindow.Kind.THUNDER && CapacitorStorage.severeEnabled(context)) return
+        if (!CapacitorStorage.rainEnabled(context) || !imminent || was || rain == null) return
+        if (!isNews(context, city, listOf(rain.news))) return
 
         val nowcast = RainNowcast.forWeather(weather, now)
-        if (nowcast != null) {
-            sendNowcastRain(context, scope, city, hourly?.kind ?: RainWindow.Kind.RAIN, nowcast, tone, texts)
-        } else if (hourly != null) {
-            sendRainSoon(context, scope, city, hourly, tone, texts, prefix = "")
+        val hourly = RainWindow.find(weather.hourly, weather.currentWeatherCode)
+        val text = when {
+            nowcast != null -> nowcastText(city, rain.kind, nowcast, texts)
+            hourly != null -> "${city.name}: ${RainWindow.long(hourly, texts)}"
+            else -> return
         }
+        tellRain(
+            context, scope, Slot.RAIN_SOON, city, weather, rain.news, shown, text,
+            inCard = { LiveNotifications.LiveRain.title(it, texts) to LiveNotifications.LiveRain.body(it, texts) },
+            tail = rainTail(rain.kind, tone, texts),
+        )
     }
 
     /** "Wrocław: deszcz za ok. 10 min, 1,2 mm łącznie" — the by-the-minute heads-up. */
-    private fun sendNowcastRain(
-        context: Context,
-        scope: Int,
-        city: WidgetCity,
-        kind: RainWindow.Kind,
-        nowcast: RainNowcast.Result,
-        tone: Tone,
-        texts: Texts,
-    ) {
+    private fun nowcastText(city: WidgetCity, kind: RainWindow.Kind, nowcast: RainNowcast.Result, texts: Texts): String {
         val lead = if (nowcast.ongoing) {
             texts.nowcastOngoing(kind, nowcast.endsInMinutes?.let(RainNowcast::roundForSpeech))
         } else {
             texts.nowcastStart(kind, RainNowcast.roundForSpeech(nowcast.startsInMinutes ?: 0))
         }
         val amount = if (nowcast.totalMm >= RainWindow.MIN_SHOWN_MM) ", ${texts.rainTotal(nowcast.totalMm)}" else ""
-        val text = "${city.name}: $lead$amount"
-        val expanded = if (tone == Tone.RUDE) {
-            "$text\n\n${RudeNotifications.rainTail(kind == RainWindow.Kind.THUNDER, lang = texts.lang)}"
-        } else {
-            null
-        }
-        notify(context, scope * 100 + 1, CHANNEL_RAIN, titleFor(city), text, expanded, city)
+        return "${city.name}: $lead$amount"
     }
 
-    private fun sendRainSoon(
-        context: Context,
-        scope: Int,
-        city: WidgetCity,
-        window: RainWindow.Window,
-        tone: Tone,
-        texts: Texts,
-        prefix: String,
-    ) {
-        val isThunder = window.kind == RainWindow.Kind.THUNDER
-        val text = "$prefix${city.name}: ${RainWindow.long(window, texts)}"
-        val expanded = if (tone == Tone.RUDE) "$text\n\n${RudeNotifications.rainTail(isThunder, lang = texts.lang)}" else null
-        notify(context, scope * 100 + 1, CHANNEL_RAIN, titleFor(city), text, expanded, city)
-    }
+    /** The tone's closing line under an expanded rain alert, if it has one. */
+    private fun rainTail(kind: RainWindow.Kind, tone: Tone, texts: Texts): String? =
+        if (tone == Tone.RUDE) RudeNotifications.rainTail(kind == RainWindow.Kind.THUNDER, lang = texts.lang) else null
 
     /**
      * It's been raining for a while and is about to stop ([RainStop]).
@@ -527,8 +681,9 @@ object WeatherNotifier {
         city: WidgetCity,
         weather: WeatherApi.WeatherData,
         texts: Texts,
+        shown: Boolean,
     ) {
-        val now = System.currentTimeMillis()
+        val now = system.now()
         val window = RainWindow.find(weather.hourly, weather.currentWeatherCode)
         val raining = window?.ongoing == true
         if (!raining) {
@@ -546,13 +701,15 @@ object WeatherNotifier {
         if (!RainStop.isDue(window, hours)) return
         NotifStatePrefs.setStopSent(context, scope, true)
         val end = window?.end ?: return
-        notify(
-            context,
-            scope * 100 + 7,
-            CHANNEL_RAIN,
-            titleFor(city),
-            "${city.name}: ${texts.rainStop(window.kind, end)}",
-            city = city,
+        val news = AlertTimes.rainEnds(weather, now, window.endsInHours ?: return)
+        if (!isNews(context, city, listOf(news))) return
+        val sentence = texts.rainStop(window.kind, end)
+        tellRain(
+            context, scope, Slot.RAIN_STOP, city, weather, news, shown, "${city.name}: $sentence",
+            inCard = { plan ->
+                val title = if (plan.minutes != null) LiveNotifications.LiveRain.title(plan, texts) else sentence.replaceFirstChar(Char::uppercaseChar)
+                title to LiveNotifications.LiveRain.body(plan, texts)
+            },
         )
     }
 
@@ -578,8 +735,9 @@ object WeatherNotifier {
         tone: Tone,
         texts: Texts,
         context: Context,
+        told: MorningBrief.Told = MorningBrief.Told.NOTHING,
     ): MorningBrief.Brief? {
-        val seed = (System.currentTimeMillis() / (60 * 60 * 1000L)).toInt()
+        val seed = (system.now() / (60 * 60 * 1000L)).toInt()
         val tail = when (tone) {
             Tone.RUDE -> RudeNotifications.briefTail(seed, texts.lang)
             Tone.SIGMA -> Jokes.pick(tone, texts.lang, Wmo.wmoToKind(weather.daily.firstOrNull()?.weatherCode ?: 0), false, seed)
@@ -592,6 +750,22 @@ object WeatherNotifier {
             aqiLabel = texts::aqiLabel,
             tail = tail,
             texts = texts,
+            told = told,
+        )
+    }
+
+    /** What of today's weather an alert of its own has only just said, so the brief need not say it again. */
+    private fun justTold(context: Context, city: WidgetCity, weather: WeatherApi.WeatherData): MorningBrief.Told {
+        val now = system.now()
+        val log = AlertLog.load(context)
+        fun fresh(news: News) = AlertLog.isFresh(log, news, city, now)
+        val gust = CapacitorStorage.gustThreshold(context)
+        val high = CapacitorStorage.highThreshold(context)
+        return MorningBrief.Told(
+            rain = RainWindow.today(weather.hourly, weather.currentWeatherCode)?.let { fresh(AlertTimes.window(it, weather, now)) } == true,
+            wind = fresh(AlertTimes.today(Topic.WIND, weather, now) { it.windGustKmh >= gust }),
+            heat = fresh(AlertTimes.today(Topic.HEAT, weather, now) { it.temperature >= high }),
+            official = log.filter { now - it.at <= AlertLog.RECENT_MS && AlertLog.samePlace(it.place, city) }.mapNotNull { it.news.key }.toSet(),
         )
     }
 
@@ -605,15 +779,15 @@ object WeatherNotifier {
     ) {
         val today = todayIso()
         val due = MorningBrief.isDue(
-            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            hourNow = hourNow(),
             briefHour = CapacitorStorage.briefHour(context),
             alreadySentToday = NotifStatePrefs.lastBriefDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
         )
         if (!due) return
-        val brief = composeBrief(city, weather, tone, texts, context) ?: return
+        val brief = composeBrief(city, weather, tone, texts, context, justTold(context, city, weather)) ?: return
         NotifStatePrefs.setBriefDate(context, scope, today)
-        notify(context, scope * 100 + 6, CHANNEL_BRIEF, brief.title, brief.summary, brief.full, city)
+        tell(context, scope, Slot.BRIEF, city, listOf(AlertTimes.today(Topic.BRIEF, system.now())), brief.summary, brief.title, brief.full)
     }
 
     private fun checkEvening(
@@ -625,7 +799,7 @@ object WeatherNotifier {
     ) {
         val today = todayIso()
         val due = EveningPreview.isDue(
-            hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            hourNow = hourNow(),
             eveningHour = CapacitorStorage.effectiveEveningHour(context),
             alreadySentToday = NotifStatePrefs.lastEveningDate(context, scope) == today,
             refreshMinutes = CapacitorStorage.refreshIntervalMinutes(context),
@@ -633,7 +807,7 @@ object WeatherNotifier {
         if (!due) return
         val preview = EveningPreview.compose(city.name, weather, texts, CapacitorStorage.activity(context)) ?: return
         NotifStatePrefs.setEveningDate(context, scope, today)
-        notify(context, scope * 100 + 8, CHANNEL_EVENING, preview.title, preview.summary, preview.full, city)
+        tell(context, scope, Slot.EVENING, city, listOf(AlertTimes.today(Topic.EVENING, system.now())), preview.summary, preview.title, preview.full)
     }
 
     /**
@@ -646,19 +820,19 @@ object WeatherNotifier {
         val texts = CapacitorStorage.lang(context).texts
         ensureChannels(context, texts)
         val city = WidgetCity(51.1079, 17.0385, "Wrocław")
-        val base = TEST_ID_BASE
-        val title = "[sample] " + titleFor(city)
+        fun sample(slot: Slot, text: String, figure: String? = null) =
+            show(context, Alert(slot.id(TEST_ID_BASE), slot.channelId, "[sample] " + titleFor(city), text, city, figure = figure))
         when (kind) {
-            "frost" -> notify(context, base * 100 + 16, CHANNEL_TEMP_EXTREME, title, texts.frostTomorrow(city.name, -3), city = city, figure = "-3°")
-            "heat" -> notify(context, base * 100 + 17, CHANNEL_TEMP_EXTREME, title, texts.heatTomorrow(city.name, 34), city = city, figure = "34°")
-            "wind" -> notify(context, base * 100 + 18, CHANNEL_GUST, title, texts.windTomorrow(city.name, 68), city = city, figure = "68 km/h")
-            "storm" -> notify(context, base * 100 + 21, CHANNEL_SEVERE, title, texts.stormTomorrow(city.name), city = city, figure = "STORM")
-            "ice" -> notify(context, base * 100 + 22, CHANNEL_TEMP_EXTREME, title, texts.blackIce(city.name, 19), city = city, figure = "ICE")
-            "laundry" -> notify(context, base * 100 + 23, CHANNEL_BRIEF, title, texts.laundryToday(city.name, 10, 15), city = city)
-            "radar-storm" -> notify(context, base * 100 + 26, CHANNEL_SEVERE, title, texts.radarStorm(city.name, 40), city = city, figure = "STORM")
-            "fog" -> notify(context, base * 100 + 24, CHANNEL_SEVERE, title, texts.fogMorning(city.name, 9), city = city)
-            "pollen" -> notify(context, base * 100 + 25, CHANNEL_AQI, title, texts.pollenAlert(city.name, texts.pollenName(Pollen.Species.BIRCH), 240, false), city = city)
-            "commute-back" -> notify(context, base * 100 + 19, CHANNEL_RAIN, title, texts.commuteAlert(CommuteAlert.Kind.RAIN, 16, 18), city = city)
+            "frost" -> sample(Slot.FROST, texts.frostTomorrow(city.name, -3), "-3°")
+            "heat" -> sample(Slot.HEAT_TOMORROW, texts.heatTomorrow(city.name, 34), "34°")
+            "wind" -> sample(Slot.WIND_TOMORROW, texts.windTomorrow(city.name, 68), "68 km/h")
+            "storm" -> sample(Slot.STORM_TOMORROW, texts.stormTomorrow(city.name), "STORM")
+            "ice" -> sample(Slot.BLACK_ICE, texts.blackIce(city.name, 19), "ICE")
+            "laundry" -> sample(Slot.LAUNDRY, texts.laundryToday(city.name, 10, 15))
+            "radar-storm" -> sample(Slot.RADAR_STORM, texts.radarStorm(city.name, 40), "STORM")
+            "fog" -> sample(Slot.FOG, texts.fogMorning(city.name, 9))
+            "pollen" -> sample(Slot.POLLEN, texts.pollenAlert(city.name, texts.pollenName(Pollen.Species.BIRCH), 240, false))
+            "commute-back" -> sample(Slot.COMMUTE_BACK, texts.commuteAlert(CommuteAlert.Kind.RAIN, 16, 18))
             else -> return false
         }
         return true
@@ -677,34 +851,28 @@ object WeatherNotifier {
         val texts = lang.texts
         ensureChannels(context, texts)
         val tone = CapacitorStorage.tone(context)
-        val id = TEST_ID_BASE
         var sent = 0
+        fun post(slot: Slot, text: String, title: String = titleFor(city), expanded: String? = null, priority: Int = NotificationCompat.PRIORITY_DEFAULT) {
+            show(context, Alert(slot.id(TEST_ID_BASE), slot.channelId, title, text, city, expanded, priority))
+            sent++
+        }
 
         val window = RainWindow.find(weather.hourly, weather.currentWeatherCode)
         if (window != null) {
-            sendRainSoon(context, id, city, window, tone, texts, prefix = texts.testPrefix)
+            val text = "${texts.testPrefix}${city.name}: ${RainWindow.long(window, texts)}"
+            post(Slot.RAIN_SOON, text, expanded = rainTail(window.kind, tone, texts)?.let { "$text\n\n$it" })
         } else {
-            notify(context, id * 100 + 1, CHANNEL_RAIN, titleFor(city), "${texts.testPrefix}${city.name}: ${texts.testNoRain}", city = city)
+            post(Slot.RAIN_SOON, "${texts.testPrefix}${city.name}: ${texts.testNoRain}")
         }
-        sent++
-
-        composeBrief(city, weather, tone, texts, context)?.let {
-            notify(context, id * 100 + 6, CHANNEL_BRIEF, texts.testPrefix + it.title, it.summary, it.full, city)
-            sent++
-        }
-        EveningPreview.compose(city.name, weather, texts)?.let {
-            notify(context, id * 100 + 8, CHANNEL_EVENING, texts.testPrefix + it.title, it.summary, city = city)
-            sent++
-        }
+        composeBrief(city, weather, tone, texts, context)?.let { post(Slot.BRIEF, it.summary, texts.testPrefix + it.title, it.full) }
+        EveningPreview.compose(city.name, weather, texts)?.let { post(Slot.EVENING, it.summary, texts.testPrefix + it.title) }
         // A real warning if there is one, otherwise a sample storm — either way
         // titled "[test]", so nobody mistakes the sample for a forecast.
         val warning = SevereWeather.find(weather).firstOrNull() ?: SevereWeather.Warning(SevereWeather.Kind.STORM, 1)
-        notify(
-            context, id * 100 + 10, CHANNEL_SEVERE,
-            texts.testPrefix + texts.severeTitle(warning.kind), texts.severeText(city.name, warning),
-            city = city, priority = NotificationCompat.PRIORITY_HIGH,
+        post(
+            Slot.HAIL, texts.severeText(city.name, warning), texts.testPrefix + texts.severeTitle(warning.kind),
+            priority = NotificationCompat.PRIORITY_HIGH,
         )
-        sent++
         return sent
     }
 
@@ -718,10 +886,12 @@ object WeatherNotifier {
      * separate one warns again — except heat, which stays true all day and is
      * therefore capped at one a day.
      *
-     * An official warning for the same hazard speaks for the derived one: the
-     * derived flag is still tracked, but only one notification goes out about a
-     * storm. Deliberately outside the tone and the brief: plain-voiced whatever
-     * the tone, and sent on the refresh that sees it, not at 7am.
+     * An official warning for the same hazard at the same time speaks for the
+     * derived one, and takes its place in the shade when it comes later: the
+     * derived flag is still tracked, but only one notification stays about a
+     * storm. A storm's own gusts are part of its warning, not a second one.
+     * Deliberately outside the tone and the brief: plain-voiced whatever the
+     * tone, and sent on the refresh that sees it, not at 7am.
      */
     private fun checkSevere(
         context: Context,
@@ -731,25 +901,36 @@ object WeatherNotifier {
         texts: Texts,
     ) {
         val enabled = CapacitorStorage.severeEnabled(context)
-        val officialKinds = weather.official.mapNotNull { ImgwWarnings.kindOf(it.event) }.toSet()
+        checkOfficial(context, scope, city, weather, texts, enabled)
+        val now = system.now()
         val found = SevereWeather.find(weather).associateBy { it.kind }
-        for (kind in SevereWeather.Kind.entries) {
-            val warning = found[kind]
+        val due = SevereWeather.Kind.entries.filter { kind ->
             val wasActive = NotifStatePrefs.severeActive(context, scope, kind)
-            NotifStatePrefs.setSevereActive(context, scope, kind, warning != null)
-            if (!enabled || warning == null || wasActive || kind in officialKinds) continue
+            NotifStatePrefs.setSevereActive(context, scope, kind, kind in found)
+            kind in found && !wasActive
+        }
+        if (!enabled) return
+        val gusts = found[SevereWeather.Kind.WIND]
+        val gustNews = gusts?.let { AlertTimes.warning(it, weather, now) }.orEmpty()
+        for (kind in due) {
+            val warning = found.getValue(kind)
+            var news = AlertTimes.warning(warning, weather, now)
+            if (!isNews(context, city, news)) continue
             if (kind == SevereWeather.Kind.HEAT) {
                 val today = todayIso()
                 if (NotifStatePrefs.lastHeatWarningDate(context, scope) == today) continue
                 NotifStatePrefs.setHeatWarningDate(context, scope, today)
             }
-            notify(
-                context, scope * 100 + 10 + kind.ordinal, CHANNEL_SEVERE,
-                texts.severeTitle(kind), texts.severeText(city.name, warning),
-                city = city, priority = NotificationCompat.PRIORITY_HIGH,
+            var text = texts.severeText(city.name, warning)
+            if (news.first().topic == Topic.STORM && gusts != null && gustNews.any { it.meets(news.first(), slackMs = 0L) }) {
+                news = news + gustNews
+                text += " " + texts.briefGusts(gusts.peak).replaceFirstChar(Char::uppercaseChar) + "."
+            }
+            tell(
+                context, scope, Slot.valueOf(kind.name), city, news, text, texts.severeTitle(kind),
+                priority = NotificationCompat.PRIORITY_HIGH,
             )
         }
-        checkOfficial(context, scope, city, weather, texts, enabled)
     }
 
     /** Each official warning is announced once, by its id; the seen set is trimmed to what the feed still lists. */
@@ -762,16 +943,19 @@ object WeatherNotifier {
         enabled: Boolean,
     ) {
         val seen = NotifStatePrefs.officialSeen(context, scope)
-        val keep = seen.intersect(weather.official.map { it.id }.toSet()).toMutableSet()
+        val listed = weather.official.map { ImgwWarnings.keyOf(it) }.toSet()
+        val keep = seen.intersect(listed).toMutableSet()
         if (enabled) {
-            weather.official.take(MAX_OFFICIAL_NOTIFICATIONS).forEachIndexed { i, w ->
-                if (w.id in seen) return@forEachIndexed
-                notify(
-                    context, scope * 100 + 20 + i, CHANNEL_SEVERE,
-                    texts.officialTitle(w.event, w.degree), "${city.name}: ${officialSummary(w, texts)}",
-                    city = city, priority = NotificationCompat.PRIORITY_HIGH,
+            weather.official.filter { ImgwWarnings.keyOf(it) !in seen }.take(MAX_OFFICIAL_NOTIFICATIONS).forEach { w ->
+                val used = AlertLog.load(context).map { it.id }.toSet()
+                val first = Slot.OFFICIAL.id(scope)
+                tell(
+                    context, scope, Slot.OFFICIAL, city, AlertTimes.official(w, weather, system.now()),
+                    "${city.name}: ${officialSummary(w, texts)}", texts.officialTitle(w.event, w.degree),
+                    priority = NotificationCompat.PRIORITY_HIGH,
+                    id = (first until scope * 100 + 100).firstOrNull { it !in used } ?: first, listed = listed,
                 )
-                keep += w.id
+                keep += ImgwWarnings.keyOf(w)
             }
         }
         NotifStatePrefs.setOfficialSeen(context, scope, keep)
@@ -792,20 +976,24 @@ object WeatherNotifier {
      * place's forecast says is already on the widget in front of them, and the
      * next scheduled refresh must not announce it a second time as if it had
      * just appeared.
+     *
+     * That goes for this widget only. Nothing has been said, so [AlertLog] is not told.
      */
     fun primeState(context: Context, appWidgetId: Int, city: WidgetCity, weather: WeatherApi.WeatherData) {
         val scope = scopeOf(appWidgetId, city)
-        NotifStatePrefs.setWasRaining(context, scope, rainImminent(weather, System.currentTimeMillis()))
-        val found = SevereWeather.find(weather).associateBy { it.kind }
-        for (kind in SevereWeather.Kind.entries) {
-            NotifStatePrefs.setSevereActive(context, scope, kind, found[kind] != null)
+        synchronized(AlertLog) {
+            NotifStatePrefs.setWasRaining(context, scope, rainImminent(weather, system.now()))
+            val found = SevereWeather.find(weather).associateBy { it.kind }
+            for (kind in SevereWeather.Kind.entries) {
+                NotifStatePrefs.setSevereActive(context, scope, kind, found[kind] != null)
+            }
+            NotifStatePrefs.setOfficialSeen(context, scope, weather.official.map { ImgwWarnings.keyOf(it) }.toSet())
         }
-        NotifStatePrefs.setOfficialSeen(context, scope, weather.official.map { it.id }.toSet())
     }
 
     private fun localHour(weather: WeatherApi.WeatherData): Int =
         weather.hourly.firstOrNull()?.time?.substringAfter('T', "")?.take(2)?.toIntOrNull()
-            ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            ?: hourNow()
 
     /** UV alert (brief off): today's peak at or over the threshold, once a day,
      * and only while there's a sun to protect yourself from. */
@@ -827,7 +1015,7 @@ object WeatherNotifier {
 
         val index = uv.roundToInt()
         val text = if (tone == Tone.RUDE) RudeNotifications.uv(city.name, index, lang = texts.lang) else texts.uvAlert(city.name, index)
-        notify(context, scope * 100 + 14, CHANNEL_UV, titleFor(city), text, city = city)
+        tell(context, scope, Slot.UV, city, AlertTimes.today(Topic.UV, system.now()), text)
     }
 
     /** Gust alert (brief off): today's strongest gust at or over the threshold, once a day. */
@@ -841,14 +1029,16 @@ object WeatherNotifier {
     ) {
         if (!CapacitorStorage.gustEnabled(context)) return
         val gust = weather.daily.firstOrNull()?.windGustMaxKmh ?: return
-        if (gust.isNaN() || gust < CapacitorStorage.gustThreshold(context)) return
+        val threshold = CapacitorStorage.gustThreshold(context)
+        if (gust.isNaN() || gust < threshold) return
         val today = todayIso()
         if (NotifStatePrefs.lastGustNotifiedDate(context, scope) == today) return
         NotifStatePrefs.setGustNotifiedDate(context, scope, today)
 
         val kmh = gust.roundToInt()
         val text = if (tone == Tone.RUDE) RudeNotifications.gust(city.name, kmh, lang = texts.lang) else texts.gustAlert(city.name, kmh)
-        notify(context, scope * 100 + 15, CHANNEL_GUST, titleFor(city), text, city = city)
+        val news = AlertTimes.today(Topic.WIND, weather, system.now()) { it.windGustKmh >= threshold }.copy(gustKmh = kmh)
+        tell(context, scope, Slot.GUST, city, news, text)
     }
 
     // -------------------------------------------------------------------------
@@ -874,7 +1064,7 @@ object WeatherNotifier {
             if (temp >= threshold && NotifStatePrefs.lastHighNotifiedDate(context, scope) != today) {
                 NotifStatePrefs.setHighNotifiedDate(context, scope, today)
                 val text = if (tone == Tone.RUDE) RudeNotifications.highTemp(city.name, t, lang = texts.lang) else texts.highTemp(city.name, t)
-                notify(context, scope * 100 + 2, CHANNEL_TEMP_EXTREME, titleFor(city), text, city = city)
+                tell(context, scope, Slot.HIGH, city, AlertTimes.today(Topic.HEAT, weather, system.now()) { it.temperature >= threshold }, text)
             }
         }
 
@@ -883,7 +1073,7 @@ object WeatherNotifier {
             if (temp <= threshold && NotifStatePrefs.lastLowNotifiedDate(context, scope) != today) {
                 NotifStatePrefs.setLowNotifiedDate(context, scope, today)
                 val text = if (tone == Tone.RUDE) RudeNotifications.lowTemp(city.name, t, lang = texts.lang) else texts.lowTemp(city.name, t)
-                notify(context, scope * 100 + 3, CHANNEL_TEMP_EXTREME, titleFor(city), text, city = city)
+                tell(context, scope, Slot.LOW, city, AlertTimes.today(Topic.COLD, weather, system.now()) { it.temperature <= threshold }, text)
             }
         }
     }
@@ -915,7 +1105,7 @@ object WeatherNotifier {
         } else {
             texts.swing(city.name, todayMax, tomorrowMax, warming = delta > 0)
         }
-        notify(context, scope * 100 + 4, CHANNEL_TEMP_SWING, titleFor(city), text, city = city)
+        tell(context, scope, Slot.SWING, city, AlertTimes.today(Topic.SWING, system.now()), text)
     }
 
     /** Once-per-day-per-widget alert when the current US AQI reading meets or
@@ -947,6 +1137,6 @@ object WeatherNotifier {
         } else {
             texts.aqiAlert(city.name, aqi, label)
         }
-        notify(context, scope * 100 + 5, CHANNEL_AQI, titleFor(city), text, city = city)
+        tell(context, scope, Slot.AQI, city, AlertTimes.today(Topic.AIR, system.now()), text)
     }
 }

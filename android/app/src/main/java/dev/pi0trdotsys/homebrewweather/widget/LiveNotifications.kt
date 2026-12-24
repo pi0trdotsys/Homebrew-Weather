@@ -28,16 +28,17 @@ import kotlin.math.min
  * - [LiveRain]: a countdown to the rain — "Rain in about 10 min", ticking down by itself — shown
  *   from the hour before rain starts until it has stopped. On Android 16 and newer it is a
  *   "live update" that gets a chip in the status bar. On by default: it only exists while rain
- *   is near, and it replaces nothing.
+ *   is near.
  *
  * Both are refreshed from the places the app already has to run (the periodic worker and each
- * widget render), never from a service of their own, and both are silent.
+ * widget render), never from a service of their own, and both are silent. The rain alerts, which
+ * are not, ring in the rain card when it is up ([WeatherNotifier]), so that one rain is one entry.
  */
 object LiveNotifications {
 
     private const val TAG = "LiveNotifications"
     private const val CHANNEL_STATUS = "status_temperature"
-    private const val CHANNEL_LIVE_RAIN = "live_rain"
+    internal const val CHANNEL_LIVE_RAIN = "live_rain"
 
     /** Well above the ids [WeatherNotifier] hands out (its scoped ids stay below 500 million). */
     const val ID_STATUS = 900_000_001
@@ -230,6 +231,9 @@ object LiveNotifications {
         /** While a countdown is up, look at the forecast again this often. */
         const val RECHECK_MINUTES = 10L
 
+        /** Right after an alert has rung in the card it is left alone this long: an update would cut the sound short. */
+        const val RING_MS = 60_000L
+
         /** What the card says: raining or about to, until when, where. [targetMillis] is when the clock counts to. */
         data class Plan(
             val city: WidgetCity,
@@ -238,30 +242,52 @@ object LiveNotifications {
             val minutes: Int?,
             val targetMillis: Long?,
             val totalMm: Double,
-        )
+            val kind: RainWindow.Kind = RainWindow.Kind.RAIN,
+            /** The whole of this rain, in epoch ms: which rain the card is about, for [AlertLog]. */
+            val from: Long = 0L,
+            val to: Long = 0L,
+        ) {
+            /** Whether [said] was about this rain. */
+            internal fun isFrom(said: Said): Boolean =
+                said.news.topic in setOf(Topic.RAIN, Topic.RAIN_END) && AlertLog.samePlace(said.place, city) &&
+                    said.news.meets(News(Topic.RAIN, Rank.CARD, from, to))
+        }
 
         /**
          * The most pressing rain among [sources] at [nowMillis], or null if there is none worth a card:
          * a place where it is raining now comes first, then the nearest start within [WINDOW_MIN].
-         * Forecasts older than [MAX_AGE_MIN] are ignored. Pure, so it is tested without a device.
+         * Forecasts older than [MAX_AGE_MIN] are ignored, and so is rain whose card was swiped away. Rain
+         * that has rung in the card ([said]) keeps it until it is over, so that two rainy places do not
+         * take turns in it. Pure, so it is tested without a device.
          */
-        fun choose(sources: List<Source>, nowMillis: Long): Plan? {
+        fun choose(sources: List<Source>, nowMillis: Long, said: List<Said> = emptyList()): Plan? {
             val plans = sources.mapNotNull { s ->
                 if (nowMillis - s.fetchedAtMillis > MAX_AGE_MIN * 60_000L) return@mapNotNull null
                 val r = RainNowcast.forWeather(s.weather, nowMillis) ?: return@mapNotNull null
-                when {
-                    r.ongoing -> Plan(s.city, true, r.endsInMinutes, r.endsInMinutes?.let { nowMillis + it * 60_000L }, r.totalMm)
-                    r.startsInMinutes != null && r.startsInMinutes <= WINDOW_MIN ->
-                        Plan(s.city, false, r.startsInMinutes, nowMillis + r.startsInMinutes * 60_000L, r.totalMm)
-                    else -> null
+                val rain = AlertTimes.rain(s.weather, nowMillis) ?: return@mapNotNull null
+                val minutes = when {
+                    r.ongoing -> r.endsInMinutes
+                    r.startsInMinutes != null && r.startsInMinutes <= WINDOW_MIN -> r.startsInMinutes
+                    else -> return@mapNotNull null
                 }
+                Plan(s.city, r.ongoing, minutes, minutes?.let { nowMillis + it * 60_000L }, r.totalMm, rain.kind, rain.from, rain.to)
             }
-            return plans.sortedWith(compareBy<Plan> { !it.ongoing }.thenBy { it.minutes ?: Int.MAX_VALUE }).firstOrNull()
+            return plans.filterNot { plan -> said.any { it.dismissed && plan.isFrom(it) } }
+                .sortedWith(
+                    compareBy<Plan> { plan -> said.none { it.id == ID_LIVE_RAIN && plan.isFrom(it) } }
+                        .thenBy { !it.ongoing }.thenBy { it.minutes ?: Int.MAX_VALUE },
+                ).firstOrNull()
         }
 
-        fun title(plan: Plan, texts: Texts): String =
-            if (plan.ongoing) texts.liveRainOngoingTitle(plan.minutes?.let { RainNowcast.roundForSpeech(it) }?.takeIf { it > 0 })
-            else texts.liveRainStartTitle(RainNowcast.roundForSpeech(plan.minutes ?: 0))
+        fun title(plan: Plan, texts: Texts): String {
+            val minutes = plan.minutes?.let { RainNowcast.roundForSpeech(it) }
+            return when {
+                plan.kind != RainWindow.Kind.RAIN && plan.ongoing -> texts.nowcastOngoing(plan.kind, minutes).replaceFirstChar(Char::uppercaseChar)
+                plan.kind != RainWindow.Kind.RAIN -> texts.nowcastStart(plan.kind, minutes ?: 0).replaceFirstChar(Char::uppercaseChar)
+                plan.ongoing -> texts.liveRainOngoingTitle(minutes?.takeIf { it > 0 })
+                else -> texts.liveRainStartTitle(minutes ?: 0)
+            }
+        }
 
         /** "Wrocław · ok. 1,2 mm" (the amount only when it is worth saying). */
         fun body(plan: Plan, texts: Texts): String {
@@ -272,38 +298,83 @@ object LiveNotifications {
 
         private const val MIN_MM_TO_SAY = 0.3
 
+        /** The card is wanted, in the app's settings and in the system's. */
+        private fun available(context: Context): Boolean =
+            CapacitorStorage.liveRainEnabled(context) && WeatherNotifier.system.open(context, CHANNEL_LIVE_RAIN)
+
         /** Whether the card is up right now (the worker then looks again soon). */
-        fun active(context: Context): Boolean {
-            if (!CapacitorStorage.liveRainEnabled(context)) return false
-            return choose(widgetSources(context), System.currentTimeMillis()) != null
+        fun active(context: Context): Boolean =
+            available(context) && choose(widgetSources(context), WeatherNotifier.system.now(), AlertLog.load(context)) != null
+
+        /**
+         * The card for the rain at [city] by the forecast just fetched, for an alert about it to ring in. Null when the
+         * card is off, swiped away or taken by another place's rain.
+         */
+        internal fun planFor(context: Context, city: WidgetCity, weather: WeatherApi.WeatherData): Plan? {
+            if (!available(context)) return null
+            val now = WeatherNotifier.system.now()
+            val others = widgetSources(context).filterNot { AlertLog.samePlace(it.city, city) }
+            return choose(others + Source(city, weather, now), now, AlertLog.load(context))?.takeIf { it.city == city }
         }
 
+        /** Posts, updates or removes the card, without a sound. */
         fun refresh(context: Context) {
-            if (!CapacitorStorage.liveRainEnabled(context)) {
-                cancel(context, ID_LIVE_RAIN)
-                return
-            }
-            val now = System.currentTimeMillis()
-            val plan = choose(widgetSources(context), now)
+            synchronized(AlertLog) { refreshLocked(context) }
+        }
+
+        private fun refreshLocked(context: Context) {
+            val system = WeatherNotifier.system
+            val now = system.now()
+            val log = AlertLog.load(context)
+            val plan = if (available(context)) choose(widgetSources(context), now, log) else null
+            // Alerts about this rain: the one that rang in the card, or one that went out before there was a card.
+            val told = log.filter { it.id != 0 && plan?.isFrom(it) == true }
+            // What has only just rung in the card stays, even if this is another widget's refresh and its forecast is older.
+            if (log.any { (it.id == ID_LIVE_RAIN || it in told) && now - it.at in 0 until RING_MS }) return
             if (plan == null) {
-                cancel(context, ID_LIVE_RAIN)
-                return
+                system.cancel(context, ID_LIVE_RAIN)
+            } else {
+                // From here on the card says what they said.
+                told.map { it.id }.distinct().filter { it != ID_LIVE_RAIN }.forEach { system.cancel(context, it) }
+                val texts = CapacitorStorage.lang(context).texts
+                val note = told.lastOrNull { it.note != null && it.news.to > now }?.note
+                val text = listOfNotNull(body(plan, texts), note).joinToString(" · ")
+                val expanded = told.lastOrNull()?.tail?.let { "$text\n\n$it" }
+                system.post(context, Alert(ID_LIVE_RAIN, CHANNEL_LIVE_RAIN, title(plan, texts), text, plan.city, expanded, card = plan, quiet = true))
             }
+            val inCard = log.map { if (it in told) it.copy(id = ID_LIVE_RAIN) else if (it.id == ID_LIVE_RAIN) it.copy(id = 0) else it }
+            if (inCard != log) AlertLog.save(context, inCard)
+        }
+
+        /** The card about the rain [from]..[to] at [city] was swiped away: it stays away for as long as that rain lasts. */
+        fun dismissed(context: Context, city: WidgetCity, from: Long, to: Long) {
+            synchronized(AlertLog) {
+                val log = AlertLog.load(context).map { if (it.id == ID_LIVE_RAIN) it.copy(id = 0) else it }
+                AlertLog.save(context, log + Said(News(Topic.RAIN, Rank.CARD, from, to), city, WeatherNotifier.system.now(), id = 0, dismissed = true))
+            }
+        }
+
+        /** Draws the card. An alert that rings in it comes on the rain alerts' own channel; every update after that is silent. */
+        internal fun show(context: Context, alert: Alert, plan: Plan) {
             val texts = CapacitorStorage.lang(context).texts
             ensureChannels(context, texts)
-            val builder = NotificationCompat.Builder(context, CHANNEL_LIVE_RAIN)
-                .setSmallIcon(R.drawable.ic_stat_rain)
-                .setContentTitle(title(plan, texts))
-                .setContentText(body(plan, texts))
+            // If nothing refreshes it again, it goes by itself some time after it stops being true.
+            val timeout = ((plan.minutes ?: 45) + 30) * 60_000L
+            val builder = NotificationCompat.Builder(context, alert.channelId)
+                .setSmallIcon(if (plan.kind == RainWindow.Kind.SNOW) R.drawable.ic_stat_snow else R.drawable.ic_stat_rain)
+                .setContentTitle(alert.title)
+                .setContentText(alert.text)
                 .setContentIntent(openApp(context, plan.city))
+                .setDeleteIntent(dismissIntent(context, plan, System.currentTimeMillis() + timeout))
                 .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setSilent(true)
-                .setLocalOnly(true)
+                .setOnlyAlertOnce(alert.quiet)
+                .setSilent(alert.quiet)
+                // An alert reaches a watch too; the countdown that follows does not.
+                .setLocalOnly(alert.quiet)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                // If nothing refreshes it again, it goes by itself some time after it stops being true.
-                .setTimeoutAfter(((plan.minutes ?: 45) + 30) * 60_000L)
+                .setTimeoutAfter(timeout)
+            if (alert.expanded != null) builder.setStyle(NotificationCompat.BigTextStyle().bigText(alert.expanded))
             if (plan.targetMillis != null) {
                 // The countdown ticks in the system UI, with no help from us.
                 builder.setShowWhen(true)
@@ -320,15 +391,39 @@ object LiveNotifications {
 
         /** [android.app.Notification.EXTRA_REQUEST_PROMOTED_ONGOING] (API 36); older systems ignore the extra. */
         private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
+
+        internal const val ACTION_DISMISSED = "dev.pi0trdotsys.homebrewweather.LIVE_RAIN_DISMISSED"
+        private const val EXTRA_PLACE = "place"
+        private const val EXTRA_FROM = "from"
+        private const val EXTRA_TO = "to"
+        private const val EXTRA_EXPIRES = "expires"
+
+        private fun dismissIntent(context: Context, plan: Plan, expiresAt: Long): PendingIntent = PendingIntent.getBroadcast(
+            context,
+            7_300,
+            Intent(context, StatusBarDismissReceiver::class.java).setAction(ACTION_DISMISSED)
+                .putExtra(EXTRA_PLACE, plan.city.toJson()).putExtra(EXTRA_FROM, plan.from).putExtra(EXTRA_TO, plan.to)
+                .putExtra(EXTRA_EXPIRES, expiresAt),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        internal fun onDismissed(context: Context, intent: Intent) {
+            // The system reports a card that has run out ([show]'s timeout) the same way as one swiped away.
+            if (System.currentTimeMillis() >= intent.getLongExtra(EXTRA_EXPIRES, 0L)) return
+            val city = WidgetCity.fromJson(intent.getStringExtra(EXTRA_PLACE)) ?: return
+            dismissed(context, city, intent.getLongExtra(EXTRA_FROM, 0L), intent.getLongExtra(EXTRA_TO, 0L))
+        }
     }
 }
 
 /**
- * The user swiped the status bar temperature away: take that as "switch it off" (it would
- * otherwise come back with the next refresh). The setting is shared with the app's settings screen.
+ * The user swiped one of the two away, and it would otherwise come back with the next refresh. For the status bar
+ * temperature, which is always there, that means "switch it off" (the setting is shared with the app's settings screen);
+ * for the countdown to the rain, "not for this rain".
  */
 class StatusBarDismissReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        CapacitorStorage.setStatusBarTempEnabled(context, false)
+        if (intent.action == LiveNotifications.LiveRain.ACTION_DISMISSED) LiveNotifications.LiveRain.onDismissed(context, intent)
+        else CapacitorStorage.setStatusBarTempEnabled(context, false)
     }
 }
