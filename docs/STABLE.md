@@ -26,6 +26,8 @@ file plus a short list of things to be true first.
 ### Checked in an emulator on 2026-12-24 (beta.39, Android 37, not a substitute for the phones above)
 
 - Clean install, all permissions denied: the Welcome screen opens, city search and the first forecast work, no crash.
+- First widget pinned from the app on the stock launcher, showing the live forecast.
+- Notifications: denied (the settings say they are blocked and no alerts will come), then allowed (all test alerts arrived).
 - All 24 widget layouts drew. By eye they match `tests/widget-baselines`; `compare-shots.py` cannot be used here, because the
   references come from Android 34 (different status bar and position) and the moon was full that night.
 - Beta to stable: `ReleaseFeedTest` covers "someone on a beta is offered the stable that follows it".
