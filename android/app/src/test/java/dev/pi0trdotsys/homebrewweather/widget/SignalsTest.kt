@@ -202,26 +202,26 @@ class SignalsTest {
     @Test
     fun `bad air and a big departure from normal reach the widget, in both languages`() {
         val w = base(ClimateNote(deltaMaxC = 8.0), SmogReading(4, "Wrocław"))
-        val pl = WidgetContent.notableReadouts(w, PlTexts).map { it.plain }
+        val pl = WidgetContent.notableReadouts(w, PlTexts, nowMillis = ORDINARY_DAY_MS).map { it.plain }
         assertTrue(pl.toString(), "powietrze: złe (Wrocław)" in pl)
         assertTrue(pl.toString(), "o 8° cieplej niż zwykle" in pl)
-        val en = WidgetContent.notableReadouts(w, EnTexts).map { it.plain }
+        val en = WidgetContent.notableReadouts(w, EnTexts, nowMillis = ORDINARY_DAY_MS).map { it.plain }
         assertTrue(en.toString(), "8° warmer than usual" in en)
     }
 
     @Test
     fun `good air and an ordinary day say nothing in the quiet density, and the switches turn signals off`() {
         val quiet = base(ClimateNote(deltaMaxC = 2.0), SmogReading(1, "Wrocław"))
-        assertTrue(WidgetContent.notableReadouts(quiet, PlTexts).none { it.glyph == MetaGlyph.SMOG || it.plain.contains("zwykle") })
+        assertTrue(WidgetContent.notableReadouts(quiet, PlTexts, nowMillis = ORDINARY_DAY_MS).none { it.glyph == MetaGlyph.SMOG || it.plain.contains("zwykle") })
         val loud = base(ClimateNote(deltaMaxC = 9.0), SmogReading(5, "Wrocław"))
-        val off = WidgetContent.notableReadouts(loud, PlTexts, extras = Extras(climate = false, smog = false, night = false))
+        val off = WidgetContent.notableReadouts(loud, PlTexts, extras = Extras(climate = false, smog = false, night = false), nowMillis = ORDINARY_DAY_MS)
         assertTrue(off.none { it.glyph == MetaGlyph.SMOG || it.plain.contains("zwykle") })
     }
 
     @Test
     fun `the full density always shows the air, and the chosen activity shows its window`() {
         val w = base(smog = SmogReading(1, "Wrocław"))
-        assertTrue(WidgetContent.fullMetaReadouts(w, PlTexts).any { it.glyph == MetaGlyph.SMOG })
+        assertTrue(WidgetContent.fullMetaReadouts(w, PlTexts, nowMillis = ORDINARY_DAY_MS).any { it.glyph == MetaGlyph.SMOG })
         val withRun = WidgetContent.notableReadouts(w, PlTexts, nowMillis = 0L, extras = Extras(activity = Activity.RUN))
         assertTrue(withRun.toString(), withRun.any { it.glyph == MetaGlyph.CLOCK && it.plain.startsWith("dobre okno na bieganie") })
     }

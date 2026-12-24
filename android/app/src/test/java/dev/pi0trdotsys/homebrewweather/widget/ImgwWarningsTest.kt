@@ -132,7 +132,7 @@ class ImgwWarningsTest {
             daily = listOf(WeatherApi.DailyEntry("2026-11-18", 1, 14.0, 8.0, 0)),
             hourly = listOf(WeatherApi.HourlyEntry("2026-11-18T12:00", 0, 1)),
         )
-        assertEquals("IMGW: silny wiatr 1°", WidgetContent.notableMeta(forecast, PlTexts))
+        assertEquals("IMGW: silny wiatr 1°", WidgetContent.notableMeta(forecast, PlTexts, nowMillis = ORDINARY_DAY_MS))
         val t = MorningBrief.Thresholds(true, 30.0, true, 0.0, true, 8.0, true, 100.0)
         val brief = MorningBrief.compose("Wrocław", forecast, t, { "x" }, null, PlTexts)!!
         assertTrue(brief.full, brief.full.lines()[1].startsWith("IMGW: silny wiatr 1°"))

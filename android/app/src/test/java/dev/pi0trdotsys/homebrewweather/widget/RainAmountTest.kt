@@ -107,9 +107,9 @@ class RainAmountTest {
     @Test
     fun `the standard widget shows rain amount only when it is a lot`() {
         val wet = forecast((12..20).map { hour(it, 80, 1.0) })
-        assertEquals("opady 9,0 mm", WidgetContent.notableMeta(wet))
+        assertEquals("opady 9,0 mm", WidgetContent.notableMeta(wet, nowMillis = ORDINARY_DAY_MS))
         val drizzle = forecast((12..20).map { hour(it, 80, 0.1) })
-        assertNull(WidgetContent.notableMeta(drizzle))
+        assertNull(WidgetContent.notableMeta(drizzle, nowMillis = ORDINARY_DAY_MS))
     }
 
     @Test
