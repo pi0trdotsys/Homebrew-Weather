@@ -20,7 +20,15 @@ file plus a short list of things to be true first.
 - [ ] **Battery**: a day with widgets on and the radar alert enabled, in Android's battery usage, is not an outlier.
 - [ ] **No open crashes** in the diagnostics log on the devices above for a week.
 - [x] **Privacy page** (README and the in-app about) lists every outside host the app talks to: Open-Meteo (weather, air
-      quality, pollen), GIOŚ (smog), IMGW (warnings), RainViewer (radar), GitHub (updates), the geocoder.
+      quality, pollen, city search), GIOŚ (smog), IMGW (warnings), RainViewer (radar), OpenStreetMap (map tiles, and Nominatim
+      for place names), Wikipedia/Wikimedia ("on this day"), GitHub (updates).
+
+### Checked in an emulator on 2026-12-24 (beta.39, Android 37, not a substitute for the phones above)
+
+- Clean install, all permissions denied: the Welcome screen opens, city search and the first forecast work, no crash.
+- All 24 widget layouts drew. By eye they match `tests/widget-baselines`; `compare-shots.py` cannot be used here, because the
+  references come from Android 34 (different status bar and position) and the moon was full that night.
+- Beta to stable: `ReleaseFeedTest` covers "someone on a beta is offered the stable that follows it".
 
 ## The change itself
 
