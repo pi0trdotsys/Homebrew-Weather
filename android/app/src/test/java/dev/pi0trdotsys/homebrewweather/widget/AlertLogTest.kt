@@ -64,6 +64,16 @@ class AlertLogTest {
     }
 
     @Test
+    fun `an official warning stands in for the storm the forecast sees only while it is fresh in mind`() {
+        val official = said(news(Topic.STORM, Rank.OFFICIAL, 13.0, 23.0, key = "Sk1"), at = 7.0)
+        val storm = news(Topic.STORM, Rank.WARNING, 20.0, 21.0)
+        assertTrue(isOld(storm, official, now = 10.0))
+        assertFalse(isOld(storm, official, now = 10.1))
+        assertFalse("nor the one on the radar", isOld(storm.copy(rank = Rank.RADAR_STORM), official, now = 19.5))
+        assertTrue("wind goes on for as long as the warning says", isOld(news(Topic.WIND, Rank.WARNING, 20.0, 21.0), said(news(Topic.WIND, Rank.OFFICIAL, 13.0, 23.0, key = "Sk2"), at = 7.0), now = 19.5))
+    }
+
+    @Test
     fun `much stronger gusts are news again`() {
         val warned = said(news(Topic.WIND, Rank.WARNING, 14.0, 19.0, gust = 80))
         assertTrue(isOld(news(Topic.WIND, Rank.WARNING, 14.0, 19.0, gust = 80 + AlertLog.GUST_SLACK_KMH), warned))
