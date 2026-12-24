@@ -58,6 +58,50 @@ jobs:
           git commit -am "chore: bump versionCode to $((here + 1))"
           git push
 
+  # GitHub holds the pull_request runs of a PR opened with GITHUB_TOKEN until someone clicks "Approve
+  # workflows to run". workflow_dispatch runs start without that click, but their checks do not count as
+  # required ones, so the result of every job is also reported as a commit status with the same name:
+  # https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+  # bump-version-code goes first, because it pushes the last commit of the PR.
+  trigger-checks:
+    needs: [release-please, bump-version-code]
+    if: needs.release-please.outputs.prs_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90 # waits for the runs, which may queue for a while
+    permissions:
+      actions: write # starts the workflows below
+      contents: read
+      statuses: write # reports their results on the release PR
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+      WORKFLOWS: ci.yml codeql.yml lint-workflows.yml
+    steps:
+      - name: Run the checks on the release branch and report their results
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$GH_REPO/commits/$BRANCH" --jq .sha)
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          for w in $WORKFLOWS; do gh workflow run "$w" --ref "$BRANCH"; done
+          for w in $WORKFLOWS; do
+            id=
+            for _ in $(seq 30); do
+              sleep 10
+              id=$(gh run list --workflow "$w" --event workflow_dispatch --commit "$sha" --created ">=$since" --json databaseId --jq '.[0].databaseId // empty') || true
+              if [ -n "$id" ]; then break; fi
+            done
+            if [ -z "$id" ]; then echo "::error::$w did not start on $sha"; exit 1; fi
+            until [ "$(gh run view "$id" --json status --jq .status)" = completed ]; do sleep 30; done
+            gh run view "$id" --json jobs --jq '.jobs[] | [.name, .conclusion, .url] | @tsv' > jobs.tsv
+            while IFS=$'\t' read -r name conclusion url; do
+              case "$conclusion" in success | skipped | neutral) state=success ;; *) state=failure ;; esac
+              gh api "repos/$GH_REPO/statuses/$sha" --silent -f state="$state" -f context="$name" -f target_url="$url" -f description="$conclusion (release-please.yml)"
+              echo "$name: $conclusion"
+            done < jobs.tsv
+          done
+
   release:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
