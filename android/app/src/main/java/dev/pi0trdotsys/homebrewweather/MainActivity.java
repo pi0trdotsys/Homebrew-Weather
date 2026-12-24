@@ -48,6 +48,7 @@ public class MainActivity extends BridgeActivity {
         // soon as it boots, so the widget's city has to be in storage first.
         storeCityFrom(getIntent());
         registerPlugin(HbwPlugin.class);
+        AppSplash.show(this);
         super.onCreate(savedInstanceState);
     }
 

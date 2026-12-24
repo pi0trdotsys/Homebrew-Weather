@@ -4,6 +4,8 @@ const config: CapacitorConfig = {
   appId: "dev.pi0trdotsys.homebrewweather",
   appName: "Homebrew Weather",
   webDir: "capacitor-www",
+  // The page's own black, shown until it has drawn: otherwise the WebView flashes white after the splash screen.
+  backgroundColor: "#000000",
 };
 
 export default config;
