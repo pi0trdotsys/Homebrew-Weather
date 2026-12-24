@@ -32,7 +32,9 @@ export const RAIN_COLOR = {
  * nothing at all with a large system font: "d…", with the weekday's column
  * standing empty beside it. Now it follows the icon as plain text does: next to
  * it when there is room before the figures (they float right), otherwise on a
- * line of its own from the left edge, wrapping there if it has to.
+ * line of its own from the left edge, wrapping there if it has to. The figures
+ * are as tall as the first line, so an amount that finds no room beside the
+ * temperatures lands under them, at the right edge.
  *
  * Each row opens that day's hours (DayDetail) — the same thing tapping a day
  * on the widget does.
@@ -86,19 +88,19 @@ export function DailyForecast({
                 (focused ? "bg-[color:var(--phosphor)]/10" : "")
               }
             >
-              <span className="inline-block min-w-[5.25rem] pr-3 align-middle text-[color:var(--phosphor-dim)]">
+              <span className="inline-block min-w-[4.75rem] pr-2 align-middle text-[color:var(--phosphor-dim)]">
                 {label}
               </span>
-              <span className="inline-block pr-3 align-middle">
+              <span className="inline-block pr-2 align-middle">
                 <PixelIcon kind={kind} size={24} />
               </span>
-              <span className="float-right pl-3 font-mono leading-6 tabular-nums">
+              <span className="float-right pl-3 font-mono leading-5 tabular-nums">
                 <span className="text-[color:var(--amber)]">{max}°</span>
                 <span className="text-[color:var(--phosphor-dim)]"> / </span>
                 <span>{min}°</span>
               </span>
               {(showPop || mmText) && (
-                <span className="float-right pl-3 text-xs leading-6 text-[color:var(--cyan)]">
+                <span className="float-right pl-3 text-xs leading-5 text-[color:var(--cyan)]">
                   {showPop ? `${pop}%` : ""}
                   {mmText && `${showPop ? " " : ""}${mmText}`}
                 </span>
