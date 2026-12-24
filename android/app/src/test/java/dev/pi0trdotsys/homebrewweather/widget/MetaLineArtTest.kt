@@ -91,10 +91,10 @@ class MetaLineArtTest {
             windSpeedKmh = 45.0, humidityPercent = 95,
             daily = emptyList(), hourly = emptyList(),
         )
-        val rs = WidgetContent.notableReadouts(w, PlTexts)
+        val rs = WidgetContent.notableReadouts(w, PlTexts, nowMillis = ORDINARY_DAY_MS)
         assertEquals(listOf(MetaGlyph.THERMOMETER, MetaGlyph.WIND, MetaGlyph.DROP_HOLLOW), rs.map { it.glyph })
         assertEquals(listOf("14°", "45 km/h", "95%"), rs.map { it.value })
-        assertEquals("odczuwalna 14° · wiatr 45 km/h · wilgotno 95%", WidgetContent.notableMeta(w, PlTexts))
+        assertEquals("odczuwalna 14° · wiatr 45 km/h · wilgotno 95%", WidgetContent.notableMeta(w, PlTexts, nowMillis = ORDINARY_DAY_MS))
     }
 
     @Test
@@ -104,7 +104,7 @@ class MetaLineArtTest {
             windSpeedKmh = 20.0, windGustKmh = 45.0, humidityPercent = 50,
             daily = emptyList(), hourly = emptyList(),
         )
-        val values = WidgetContent.fullMetaReadouts(w, EnTexts).map { it.value }
+        val values = WidgetContent.fullMetaReadouts(w, EnTexts, nowMillis = ORDINARY_DAY_MS).map { it.value }
         assertEquals(listOf("18°", "50%", "20/45 km/h"), values)
     }
 }

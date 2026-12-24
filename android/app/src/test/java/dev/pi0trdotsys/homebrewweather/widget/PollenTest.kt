@@ -57,9 +57,9 @@ class PollenTest {
     @Test
     fun `the widget says it, in both languages, and only when the setting allows`() {
         val w = forecast(reading(birch = 200.0))
-        assertEquals("pylenie: brzoza", WidgetContent.notableMeta(w, PlTexts))
-        assertEquals("pollen: birch", WidgetContent.notableMeta(w, EnTexts))
-        assertNull(WidgetContent.notableMeta(w, PlTexts, pollen = false))
+        assertEquals("pylenie: brzoza", WidgetContent.notableMeta(w, PlTexts, nowMillis = ORDINARY_DAY_MS))
+        assertEquals("pollen: birch", WidgetContent.notableMeta(w, EnTexts, nowMillis = ORDINARY_DAY_MS))
+        assertNull(WidgetContent.notableMeta(w, PlTexts, pollen = false, nowMillis = ORDINARY_DAY_MS))
     }
 
     @Test

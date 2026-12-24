@@ -65,19 +65,19 @@ class UvAndGustTest {
 
     @Test
     fun `a standard widget shows UV only at the very-high line`() {
-        assertEquals("UV 8", WidgetContent.notableMeta(forecast(day(uv = 8.2))))
-        assertNull(WidgetContent.notableMeta(forecast(day(uv = 7.4))))
+        assertEquals("UV 8", WidgetContent.notableMeta(forecast(day(uv = 8.2)), nowMillis = ORDINARY_DAY_MS))
+        assertNull(WidgetContent.notableMeta(forecast(day(uv = 7.4)), nowMillis = ORDINARY_DAY_MS))
     }
 
     @Test
     fun `UV is not shown once the sun has set`() {
-        assertNull(WidgetContent.notableMeta(forecast(day(uv = 9.0), hour = WidgetContent.EVENING_HOUR)))
+        assertNull(WidgetContent.notableMeta(forecast(day(uv = 9.0), hour = WidgetContent.EVENING_HOUR), nowMillis = ORDINARY_DAY_MS))
     }
 
     @Test
     fun `a standard widget shows gusts at the notable line`() {
-        assertEquals("porywy 64 km/h", WidgetContent.notableMeta(forecast(day(), gust = 64.0)))
-        assertNull(WidgetContent.notableMeta(forecast(day(), gust = 50.0)))
+        assertEquals("porywy 64 km/h", WidgetContent.notableMeta(forecast(day(), gust = 64.0), nowMillis = ORDINARY_DAY_MS))
+        assertNull(WidgetContent.notableMeta(forecast(day(), gust = 50.0), nowMillis = ORDINARY_DAY_MS))
     }
 
     @Test
@@ -85,13 +85,13 @@ class UvAndGustTest {
         val w = forecast(day(uv = 10.0), gust = 80.0).copy(
             apparentTemperature = 30.0, currentTemperature = 24.0, windSpeedKmh = 45.0, humidityPercent = 95,
         )
-        assertEquals(3, WidgetContent.notableMeta(w)!!.split(" · ").size)
+        assertEquals(3, WidgetContent.notableMeta(w, nowMillis = ORDINARY_DAY_MS)!!.split(" · ").size)
     }
 
     @Test
     fun `full density folds gusts into the wind readout and adds UV`() {
         val w = forecast(day(uv = 6.0), gust = 45.0).copy(windSpeedKmh = 20.0, humidityPercent = 50, apparentTemperature = 24.0)
-        val meta = WidgetContent.fullMeta(w)!!
+        val meta = WidgetContent.fullMeta(w, nowMillis = ORDINARY_DAY_MS)!!
         assertTrue(meta, meta.contains("wiatr 20/45km/h"))
         assertTrue(meta, meta.contains("UV 6"))
     }
@@ -103,9 +103,9 @@ class UvAndGustTest {
             daily = listOf(WeatherApi.DailyEntry("2026-09-24", 1, 26.0, 16.0, 0)),
             hourly = at(10),
         )
-        assertNull(WidgetContent.notableMeta(w))
+        assertNull(WidgetContent.notableMeta(w, nowMillis = ORDINARY_DAY_MS))
         assertTrue(SevereWeather.find(w).isEmpty())
-        assertNotNull(WidgetContent.build(w, WidgetDensity.FULL, offline = false))
+        assertNotNull(WidgetContent.build(w, WidgetDensity.FULL, offline = false, nowMillis = ORDINARY_DAY_MS))
     }
 
     private fun assertNotNull(x: Any?) = org.junit.Assert.assertNotNull(x)

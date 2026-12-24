@@ -50,7 +50,7 @@ class WidgetContentRulesTest {
 
     @Test
     fun `a calm day in standard density says almost nothing beyond the forecast`() {
-        val c = WidgetContent.build(calm, WidgetDensity.STANDARD, offline = false)
+        val c = WidgetContent.build(calm, WidgetDensity.STANDARD, offline = false, nowMillis = ORDINARY_DAY_MS)
         assertEquals("słonecznie", c.heroLine)
         assertNull("AQI 36 is good; not news", c.aqi)
         assertFalse("no day reaches 30% rain", c.showPopRow)
@@ -65,7 +65,7 @@ class WidgetContentRulesTest {
 
     @Test
     fun `an eventful day surfaces each unusual thing and only those`() {
-        val c = WidgetContent.build(eventful, WidgetDensity.STANDARD, offline = false)
+        val c = WidgetContent.build(eventful, WidgetDensity.STANDARD, offline = false, nowMillis = ORDINARY_DAY_MS)
         assertEquals("deszcz 15–18", c.heroLine)
         assertEquals(142, c.aqi)
         assertTrue(c.showPopRow)
@@ -78,19 +78,19 @@ class WidgetContentRulesTest {
     @Test
     fun `moderate air shows in standard but not in minimal`() {
         val moderate = calm.copy(usAqi = 75)
-        assertEquals(75, WidgetContent.build(moderate, WidgetDensity.STANDARD, false).aqi)
-        assertNull(WidgetContent.build(moderate, WidgetDensity.MINIMAL, false).aqi)
-        assertEquals(142, WidgetContent.build(eventful, WidgetDensity.MINIMAL, false).aqi)
+        assertEquals(75, WidgetContent.build(moderate, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).aqi)
+        assertNull(WidgetContent.build(moderate, WidgetDensity.MINIMAL, false, nowMillis = ORDINARY_DAY_MS).aqi)
+        assertEquals(142, WidgetContent.build(eventful, WidgetDensity.MINIMAL, false, nowMillis = ORDINARY_DAY_MS).aqi)
     }
 
     @Test
     fun `offline brings the status dot back`() {
-        assertTrue(WidgetContent.build(calm, WidgetDensity.STANDARD, offline = true).showOnlineDot)
+        assertTrue(WidgetContent.build(calm, WidgetDensity.STANDARD, offline = true, nowMillis = ORDINARY_DAY_MS).showOnlineDot)
     }
 
     @Test
     fun `full density keeps every readout, as before`() {
-        val c = WidgetContent.build(calm, WidgetDensity.FULL, offline = false)
+        val c = WidgetContent.build(calm, WidgetDensity.FULL, offline = false, nowMillis = ORDINARY_DAY_MS)
         assertEquals("słonecznie · opady 0%", c.heroLine)
         assertEquals(36, c.aqi)
         assertTrue(c.showPopRow)
@@ -102,28 +102,28 @@ class WidgetContentRulesTest {
         // A forecast with no rain still hides the sparkline, which would
         // otherwise render as a stray "▁▁▁▁" rule.
         assertFalse(c.showSparkline)
-        assertTrue(WidgetContent.build(eventful, WidgetDensity.FULL, false).showSparkline)
+        assertTrue(WidgetContent.build(eventful, WidgetDensity.FULL, false, nowMillis = ORDINARY_DAY_MS).showSparkline)
     }
 
     @Test
     fun `full density draws the 24-hour curve once the hours carry temperatures`() {
         val withTemps = calm.copy(hourly = calm.hourly.mapIndexed { i, h -> h.copy(temperature = 15.0 + i % 10) })
-        val c = WidgetContent.build(withTemps, WidgetDensity.FULL, offline = false)
+        val c = WidgetContent.build(withTemps, WidgetDensity.FULL, offline = false, nowMillis = ORDINARY_DAY_MS)
         assertTrue(c.showCurve)
         assertTrue("the solver budgets a row for it", c.rows().curve)
-        assertFalse("standard keeps it out", WidgetContent.build(withTemps, WidgetDensity.STANDARD, false).showCurve)
-        assertFalse("minimal too", WidgetContent.build(withTemps, WidgetDensity.MINIMAL, false).showCurve)
+        assertFalse("standard keeps it out", WidgetContent.build(withTemps, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).showCurve)
+        assertFalse("minimal too", WidgetContent.build(withTemps, WidgetDensity.MINIMAL, false, nowMillis = ORDINARY_DAY_MS).showCurve)
     }
 
     @Test
     fun `too few temperatures is no curve`() {
         val sparse = calm.copy(hourly = calm.hourly.mapIndexed { i, h -> if (i < 3) h.copy(temperature = 20.0) else h })
-        assertFalse(WidgetContent.build(sparse, WidgetDensity.FULL, offline = false).showCurve)
+        assertFalse(WidgetContent.build(sparse, WidgetDensity.FULL, offline = false, nowMillis = ORDINARY_DAY_MS).showCurve)
     }
 
     @Test
     fun `minimal density is temperature and four days`() {
-        val c = WidgetContent.build(eventful, WidgetDensity.MINIMAL, offline = false)
+        val c = WidgetContent.build(eventful, WidgetDensity.MINIMAL, offline = false, nowMillis = ORDINARY_DAY_MS)
         assertFalse(c.showPopRow)
         assertNull(c.metaLine)
         assertFalse(c.showFooter)
@@ -133,7 +133,7 @@ class WidgetContentRulesTest {
 
     @Test
     fun `rows handed to the solver match what will be drawn`() {
-        val rows = WidgetContent.build(calm, WidgetDensity.STANDARD, false).rows()
+        val rows = WidgetContent.build(calm, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).rows()
         assertFalse(rows.meta)
         assertFalse(rows.pop)
         assertFalse(rows.curve)
@@ -147,15 +147,15 @@ class WidgetContentRulesTest {
         // Same 368x176dp footprint the real device grants. With fewer rows to
         // budget for, the solver must scale *up* — hiding content is supposed
         // to make the rest more legible, not leave a hole.
-        val calmScale = WidgetMetrics.forSize(368, 176, WidgetContent.build(calm, WidgetDensity.STANDARD, false).rows()).scale
-        val fullScale = WidgetMetrics.forSize(368, 176, WidgetContent.build(calm, WidgetDensity.FULL, false).rows()).scale
+        val calmScale = WidgetMetrics.forSize(368, 176, WidgetContent.build(calm, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).rows()).scale
+        val fullScale = WidgetMetrics.forSize(368, 176, WidgetContent.build(calm, WidgetDensity.FULL, false, nowMillis = ORDINARY_DAY_MS).rows()).scale
         assertTrue("calm $calmScale should exceed full $fullScale", calmScale > fullScale * 1.15f)
     }
 
     @Test
     fun `old caches without hourly data fall back to the condition label`() {
         val legacy = eventful.copy(hourly = emptyList(), currentWeatherCode = 61)
-        assertEquals("deszcz", WidgetContent.build(legacy, WidgetDensity.STANDARD, false).heroLine)
+        assertEquals("deszcz", WidgetContent.build(legacy, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).heroLine)
     }
 
     // --- rain pinned to its day; the evening grid ---------------------------
@@ -173,7 +173,7 @@ class WidgetContentRulesTest {
 
     @Test
     fun `in the evening tomorrow's rain goes under tomorrow, not under the temperature`() {
-        val c = WidgetContent.build(lateEvening, WidgetDensity.STANDARD, false)
+        val c = WidgetContent.build(lateEvening, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS)
         assertEquals("pochmurno", c.heroLine)
         assertEquals(1, c.dayOffset)
         assertEquals("jutro", c.firstDayLabel)
@@ -184,7 +184,7 @@ class WidgetContentRulesTest {
     @Test
     fun `before the evening the grid starts today and tomorrow's rain still sits under it`() {
         val afternoon = lateEvening.copy(hourly = (14..60).map { h -> hour(h, if (h in 32..42) 80 else 0) })
-        val c = WidgetContent.build(afternoon, WidgetDensity.STANDARD, false)
+        val c = WidgetContent.build(afternoon, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS)
         assertEquals(0, c.dayOffset)
         assertEquals("dziś", c.firstDayLabel)
         assertEquals(listOf("", "▽ 8–19", "", ""), c.dayPop)
@@ -192,7 +192,7 @@ class WidgetContentRulesTest {
 
     @Test
     fun `minimal keeps a day's rain window but none of the chances`() {
-        val c = WidgetContent.build(lateEvening, WidgetDensity.MINIMAL, false)
+        val c = WidgetContent.build(lateEvening, WidgetDensity.MINIMAL, false, nowMillis = ORDINARY_DAY_MS)
         assertEquals(listOf("▽ 8–19", "", "", ""), c.dayPop)
         assertTrue(c.showPopRow)
     }
@@ -200,7 +200,7 @@ class WidgetContentRulesTest {
     @Test
     fun `no fifth day, no evening shift`() {
         val short = lateEvening.copy(daily = lateEvening.daily.take(4))
-        assertEquals(0, WidgetContent.build(short, WidgetDensity.STANDARD, false).dayOffset)
+        assertEquals(0, WidgetContent.build(short, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).dayOffset)
     }
 
     @Test
@@ -211,13 +211,13 @@ class WidgetContentRulesTest {
             daily = dated(day(22.0, 14.0, 70), day(19.0, 11.0, 0), day(17.0, 9.0, 0), day(20.0, 12.0, 0)),
             hourly = (15..30).map { hour(it, 20) },
         )
-        assertEquals("", WidgetContent.build(past, WidgetDensity.STANDARD, false).dayPop[0])
+        assertEquals("", WidgetContent.build(past, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).dayPop[0])
     }
 
 
     @Test
     fun `night shows a moon label, not the daytime condition`() {
-        assertEquals("pogodna noc", WidgetContent.build(calm.copy(isDay = false), WidgetDensity.STANDARD, false).heroLine)
+        assertEquals("pogodna noc", WidgetContent.build(calm.copy(isDay = false), WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).heroLine)
     }
 
     // --- colour of a day's rain (a storm must stand out) --------------------
@@ -225,24 +225,24 @@ class WidgetContentRulesTest {
     @Test
     fun `a storm window is styled apart from rain and from a mere chance`() {
         val storm = lateEvening.copy(hourly = (23..60).map { h -> hour(h, if (h in 32..42) 80 else 0, if (h in 32..42) 95 else 3) })
-        val c = WidgetContent.build(storm, WidgetDensity.FULL, false)
+        val c = WidgetContent.build(storm, WidgetDensity.FULL, false, nowMillis = ORDINARY_DAY_MS)
         assertEquals(WidgetContent.PopStyle.THUNDER, c.dayPopStyle[0])
         assertEquals(WidgetContent.PopStyle.CHANCE, c.dayPopStyle[1])
-        assertEquals(WidgetContent.PopStyle.RAIN, WidgetContent.build(lateEvening, WidgetDensity.STANDARD, false).dayPopStyle[0])
+        assertEquals(WidgetContent.PopStyle.RAIN, WidgetContent.build(lateEvening, WidgetDensity.STANDARD, false, nowMillis = ORDINARY_DAY_MS).dayPopStyle[0])
     }
 
     // --- English ------------------------------------------------------------
 
     @Test
     fun `english speaks english end to end`() {
-        val c = WidgetContent.build(eventful, WidgetDensity.STANDARD, false, EnTexts)
+        val c = WidgetContent.build(eventful, WidgetDensity.STANDARD, false, EnTexts, nowMillis = ORDINARY_DAY_MS)
         assertEquals("rain 15–18", c.heroLine)
         assertEquals("today", c.firstDayLabel)
         assertEquals("feels 13° · wind 42 km/h · humid 94%", c.metaLine)
-        val evening = WidgetContent.build(lateEvening, WidgetDensity.STANDARD, false, EnTexts)
+        val evening = WidgetContent.build(lateEvening, WidgetDensity.STANDARD, false, EnTexts, nowMillis = ORDINARY_DAY_MS)
         assertEquals("overcast", evening.heroLine)
         assertEquals("tmrw", evening.firstDayLabel)
-        assertEquals("sunny · rain 0%", WidgetContent.build(calm, WidgetDensity.FULL, false, EnTexts).heroLine)
+        assertEquals("sunny · rain 0%", WidgetContent.build(calm, WidgetDensity.FULL, false, EnTexts, nowMillis = ORDINARY_DAY_MS).heroLine)
     }
 
     @Test
@@ -318,7 +318,7 @@ class WidgetContentRulesTest {
         assertTrue("stale feels-like is dropped", r.apparentTemperature.isNaN())
         assertEquals("2026-09-25", r.daily.first().date)
 
-        val c = WidgetContent.build(r, WidgetDensity.STANDARD, offline = true)
+        val c = WidgetContent.build(r, WidgetDensity.STANDARD, offline = true, nowMillis = ORDINARY_DAY_MS)
         assertEquals("dziś", c.firstDayLabel)
         assertEquals(0, c.dayOffset)
         // The 09:00 forecast hour is rain, so "now" is raining, until 19.
@@ -338,21 +338,21 @@ class WidgetContentRulesTest {
 
     @Test
     fun `sync shows only for data that is not from this refresh`() {
-        assertFalse(WidgetContent.build(calm, WidgetDensity.FULL, offline = false).showSync)
-        assertTrue(WidgetContent.build(calm, WidgetDensity.FULL, offline = true).showSync)
-        assertTrue(WidgetContent.build(calm, WidgetDensity.FULL, offline = false, stale = true).showSync)
-        assertFalse("standard never had it", WidgetContent.build(calm, WidgetDensity.STANDARD, offline = true).showSync)
+        assertFalse(WidgetContent.build(calm, WidgetDensity.FULL, offline = false, nowMillis = ORDINARY_DAY_MS).showSync)
+        assertTrue(WidgetContent.build(calm, WidgetDensity.FULL, offline = true, nowMillis = ORDINARY_DAY_MS).showSync)
+        assertTrue(WidgetContent.build(calm, WidgetDensity.FULL, offline = false, stale = true, nowMillis = ORDINARY_DAY_MS).showSync)
+        assertFalse("standard never had it", WidgetContent.build(calm, WidgetDensity.STANDARD, offline = true, nowMillis = ORDINARY_DAY_MS).showSync)
     }
 
     @Test
     fun `a station's reading replaces the model's AQI in the corner, and only then`() {
         val withStation = calm.copy(smog = SmogReading(1, "Wrocław"))
-        assertNull(WidgetContent.build(withStation, WidgetDensity.FULL, offline = false).aqi)
-        assertEquals(36, WidgetContent.build(calm, WidgetDensity.FULL, offline = false).aqi)
+        assertNull(WidgetContent.build(withStation, WidgetDensity.FULL, offline = false, nowMillis = ORDINARY_DAY_MS).aqi)
+        assertEquals(36, WidgetContent.build(calm, WidgetDensity.FULL, offline = false, nowMillis = ORDINARY_DAY_MS).aqi)
         assertEquals(
             "switched off, the model's figure is back",
             36,
-            WidgetContent.build(withStation, WidgetDensity.FULL, offline = false, extras = Extras(smog = false)).aqi,
+            WidgetContent.build(withStation, WidgetDensity.FULL, offline = false, extras = Extras(smog = false), nowMillis = ORDINARY_DAY_MS).aqi,
         )
     }
 }
