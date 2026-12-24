@@ -32,8 +32,11 @@ file plus a short list of things to be true first.
 
 ## The change itself
 
-1. In `release-please-config.json` remove `"versioning": "prerelease"`, `"prerelease": true` and `"prerelease-type"`.
-2. Make sure the manifest still holds the last beta (`0.6.0-beta.N`), release-please then proposes `0.6.0`.
+1. In `release-please-config.json` set `"prerelease": false` and remove `"prerelease-type"`. **Keep `"versioning":
+   "prerelease"`**: without it release-please bumps the numbers and keeps the suffix, so it would propose `0.6.1-beta.39` or
+   `0.7.0-beta.39` (checked with release-please 17.13.1).
+2. Commit it with the footer `Release-As: 0.6.0`. A `chore:` commit alone opens no release PR; the footer does, and says which
+   version. If the PR is squashed, keep the footer in the squash message.
 3. Merge that release PR once CI is green. The release workflow marks only tags containing `-` as prereleases, so `v0.6.0`
    is published as a normal release, and the updater (betas only for someone already on a beta) now offers it to everyone.
 4. Replace the notes with the English write-up as for every release, listing what changed since the last stable (there is
@@ -41,5 +44,5 @@ file plus a short list of things to be true first.
 
 ## After
 
-Betas can continue as `0.7.0-beta.1` by putting the three prerelease lines back; the next feature commit then starts the
+Betas can continue as `0.7.0-beta.1` by setting `"prerelease": true` and `"prerelease-type": "beta"` again; the next feature commit then starts the
 new line. Do not rewrite published history to "clean up" the betas: the project is connected to Lovable.
