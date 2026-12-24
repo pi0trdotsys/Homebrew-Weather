@@ -15,6 +15,7 @@ import { LocationBar } from "@/components/LocationBar";
 import { Welcome } from "@/components/Welcome";
 import { AddWidgetPrompt } from "@/components/AddWidget";
 import { UpdateBanner } from "@/components/UpdateBanner";
+import { UpdateNoticeOffer } from "@/components/UpdateNoticeOffer";
 import { play } from "@/lib/sound";
 import { BootSplash } from "@/components/BootSplash";
 import { WhatsNew } from "@/components/WhatsNew";
@@ -360,6 +361,7 @@ function Index() {
 
       <BootSplash />
       <UpdateBanner />
+      <UpdateNoticeOffer />
       <WhatsNew />
 
       {coords && <AddWidgetPrompt />}

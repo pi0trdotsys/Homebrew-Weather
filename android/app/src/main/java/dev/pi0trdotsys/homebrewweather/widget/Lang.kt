@@ -239,6 +239,8 @@ interface Texts {
     val channelUpdates: Pair<String, String>
     fun updateAvailableTitle(version: String): String
     val updateAvailableText: String
+    val updateAction: String
+    fun updateMoreChanges(count: Int): String
 
     /** Title of the countdown card before rain: [minutes] is rounded for speech, 0 meaning "any moment". */
     fun liveRainStartTitle(minutes: Int): String
@@ -591,9 +593,15 @@ object PlTexts : Texts {
     override val channelSevere = "Ostrzeżenia" to "Burza, grad, silny wiatr i upał — od razu, zawsze poważnie"
     override val channelStatusTemperature = "Temperatura w pasku" to "Aktualna temperatura jako mała liczba w pasku stanu"
     override val channelLiveRain = "Odliczanie do deszczu" to "Na żywo: ile minut do deszczu i kiedy przestanie"
-    override val channelUpdates = "Nowe wersje" to "Kiedy pojawi się nowa wersja aplikacji"
-    override fun updateAvailableTitle(version: String) = "Nowa wersja $version"
+    override val channelUpdates = "Aktualizacje" to "Kiedy pojawi się nowa wersja aplikacji"
+    override fun updateAvailableTitle(version: String) = "Homebrew Weather: nowa wersja $version"
     override val updateAvailableText = "Otwórz aplikację, żeby ją zaktualizować."
+    override val updateAction = "Zaktualizuj"
+    override fun updateMoreChanges(count: Int) = when {
+        count == 1 -> "…i jeszcze 1 zmiana"
+        count % 10 in 2..4 && count % 100 !in 12..14 -> "…i jeszcze $count zmiany"
+        else -> "…i jeszcze $count zmian"
+    }
 
     override fun liveRainStartTitle(minutes: Int) =
         if (minutes <= 0) "Deszcz za moment" else "Deszcz za ok. $minutes min"
@@ -948,9 +956,11 @@ object EnTexts : Texts {
     override val channelSevere = "Warnings" to "Storm, hail, strong wind and extreme heat — immediate, always serious"
     override val channelStatusTemperature = "Temperature in the status bar" to "The current temperature as a small number in the status bar"
     override val channelLiveRain = "Rain countdown" to "Live: how many minutes to the rain, and when it stops"
-    override val channelUpdates = "New versions" to "When a new version of the app is out"
-    override fun updateAvailableTitle(version: String) = "New version $version"
+    override val channelUpdates = "Updates" to "When a new version of the app is out"
+    override fun updateAvailableTitle(version: String) = "Homebrew Weather: new version $version"
     override val updateAvailableText = "Open the app to update it."
+    override val updateAction = "Update"
+    override fun updateMoreChanges(count: Int) = if (count == 1) "…and 1 more change" else "…and $count more changes"
 
     override fun liveRainStartTitle(minutes: Int) =
         if (minutes <= 0) "Rain any moment" else "Rain in about $minutes min"

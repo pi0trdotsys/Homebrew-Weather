@@ -23,6 +23,8 @@ import {
 import { loadHighContrastChoice } from "../lib/settings";
 import { applyStoredAppTheme, applyAppTheme, loadAppTheme } from "../lib/app-theme";
 import { loadSound } from "../lib/sound";
+import { onUpdateRequested, takeUpdateRequest } from "../lib/native";
+import { setUpdateRequest } from "../lib/update-request";
 
 // Apply the remembered contrast before anything renders. The Capacitor build is
 // a client-only render (nothing exists before this module runs), so this is
@@ -53,6 +55,31 @@ function PreferencesBoot() {
     void loadAppTheme().then(applyAppTheme);
     void loadSound();
   }, []);
+  return null;
+}
+
+/** The "new version" notification leads to the updates in ./settings, from a cold start and from a running app. */
+function UpdateRequests() {
+  const router = useRouter();
+  useEffect(() => {
+    let alive = true;
+    let stop = () => {};
+    const take = () =>
+      void takeUpdateRequest().then((request) => {
+        if (!request) return;
+        setUpdateRequest(request);
+        void router.navigate({ to: "/settings" });
+      });
+    take();
+    void onUpdateRequested(take).then((off) => {
+      if (alive) stop = off;
+      else off();
+    });
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [router]);
   return null;
 }
 
@@ -188,6 +215,7 @@ function RootComponent() {
         <PowerOn />
         <ContrastBoot />
         <PreferencesBoot />
+        <UpdateRequests />
       </I18nProvider>
     </QueryClientProvider>
   );

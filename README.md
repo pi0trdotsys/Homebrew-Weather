@@ -51,7 +51,7 @@ like an old terminal, with pixel icons and a CRT glow, and comes with a companio
 - **Alerts for every place**: up to five places on one widget, a morning brief and quiet hours. Each alert can be switched off.
 - **Companion app**: a 24-hour chart you can scrub through and a seven-day forecast, in Polish or English.
 - **A last line of your own**: a joke, a well-being tip or something that happened on this day.
-- **Updates from inside the app**: one tap downloads the new version, checks it and hands it to Android.
+- **Updates from inside the app**: a notification lists what is new, and one tap downloads the new version, checks it and hands it to Android.
 - **Private by default**: no account, no ads, no tracking, no backend.
 
 ## Getting started
@@ -67,8 +67,8 @@ name switches between them.
 
 ### Update
 
-The app looks at this project's public list of releases at most twice a day and tells you once when a new version is out.
-In **./settings → updates** one tap downloads it, checks it, and hands it to Android, which asks you to confirm (the first
+The app looks at this project's public list of releases at most twice a day, also in the background and with no widget on
+the home screen. When a new version is out you get one notification with the list of changes and an **Update** button. In **./settings → updates** one tap downloads it, checks it, and hands it to Android, which asks you to confirm (the first
 time it also asks to allow installs from the app). The check is on by default and can be switched off there; the button
 still works.
 

@@ -51,7 +51,7 @@ ikonami i poświatą CRT, a do kompletu ma aplikację po polsku i po angielsku.
 - **Alerty dla każdego miejsca**: do pięciu miejsc na jednym widgecie, poranne podsumowanie i ciche godziny. Każdy alert można wyłączyć.
 - **Aplikacja do kompletu**: wykres 24 godzin, po którym można przesuwać palcem, i prognoza na siedem dni, po polsku lub po angielsku.
 - **Ostatnia linijka po twojemu**: żart, dobra rada albo wydarzenie, które przypada w tym dniu.
-- **Aktualizacje z wnętrza aplikacji**: jedno dotknięcie pobiera nową wersję, sprawdza ją i przekazuje Androidowi.
+- **Aktualizacje z wnętrza aplikacji**: powiadomienie wymienia zmiany, a jedno dotknięcie pobiera nową wersję, sprawdza ją i przekazuje Androidowi.
 - **Prywatność od początku**: bez konta, reklam, śledzenia i własnego serwera.
 
 ## Jak zacząć
@@ -67,8 +67,8 @@ dotknięcie nazwy miasta przełącza między nimi.
 
 ### Aktualizacja
 
-Aplikacja najwyżej dwa razy dziennie zagląda na publiczną listę wydań tego projektu i mówi raz, że wyszła nowa wersja.
-W **./settings → aktualizacje** jedno dotknięcie pobiera ją, sprawdza i przekazuje Androidowi, który prosi
+Aplikacja najwyżej dwa razy dziennie zagląda na publiczną listę wydań tego projektu, także w tle i bez
+widgetu na ekranie. Gdy wyjdzie nowa wersja, dostajesz jedno powiadomienie z listą zmian i przyciskiem **Zaktualizuj**. W **./settings → aktualizacje** jedno dotknięcie pobiera ją, sprawdza i przekazuje Androidowi, który prosi
 o potwierdzenie (za pierwszym razem także o zgodę na instalowanie z tej aplikacji). Sprawdzanie jest domyślnie włączone
 i tam można je wyłączyć; przycisk działa nadal.
 

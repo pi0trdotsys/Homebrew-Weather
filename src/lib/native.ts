@@ -27,6 +27,8 @@ type HbwPlugin = {
   applyLiveNotifications(): Promise<{ granted: boolean }>;
   checkForUpdate(opts?: { force?: boolean }): Promise<UpdateInfo>;
   installUpdate(): Promise<{ state: "started" | "needs-permission" | "none" }>;
+  takeUpdateRequest(): Promise<UpdateRequest>;
+  updateSeen(): Promise<void>;
   addListener(event: string, handler: (data: never) => void): Promise<PluginListenerHandle>;
 };
 
@@ -40,11 +42,15 @@ export type UpdateInfo = {
   lastCheckedAt: number;
   latest?: string;
   tag?: string;
-  notes?: string;
+  /** What every version since the installed one changed, newest first. */
+  changes?: { version: string; notes: string }[];
   sizeBytes?: number;
   pageUrl?: string;
   message?: string;
 };
+
+/** What the user asked for by touching the "new version" notification: see HbwPlugin.takeUpdateRequest. */
+export type UpdateRequest = { open: boolean; install: boolean };
 
 /** Which widget to pin: the main one, the 1x1 temperature or the 4x1 strip. */
 export type PinKind = "main" | "temp" | "strip";
@@ -245,5 +251,43 @@ export async function onUpdateEvents(handlers: {
     };
   } catch {
     return () => {};
+  }
+}
+
+/** What the user asked for by touching the "new version" notification, once; null when nothing. */
+export async function takeUpdateRequest(): Promise<UpdateRequest | null> {
+  if (!isNative()) return null;
+  try {
+    const request = await Hbw.takeUpdateRequest();
+    return request.open ? request : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Calls back when that notification is touched while the app is running; returns the function that stops it. */
+export async function onUpdateRequested(handler: () => void): Promise<() => void> {
+  if (!isNative()) return () => {};
+  try {
+    const handle = await Hbw.addListener("updateRequested", handler as (d: never) => void);
+    return () => void handle.remove();
+  } catch {
+    return () => {};
+  }
+}
+
+/** The new version is on the screen, so the phone need not notify about it. */
+export function updateSeen(): void {
+  if (!isNative()) return;
+  Hbw.updateSeen().catch(() => {});
+}
+
+/** Whether Android lets the app notify, without asking for it. */
+export async function notificationsGranted(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    return (await Hbw.notificationStatus()).granted;
+  } catch {
+    return false;
   }
 }

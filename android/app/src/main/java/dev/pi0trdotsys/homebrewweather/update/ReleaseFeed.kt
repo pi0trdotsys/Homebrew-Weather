@@ -72,11 +72,11 @@ object ReleaseFeed {
      * reading GitHub) and the markdown marks removed, bullets as "•", cut at a word at most [maxChars] long.
      */
     fun plainNotes(body: String, maxChars: Int = 320): String {
-        val end = Regex("""(?im)^#{1,6}\s*install""").find(body)?.range?.first ?: body.length
-        val lines = body.substring(0, end).lines()
+        val lines = withoutInstalling(body).lines()
             .map { line ->
                 line.trim()
                     .trimStart('#')
+                    .replace(COMMIT, "")
                     .replace(Regex("""\[([^\]]*)]\([^)]*\)"""), "$1")
                     .replace("**", "").replace("__", "").replace("`", "")
                     .replace(Regex("""^[-*]\s+"""), "• ")
@@ -89,6 +89,35 @@ object ReleaseFeed {
         return text.take(maxChars).substringBeforeLast(' ', text.take(maxChars)).trimEnd(',', ';', ':', '-', ' ') + "…"
     }
 
+    private fun withoutInstalling(body: String): String =
+        body.substring(0, Regex("""(?im)^#{1,6}\s*install""").find(body)?.range?.first ?: body.length)
+
+    /** The commit links Release Please puts after each change. */
+    private val COMMIT = Regex("""\s*\(\[[0-9a-f]{7,40}]\([^)]*\)\)""")
+
+    /**
+     * What changed, one short line each, for the notification. A paragraph or a point that opens with a bold
+     * "**Fog.**" is named by it; any other point is taken whole. The "Also" section (how the release was checked) and
+     * "Installing" are left out.
+     */
+    fun changeLines(body: String): List<String> {
+        var skip = false
+        return withoutInstalling(body).lines().mapNotNull { raw ->
+            val line = raw.trim()
+            if (line.startsWith("#")) {
+                skip = line.trimStart('#').trim().equals("also", ignoreCase = true)
+                return@mapNotNull null
+            }
+            if (skip || line.isEmpty()) return@mapNotNull null
+            val lead = Regex("""^(?:[-*]\s+)?\*\*(.+?)\*\*""").find(line)?.groupValues?.get(1)?.trim()?.trimEnd('.', ':')
+            when {
+                !lead.isNullOrEmpty() -> plainNotes(lead, Int.MAX_VALUE)
+                Regex("""^[-*]\s+""").containsMatchIn(line) -> plainNotes(line, Int.MAX_VALUE).removePrefix("• ")
+                else -> null
+            }?.takeIf { it.isNotEmpty() }
+        }.distinct()
+    }
+
     /** Whether [url] is a download link of this project's releases. */
     fun trusted(url: String): Boolean = url.startsWith(DOWNLOAD_PREFIX) && !url.contains("..") && !url.contains('@')
 
@@ -97,11 +126,38 @@ object ReleaseFeed {
      * when the installed version is one itself: someone on a stable build is not offered a beta, someone
      * on a beta is offered the next beta and the stable that follows it.
      */
-    fun newer(releases: List<Release>, installed: AppVersion): Release? =
+    fun newer(releases: List<Release>, installed: AppVersion): Release? = since(releases, installed).firstOrNull()
+
+    /** Every release above [installed] by the same rule, newest first: an update brings the changes of all of them. */
+    fun since(releases: List<Release>, installed: AppVersion): List<Release> =
         releases
             .filter { installed.isPrerelease || !it.prerelease }
             .filter { it.version > installed }
-            .maxByOrNull { it.version }
+            .sortedByDescending { it.version }
+}
+
+/** What one version changed: its release notes as written on GitHub. */
+data class VersionNotes(val version: AppVersion, val body: String)
+
+/** The notes of every version an update brings, kept between runs. */
+internal object NotesStore {
+    private const val MAX_BODY = 8_000
+
+    fun toJson(notes: List<VersionNotes>): String =
+        JSONArray(notes.map { JSONObject().put("version", it.version.toString()).put("body", it.body.take(MAX_BODY)) }).toString()
+
+    fun fromJson(raw: String?): List<VersionNotes> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { i ->
+                val o = array.getJSONObject(i)
+                AppVersion.parse(o.optString("version"))?.let { VersionNotes(it, o.optString("body")) }
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
 }
 
 /** A [Release] kept between runs (only what the update screen needs; the notes are cut short). */

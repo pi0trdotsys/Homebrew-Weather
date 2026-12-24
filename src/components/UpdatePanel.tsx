@@ -4,12 +4,17 @@ import { Toggle } from "@/components/Toggle";
 import { useI18n, type Lang } from "@/lib/i18n";
 import {
   checkForUpdate,
+  ensureNotificationPermission,
   installUpdate,
   isNative,
+  notificationsGranted,
   onUpdateEvents,
+  openSystemSettings,
+  updateSeen,
   type UpdateInfo,
 } from "@/lib/native";
 import { loadUpdateCheck, saveUpdateCheck } from "@/lib/settings";
+import { claimUpdateRequest, useUpdateRequest } from "@/lib/update-request";
 
 const BUTTON =
   "border border-[color:var(--phosphor)] px-3 py-1.5 text-xs uppercase tracking-widest hover:bg-[color:var(--phosphor)] hover:text-black disabled:opacity-50";
@@ -40,7 +45,11 @@ export function UpdatePanel() {
   const [progress, setProgress] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [granted, setGranted] = useState(true);
+  const [refused, setRefused] = useState(false);
   const total = useRef(0);
+  const panel = useRef<HTMLDivElement>(null);
+  const request = useUpdateRequest();
 
   useEffect(() => {
     if (!isNative()) return;
@@ -78,7 +87,45 @@ export function UpdatePanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Notifications can also be switched in Android's settings, so look again on coming back.
+  useEffect(() => {
+    const look = () => {
+      if (document.visibilityState === "visible") void notificationsGranted().then(setGranted);
+    };
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, []);
+
+  useEffect(() => {
+    if (info?.state === "available") updateSeen();
+  }, [info]);
+
+  // Opened from the notification: show this panel, and with its "Update" button start the download too.
+  useEffect(() => {
+    const asked = claimUpdateRequest();
+    if (!asked) return;
+    void checkForUpdate(false).then((found) => {
+      setInfo(found);
+      const show = () => panel.current?.scrollIntoView({ block: "start" });
+      requestAnimationFrame(show);
+      setTimeout(show, 500); // the panels above fill in after the page opens and push this one down
+      if (asked.install && found?.state === "available" && !busy) void install();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+
   if (!isNative()) return null;
+
+  const allowNotifications = async () => {
+    if (refused) {
+      openSystemSettings("app");
+      return;
+    }
+    const allowed = await ensureNotificationPermission();
+    setGranted(allowed);
+    setRefused(!allowed);
+  };
 
   const changeEnabled = (on: boolean) => {
     setEnabled(on);
@@ -92,7 +139,7 @@ export function UpdatePanel() {
     setChecking(false);
   };
 
-  const install = async () => {
+  async function install() {
     setBusy(true);
     setNotice(null);
     const result = await installUpdate();
@@ -102,11 +149,11 @@ export function UpdatePanel() {
     } else if (result !== "started") {
       setBusy(false);
     }
-  };
+  }
 
   const available = info?.state === "available";
   return (
-    <div>
+    <div ref={panel}>
       <div className="mb-2 uppercase tracking-widest text-[color:var(--phosphor-dim)]">
         {t.updateSection}
       </div>
@@ -123,11 +170,13 @@ export function UpdatePanel() {
             {t.updateAvailable(info.latest ?? "", megabytes(info.sizeBytes))}
           </p>
         )}
-        {available && info.notes && (
-          <p className={NOTE + " whitespace-pre-line"} style={{ textTransform: "none" }}>
-            {info.notes}
-          </p>
-        )}
+        {available &&
+          info.changes?.map(({ version, notes }) => (
+            <div key={version} className={NOTE} style={{ textTransform: "none" }}>
+              <p className="text-[color:var(--phosphor)]">{version}</p>
+              <p className="whitespace-pre-line">{notes || t.updateNoNotes}</p>
+            </div>
+          ))}
         {info?.state === "error" && <p className={NOTE}>{t.updateError(info.message ?? "?")}</p>}
         {info?.state === "disabled" && <p className={NOTE}>{t.updateOffNote}</p>}
         {progress && (
@@ -157,6 +206,14 @@ export function UpdatePanel() {
         </div>
         <Toggle label={t.updateToggle} checked={enabled !== false} onChange={changeEnabled} />
         <p className={NOTE}>{t.updateNote}</p>
+        {enabled !== false && !granted && (
+          <>
+            <p className={NOTE}>{refused ? t.updateNotifyRefused : t.updateNotifyOff}</p>
+            <button type="button" className={BUTTON} onClick={() => void allowNotifications()}>
+              {refused ? t.updateNotifySettings : t.updateNotifyAllow}
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

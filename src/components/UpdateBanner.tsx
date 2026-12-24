@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
-import { checkForUpdate, isNative } from "@/lib/native";
+import { checkForUpdate, isNative, updateSeen } from "@/lib/native";
 
 const DISMISSED_KEY = "brew-wx:update-dismissed";
 
@@ -41,6 +41,7 @@ export function UpdateBanner() {
     } catch {
       // ignore: it will show again next launch
     }
+    updateSeen();
     setLatest(null);
   };
 

@@ -199,9 +199,15 @@ const EN = {
   uvGustNote:
     "// UV and gusts go into the morning brief; with the brief off, each is its own alert",
   updateSection: "updates",
-  updateToggle: "check for new versions",
+  updateToggle: "check for new versions and notify",
   updateNote:
-    "// asks GitHub's public list of releases, at most twice a day; nothing about you or your phone is sent",
+    "// asks GitHub's public list of releases, at most twice a day, also when the app is closed; nothing about you or your phone is sent",
+  updateNoNotes: "// no description of the changes",
+  updateNotifyOff: "// to hear about a new version, allow notifications",
+  updateNotifyAllow: "[ allow ]",
+  updateNotifyRefused: "// Android does not let the app notify; you can change it in its settings",
+  updateNotifySettings: "[ open settings ]",
+  updateOffer: "the app can notify you when a new version is out, with the list of changes",
   updateCurrent: (v: string) => `installed: ${v}`,
   updateChecked: (when: string) => `last checked: ${when}`,
   updateUpToDate: "// you are up to date",
@@ -578,9 +584,16 @@ const PL: Strings = {
   uvGustNote:
     "// UV i porywy trafiają do porannego briefu; przy wyłączonym briefie każde to osobny alert",
   updateSection: "aktualizacje",
-  updateToggle: "sprawdzaj nowe wersje",
+  updateToggle: "sprawdzaj nowe wersje i powiadamiaj",
   updateNote:
-    "// pyta publiczną listę wydań na GitHubie, najwyżej dwa razy dziennie; nic o Tobie ani o telefonie nie jest wysyłane",
+    "// pyta publiczną listę wydań na GitHubie, najwyżej dwa razy dziennie, także gdy aplikacja jest zamknięta; nic o Tobie ani o telefonie nie jest wysyłane",
+  updateNoNotes: "// brak opisu zmian",
+  updateNotifyOff: "// żeby dowiedzieć się o nowej wersji, pozwól na powiadomienia",
+  updateNotifyAllow: "[ pozwól ]",
+  updateNotifyRefused:
+    "// Android nie pozwala aplikacji powiadamiać; zmienisz to w jego ustawieniach",
+  updateNotifySettings: "[ otwórz ustawienia ]",
+  updateOffer: "aplikacja może dać znać, że wyszła nowa wersja, i pokazać listę zmian",
   updateCurrent: (v: string) => `zainstalowana: ${v}`,
   updateChecked: (when: string) => `ostatnie sprawdzenie: ${when}`,
   updateUpToDate: "// masz najnowszą wersję",
