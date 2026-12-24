@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -16,9 +17,12 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import dev.pi0trdotsys.homebrewweather.update.ReleaseFeed
 import dev.pi0trdotsys.homebrewweather.update.UpdateChecker
 import dev.pi0trdotsys.homebrewweather.update.UpdateEvents
 import dev.pi0trdotsys.homebrewweather.update.UpdateInstaller
+import dev.pi0trdotsys.homebrewweather.update.UpdateRequest
+import dev.pi0trdotsys.homebrewweather.update.UpdateWorker
 import dev.pi0trdotsys.homebrewweather.widget.CapacitorStorage
 import dev.pi0trdotsys.homebrewweather.widget.DeviceGeocoder
 import dev.pi0trdotsys.homebrewweather.widget.DiagLog
@@ -292,12 +296,44 @@ class HbwPlugin : Plugin() {
     private val updateExecutor = Executors.newSingleThreadExecutor()
 
     override fun load() {
+        UpdateWorker.schedule(context)
         UpdateEvents.listener = { status, detail ->
             notifyListeners("updateStatus", JSObject().apply { put("status", status); put("detail", detail) })
         }
         UpdateEvents.progressListener = { done, total ->
             notifyListeners("updateProgress", JSObject().apply { put("done", done); put("total", total) })
         }
+    }
+
+    override fun handleOnStart() {
+        super.handleOnStart()
+        UpdateRequest.appOnScreen = true
+    }
+
+    override fun handleOnStop() {
+        UpdateRequest.appOnScreen = false
+        super.handleOnStop()
+    }
+
+    /** The notification was touched while the web app is already running; a fresh start asks by itself. */
+    override fun handleOnResume() {
+        super.handleOnResume()
+        if (UpdateRequest.open) notifyListeners("updateRequested", JSObject())
+    }
+
+    /** What the user asked for by touching the "new version" notification; answered once. */
+    @PluginMethod
+    fun takeUpdateRequest(call: PluginCall) {
+        call.resolve(JSObject().apply { put("open", UpdateRequest.open); put("install", UpdateRequest.install) })
+        UpdateRequest.open = false
+        UpdateRequest.install = false
+    }
+
+    /** The user has seen the new version in the app, so there is no need to notify about it. */
+    @PluginMethod
+    fun updateSeen(call: PluginCall) {
+        UpdateChecker.markKnown(context)
+        call.resolve()
     }
 
     private fun updateState(result: UpdateChecker.Result): JSObject = JSObject().apply {
@@ -312,7 +348,9 @@ class HbwPlugin : Plugin() {
                 put("state", "available")
                 put("latest", result.release.version.toString())
                 put("tag", result.release.tag)
-                put("notes", dev.pi0trdotsys.homebrewweather.update.ReleaseFeed.plainNotes(result.release.notes))
+                put("changes", JSArray(UpdateChecker.cachedChanges(context).map {
+                    JSObject().apply { put("version", it.version.toString()); put("notes", ReleaseFeed.plainNotes(it.body, Int.MAX_VALUE)) }
+                }))
                 put("sizeBytes", result.release.apkSize)
                 put("pageUrl", result.release.pageUrl)
             }
@@ -354,7 +392,7 @@ class HbwPlugin : Plugin() {
             call.resolve(JSObject().apply { put("state", "needs-permission") })
             return
         }
-        UpdateChecker.clearNotification(context)
+        UpdateChecker.markKnown(context)
         call.resolve(JSObject().apply { put("state", "started") })
         updateExecutor.execute { UpdateInstaller.update(context, release) }
     }

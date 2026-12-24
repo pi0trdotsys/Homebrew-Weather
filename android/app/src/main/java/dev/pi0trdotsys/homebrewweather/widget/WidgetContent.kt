@@ -29,8 +29,11 @@ import kotlin.math.roundToInt
  * Pure logic, no Android — covered by WidgetContentRulesTest.
  */
 data class WidgetContent(
-    /** The line under the hero temperature: a rain sentence, else the condition. */
-    val heroLine: String,
+    /**
+     * The line under the hero temperature — a rain sentence, else the condition — in every wording it has, the
+     * fullest first. Each is complete on its own: a line with no room for one takes the next instead of cutting it.
+     */
+    val heroLines: List<String>,
     /** AQI value to show in the stat column, or null to hide it. */
     val aqi: Int?,
     val showSync: Boolean,
@@ -56,6 +59,9 @@ data class WidgetContent(
     val metaReadouts: List<Readout>,
     val showFooter: Boolean,
 ) {
+    /** The hero's sentence in full: what a screen reader and the status bar notification say. */
+    val heroLine: String get() = heroLines.first()
+
     val showStats: Boolean get() = aqi != null || showSync || showSparkline || showPopMax
 
     /** The optional rows this content wants, for the size solver. */
@@ -64,8 +70,10 @@ data class WidgetContent(
         footer = showFooter,
         pop = showPopRow,
         curve = showCurve,
-        stats = showStats,
-        heroLineCells = heroLine.length,
+        bars = showSparkline || showPopMax,
+        aqi = aqi != null,
+        sync = showSync,
+        heroLines = heroLines,
         dayLabelCells = firstDayLabel.length,
     )
 
@@ -132,19 +140,19 @@ data class WidgetContent(
             // Today's rain only; any other day's goes under its own column.
             val window = RainWindow.today(weather.hourly, weather.currentWeatherCode)
             // Rain by the minute beats the hourly window when it has something to say.
-            val base = nowcastLine(weather, window?.kind ?: RainWindow.Kind.RAIN, texts, nowMillis)
-                ?: window?.let { RainWindow.short(it, texts) }
-                ?: texts.kindLabel(nowKind)
+            val wordings = nowcastLines(weather, window?.kind ?: RainWindow.Kind.RAIN, texts, nowMillis)
+                ?: window?.let { RainWindow.wordings(it, texts) }
+                ?: listOf(texts.kindLabel(nowKind))
 
             val dayOffset = dayOffset(weather)
             val days = weather.daily.drop(dayOffset).take(4)
             val full = density == WidgetDensity.FULL
             val minimal = density == WidgetDensity.MINIMAL
 
-            val heroLine = if (full && weather.currentPrecipitationProbability >= 0) {
-                "$base · ${texts.heroPop(weather.currentPrecipitationProbability)}"
+            val heroLines = if (full && weather.currentPrecipitationProbability >= 0) {
+                listOf("${wordings.first()} · ${texts.heroPop(weather.currentPrecipitationProbability)}") + wordings
             } else {
-                base
+                wordings
             }
 
             // One answer about the air, not two: when a state station's reading is there (and wanted) it speaks on the
@@ -191,7 +199,7 @@ data class WidgetContent(
             val showPopRow = dayPop.any { it.isNotEmpty() }
 
             return WidgetContent(
-                heroLine = heroLine,
+                heroLines = heroLines,
                 aqi = aqi,
                 // "sync 17:49" is for data that is not from this refresh; on a fresh widget it is noise.
                 showSync = full && (offline || stale),
@@ -255,16 +263,24 @@ data class WidgetContent(
          * forecast, or null when it has nothing worth the hero line: no 15-minute
          * data, no rain near, or a few drops.
          */
-        fun nowcastLine(weather: WeatherApi.WeatherData, kind: RainWindow.Kind, texts: Texts, nowMillis: Long): String? {
+        fun nowcastLine(weather: WeatherApi.WeatherData, kind: RainWindow.Kind, texts: Texts, nowMillis: Long): String? =
+            nowcastLines(weather, kind, texts, nowMillis)?.first()
+
+        /** [nowcastLine] in every wording it has (see [heroLines]). While it is still dry none of them says that it rains. */
+        fun nowcastLines(weather: WeatherApi.WeatherData, kind: RainWindow.Kind, texts: Texts, nowMillis: Long): List<String>? {
             val r = RainNowcast.forWeather(weather, nowMillis) ?: return null
             if (r.totalMm < RainNowcast.NOTIFY_MIN_MM) return null
             val starts = r.startsInMinutes
             val ends = r.endsInMinutes
             return when {
-                starts != null && starts <= NOWCAST_START_WITHIN_MIN ->
-                    texts.nowcastStart(kind, RainNowcast.roundForSpeech(starts))
-                r.ongoing && ends != null && ends <= NOWCAST_END_WITHIN_MIN ->
-                    texts.nowcastOngoing(kind, RainNowcast.roundForSpeech(ends))
+                starts != null && starts <= NOWCAST_START_WITHIN_MIN -> {
+                    val minutes = RainNowcast.roundForSpeech(starts)
+                    listOf(texts.nowcastStart(kind, minutes), texts.nowcastStartShort(kind, minutes), texts.rainSoon(texts.rainNoun(kind))).distinct()
+                }
+                r.ongoing && ends != null && ends <= NOWCAST_END_WITHIN_MIN -> {
+                    val minutes = RainNowcast.roundForSpeech(ends)
+                    listOf(texts.nowcastOngoing(kind, minutes), texts.nowcastOngoingShort(kind, minutes), texts.rainOngoing(kind))
+                }
                 else -> null
             }
         }

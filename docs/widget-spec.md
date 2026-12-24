@@ -707,6 +707,35 @@ w bieżącej lub następnej godzinie. Wyzwalany na zboczu, nie per okno: okno �
 teraz" dostaje co godzinę nowy start, więc klucz po oknie wysyłałby powiadomienie
 co godzinę przez cały deszcz. Brief wyłączony = osobne alerty jak wcześniej.
 
+**Jedno zdarzenie, jedno powiadomienie (2026-12-24).** Każdy alert ma swój warunek
+i swoją pamięć „już wysłany”, osobno dla każdego widgetu. O jednym deszczu mówiły więc
+prognoza, radar, alert o dojeździe i karta odliczania, a drugi widget z tym samym miastem
+powtarzał wszystko od nowa. Teraz każdy alert, zanim wyjdzie, sprawdza w `AlertLog`,
+co już powiedziano o tym miejscu i tej porze:
+
+- wpis to temat (`Topic`), waga (`Rank`), godziny od–do, miejsce i numer powiadomienia;
+  jest jeden dla wszystkich widgetów i źródeł;
+- drugi alert o tym samym dzwoni tylko wtedy, gdy jest ważniejszy, a mniej ważny znika
+  wtedy z listy powiadomień;
+- oficjalne ostrzeżenie zatrzymuje wyłącznie ono samo, już raz pokazane. W razie
+  wątpliwości alert dzwoni; to, czego system nie pokazał, nie liczy się jako powiedziane;
+- oficjalne ostrzeżenie o burzach obejmuje wiele godzin, więc burzę z prognozy albo z radaru
+  zastępuje tylko przez trzy godziny od pokazania (`RECENT_MS`); późniejsza dzwoni osobno;
+- deszcz dzwoni **w karcie odliczania**, więc na liście jest jeden wpis. Po minucie karta
+  odlicza dalej po cichu. Zsunięta z ekranu nie wraca do końca tego deszczu;
+- opady i burze oddalone o mniej niż godzinę to jedno zdarzenie; `AlertLog.follow`
+  wydłuża i skraca wpis razem z prognozą;
+- „tu jestem” i to samo miasto z listy to jedno miejsce (`AlertLog.samePlace`).
+
+Świadomie zostają dwa wpisy: przy burzy ostrzeżenie i cicha karta odliczania, a także
+wieczorne „jutro burza” i ostrzeżenie następnego dnia.
+
+Numer powiadomienia to `scope * 100 + Slot.number`; każdy alert ma własną pozycję
+w `WeatherNotifier.Slot` (wcześniej alert o dojeździe i ostrzeżenie o burzy miały ten
+sam numer i jeden kasował drugi). Nowy alert: pozycja w `Slot`, godziny z `AlertTimes`,
+wysyłka przez `tell` albo `tellRain`. Testy: `OneAlertPerEventTest` (dzień pogody na
+prawdziwych regułach) i `AlertLogTest` (same reguły).
+
 ### 10.6 Ton aplikacji (`Tone.kt`, `settings:tone`)
 
 `clean` / `sigma` / `rude` (domyślnie `rude` = zachowanie sprzed zmiany). Steruje
@@ -991,7 +1020,7 @@ rozmiaru widgetu (`centerCrop`), więc RemoteViews przenosi mało pamięci.
 - **Hero:** gdy deszcz zacznie się w ciągu godziny (i spadnie co najmniej 0,3 mm), linia pod
   temperaturą mówi „deszcz za ok. 10 min”; gdy pada i koniec jest w zasięgu 90 minut, „pada,
   koniec za ok. 20 min”. Przy każdym tyknięciu `BlinkAlarm` ten tekst jest przeliczany z
-  zegara (sam tekst, bez przeliczania wierszy), więc odliczanie się porusza między odświeżeniami.
+  zegara (sam tekst i jego rozmiar, bez zmiany wierszy), więc odliczanie się porusza między odświeżeniami.
   Bez danych 15-minutowych zostaje okno godzinowe.
 - **Linia meta** (najwyżej trzy odczyty, w tej kolejności): ostrzeżenie IMGW („IMGW: silny wiatr
   1°”), słońce, pyłki („pylenie: brzoza”), ilość opadów, porywy, UV, odczuwalna, wiatr, wilgotność.
@@ -1036,3 +1065,22 @@ rozmiaru widgetu (`centerCrop`), więc RemoteViews przenosi mało pamięci.
   wyłączone, zdjęcie go palcem wyłącza ustawienie. Na ekranie blokady tylko liczba, bez miasta.
 - **Odliczanie do deszczu:** „Deszcz za ok. 10 min” z licznikiem wstecz tykającym samym systemem, od godziny przed deszczem
   do jego końca; „Pada, koniec za ok. 20 min”, gdy pada. Android 16+: live update z chipem w pasku stanu.
+
+## Zdanie pod temperaturą w całości (`HeroLine.kt`)
+
+- **Zasada:** zdanie („pada, koniec za ok. 25 min”) nigdy nie traci końca, w żadnym rozmiarze, języku ani przy żadnym
+  rozmiarze czcionki w telefonie. Żaden zapis nie liczy na wielokropek.
+- **Miejsce:** domyślnie obok ikony, pod temperaturą. Gdy musiałoby tam zejść poniżej 90% swojego rozmiaru (zwykle przez kolumnę
+  z jakością powietrza), dostaje własny wiersz pod ikoną, od lewej krawędzi do prawej (`widget_now_row`), a wysokość widgetu
+  jest liczona od nowa.
+- **Krótsze zapisy** dopiero wtedy, gdy i cały wiersz to za mało: „pada, koniec za ok. 25 min” → „pada jeszcze ~25 min” → „pada”.
+  Deszcz, którego jeszcze nie ma, kończy na „deszcz wkrótce”, nigdy na samym „deszcz”. Pasek 4×1 i układ szeroki korzystają
+  z tych samych zapisów (`CompactArt.fitLine`), zamiast ucinać „..”.
+- **Tyknięcie co minutę** dopasowuje zdanie od nowa, ale w układzie, który jest na ekranie (`WidgetPrefs.getDrawnLayout`):
+  wiersze przestawia tylko pełne odświeżenie. Wcześniej tyknięcie zmieniało sam tekst, w rozmiarze policzonym dla krótszego
+  zdania, i stąd brało się „pada, koniec za o…”.
+- **Czcionka systemowa:** rozmiary są w dp i liczone razem z `fontScale`. Większa czcionka powiększa tekst tak, jak pozwala
+  miejsce, bez utraty wierszy; wcześniej `sp` rosły poza policzoną wysokość.
+- **Pusta kolumna** (pasek opadów, AQI, sync) nie zabiera miejsca: istnieje tylko wtedy, gdy ma co pokazać.
+- **Chip w pasku stanu** (Android 16+) mówi „pada”, gdy nie widać końca deszczu i nie ma czego odliczać.
+- Podgląd: `raining*` w `WidgetPreviewDebugActivity`; aktywność wypisuje w logu (`HbwShot`) każdy ucięty tekst.

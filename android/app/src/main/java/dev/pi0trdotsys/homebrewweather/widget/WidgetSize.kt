@@ -43,8 +43,9 @@ import android.os.Bundle
  */
 data class WidgetSize(val widthDp: Int, val heightDp: Int) {
 
-    fun metrics(rows: WidgetMetrics.Rows = WidgetMetrics.Rows.ALL): WidgetMetrics =
-        WidgetMetrics.forSize(widthDp, heightDp, rows)
+    /** The size ladder for this footprint and the phone's current system font size. */
+    fun metrics(context: Context, rows: WidgetMetrics.Rows = WidgetMetrics.Rows.ALL): WidgetMetrics =
+        WidgetMetrics.forSize(widthDp, heightDp, rows, context.resources.configuration.fontScale)
 
     companion object {
 

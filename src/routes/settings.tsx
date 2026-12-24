@@ -37,6 +37,7 @@ import { DiagLogPanel } from "@/components/DiagLogPanel";
 import { WidgetHealth } from "@/components/WidgetHealth";
 import { BackupPanel } from "@/components/BackupPanel";
 import { UpdatePanel } from "@/components/UpdatePanel";
+import { StudioBadge } from "@/components/StudioBadge";
 import { useWidgetStatus } from "@/hooks/useWidgetStatus";
 import { useI18n, type Lang } from "@/lib/i18n";
 import {
@@ -879,6 +880,8 @@ function Settings() {
           <br />
           {t.nativeNote2}
         </p>
+
+        <StudioBadge />
       </div>
     </div>
   );

@@ -101,6 +101,40 @@ class LiveRainTest {
     }
 
     @Test
+    fun `snow and a storm are called by their name`() {
+        fun plan(code: Int, vararg mm: Double) = forecast(*mm)
+            .let { it.copy(currentWeatherCode = code, hourly = listOf(WeatherApi.HourlyEntry("2026-11-18T12:00", 90, code))) }
+            .let { LiveNotifications.LiveRain.choose(listOf(source(city, it)), now)!! }
+        val snow = plan(73, 0.0, 0.0, 1.0, 1.0, 0.0)
+        assertEquals("Śnieg za ok. 25 min", LiveNotifications.LiveRain.title(snow, PlTexts))
+        assertEquals("Snow in about 25 min", LiveNotifications.LiveRain.title(snow, EnTexts))
+        assertEquals("Burza za ok. 25 min", LiveNotifications.LiveRain.title(plan(95, 0.0, 0.0, 1.0, 1.0, 0.0), PlTexts))
+        assertFalse("Pada" in LiveNotifications.LiveRain.title(plan(73, 1.0, 1.0, 0.0, 0.0, 0.0), PlTexts))
+    }
+
+    private fun said(c: WidgetCity, fromMin: Int, toMin: Int, id: Int, dismissed: Boolean = false) =
+        Said(News(Topic.RAIN, Rank.SOON, now + fromMin * 60_000L, now + toMin * 60_000L), c, now - 600_000L, id, dismissed)
+
+    @Test
+    fun `rain whose card was swiped away stays away, another town's does not`() {
+        val here = source(city, forecast(0.0, 0.0, 1.0, 1.0, 0.0))
+        val there = source(other, forecast(0.0, 0.0, 0.0, 1.0, 1.0))
+        val swiped = listOf(said(city, 25, 55, id = 0, dismissed = true))
+        assertNull(LiveNotifications.LiveRain.choose(listOf(here), now, swiped))
+        assertEquals("Kraków", LiveNotifications.LiveRain.choose(listOf(here, there), now, swiped)!!.city.name)
+        assertNotNull("later rain is another", LiveNotifications.LiveRain.choose(listOf(here), now, listOf(said(city, -200, -100, id = 0, dismissed = true))))
+    }
+
+    @Test
+    fun `rain that rang in the card keeps it`() {
+        val rang = source(other, forecast(0.0, 0.0, 0.0, 1.0, 1.0))
+        val wet = source(city, forecast(1.0, 1.0, 0.0, 0.0, 0.0))
+        assertEquals("Wrocław", LiveNotifications.LiveRain.choose(listOf(rang, wet), now)!!.city.name)
+        val said = listOf(said(other, 40, 70, id = LiveNotifications.ID_LIVE_RAIN))
+        assertEquals("Kraków", LiveNotifications.LiveRain.choose(listOf(rang, wet), now, said)!!.city.name)
+    }
+
+    @Test
     fun `the amount is said only when it is worth it, with the language's decimal mark`() {
         val plan = LiveNotifications.LiveRain.Plan(city, false, 10, now, 1.24)
         assertEquals("Wrocław · ok. 1,2 mm", LiveNotifications.LiveRain.body(plan, PlTexts))

@@ -13,11 +13,22 @@ import android.content.Context
  * Keyed by appWidgetId, mirroring the convention in [WidgetPrefs] (city_$id,
  * weather_cache_$id) — each widget instance already has its own city, so the
  * appWidgetId is a sufficient and simpler key than deriving one from the city.
+ *
+ * That answers "is this alert due on this widget"; whether another widget, or
+ * another kind of alert, has already said the same thing is [AlertLog]'s
+ * question, whose memory is kept here too, once for all widgets ([said]).
  */
 object NotifStatePrefs {
     private const val PREFS_NAME = "notif_state_prefs"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    /** What has been said lately, for every widget and place, as [AlertLog] writes it. */
+    fun said(context: Context): String? = prefs(context).getString("said", null)
+
+    fun setSaid(context: Context, raw: String) {
+        prefs(context).edit().putString("said", raw).apply()
+    }
 
     fun wasRaining(context: Context, appWidgetId: Int): Boolean =
         prefs(context).getBoolean("rain_$appWidgetId", false)

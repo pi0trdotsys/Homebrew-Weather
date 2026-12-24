@@ -258,7 +258,7 @@
                      stacked stat lines measured taller than the temp +
                      condition stack beside them, so the hero row grew past its
                      budget and clipped the footer off the bottom of the widget.
-                     See WidgetMetrics.REF_HERO — that budget assumes this
+                     See WidgetMetrics.REF_STAT_LINE — that budget assumes this
                      column is at most three lines. -->
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -313,6 +313,21 @@
                     android:textSize="10sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- The hero's sentence on a row of its own, from the left edge to the right one. Shown
+             instead of widget_now_line when the sentence is too long for the place beside the
+             icon, where it used to be cut with the room under the icon empty. See HeroLine. -->
+        <TextView
+            android:id="@+id/widget_now_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="@color/widget_cyan_dim"
+            android:textSize="11sp"
+            android:visibility="gone" />
 
         <!-- ══ hairline rule ═════════════════════════════════════════════ -->
         <FrameLayout

@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Regenerates the widget pictures in docs/img/ (hero, looks, quiet) from the debug build on an emulator.
+"""Regenerates the widget pictures in docs/img/ (hero, looks, quiet).
+
+The quick way needs no emulator: the pictures are cut from the reference screenshots of the Visual check
+(tests/widget-baselines), which come from the same debug build:
+
+    python3 scripts/readme-shots.py --from tests/widget-baselines
+
+To take new ones from the debug build on an emulator instead:
 
     1. start an emulator (a 480 dpi one, so a dp is 3 px) and install the debug build
     2. put the settings the pictures should show in the app's prefs, for English and a mild footer:
@@ -12,6 +19,7 @@ WidgetPreviewDebugActivity, shown alone in a window (`--es shot <name>`), screen
 Pillow (pip install pillow). The app screenshot (app.png) and the notifications (notifications.png) are taken
 by hand: see docs/DEVELOPMENT.md.
 """
+import argparse
 import io
 import os
 import subprocess
@@ -29,7 +37,7 @@ LEFT_DP, TOP_DP = 8, 90  # where WidgetPreviewDebugActivity puts the picture
 # name -> (width dp, height dp); the same names as WidgetPreviewDebugActivity.readmeShots()
 SHOTS = {
     "full": (368, 176), "rain": (368, 176), "paper": (368, 176), "paper-sunny": (368, 176),
-    "live-storm": (368, 176), "live-night": (368, 176), "city": (368, 176),
+    "live-storm": (368, 176), "live-night": (368, 176), "live-sun": (368, 176), "live-sunset": (368, 176), "city": (368, 176),
     "temp-rain": (72, 72), "temp-quiet": (72, 72), "temp-cold": (72, 72), "temp-paper": (72, 72),
     "strip": (360, 72), "strip-sunny": (360, 72),
 }
@@ -55,15 +63,28 @@ def capture(name: str, w: int, h: int) -> Image.Image:
     return shot
 
 
+def cut(folder: str, name: str, w: int, h: int) -> Image.Image:
+    """The widget out of a reference screenshot: the first drawn row under the status bar is its top edge."""
+    im = Image.open(os.path.join(folder, f"{name}.png")).convert("RGB")
+    d = im.width / 411.43  # px per dp on the phone the Visual check uses (1080 px wide, 420 dpi)
+    left, middle = round(LEFT_DP * d), round((LEFT_DP + w / 2) * d)
+    top = next(y for y in range(round(60 * d), im.height) if im.getpixel((middle, y)) != (0, 0, 0))
+    return im.crop((left, top, left + round(w * d), top + round(h * d))).resize((w * D, h * D), Image.Resampling.LANCZOS)
+
+
 def save(im: Image.Image, name: str) -> None:
     path = os.path.join(OUT, name)
-    im.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
+    # kmeans keeps the few blue and grey pixels: a plain median cut turned the moon and the storm cloud green
+    im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).save(path, optimize=True)
     print(f"{name}: {im.size[0]}x{im.size[1]}, {os.path.getsize(path) // 1024} KB")
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Compose the widget pictures of the README.")
+    parser.add_argument("--from", dest="folder", help="folder with reference screenshots, instead of an emulator")
+    folder = parser.parse_args().folder
     os.makedirs(OUT, exist_ok=True)
-    shots = {name: capture(name, w, h) for name, (w, h) in SHOTS.items()}
+    shots = {name: cut(folder, name, w, h) if folder else capture(name, w, h) for name, (w, h) in SHOTS.items()}
     black = (0, 0, 0)
 
     hero = Image.new("RGB", (1104 + 48 + 216 * 2 + 24, 528 + 28 + 216 + 24 + 216), black)
@@ -75,8 +96,8 @@ def main() -> int:
     hero.paste(shots["strip-sunny"], (0, 528 + 28 + 216 + 24))
     save(hero, "hero.png")
 
-    looks = Image.new("RGB", (1104 * 2 + 24, 528 * 2 + 24), black)
-    for i, name in enumerate(["paper", "live-storm", "live-night", "city"]):
+    looks = Image.new("RGB", (1104 * 2 + 24, 528 * 3 + 24 * 2), black)
+    for i, name in enumerate(["paper", "live-storm", "live-sunset", "live-night", "live-sun", "city"]):
         looks.paste(shots[name], ((i % 2) * (1104 + 24), (i // 2) * (528 + 24)))
     save(looks, "looks.png")
 

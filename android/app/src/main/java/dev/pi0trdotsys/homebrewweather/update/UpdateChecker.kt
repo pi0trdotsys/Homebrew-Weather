@@ -1,20 +1,19 @@
 package dev.pi0trdotsys.homebrewweather.update
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import dev.pi0trdotsys.homebrewweather.MainActivity
 import dev.pi0trdotsys.homebrewweather.R
 import dev.pi0trdotsys.homebrewweather.widget.CapacitorStorage
 import dev.pi0trdotsys.homebrewweather.widget.WeatherNotifier
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Calendar
 
 /**
  * Knows whether a newer version of the app has been published, and tells the user once.
@@ -23,8 +22,8 @@ import java.net.URL
  *
  * One GET of GitHub's public "list releases" for this project, no account, no token, and a User-Agent
  * that names only this feature: nothing about the person or the phone is sent. It runs at most once
- * every [CHECK_EVERY_MS] (and, after a failure, not before [RETRY_AFTER_MS]), from where the app
- * already wakes up (the periodic refresh, and the app being opened), and can be switched off in
+ * every [CHECK_EVERY_MS] (and, after a failure, not before [RETRY_AFTER_MS]), from [UpdateWorker]
+ * in the background and from the app being opened, and can be switched off in
  * ./settings (`settings:update-check-enabled`). A button there checks on demand either way.
  *
  * ## Which versions count
@@ -39,6 +38,9 @@ object UpdateChecker {
 
     /** Not a bound the notifier's own ids reach: those stay below 500 million. */
     const val NOTIFICATION_ID = 900_000_003
+
+    /** Android cuts a notification's text at 1024 characters. */
+    private const val MAX_TEXT = 1_000
 
     const val CHECK_EVERY_MS = 12L * 60 * 60 * 1000
     const val RETRY_AFTER_MS = 60L * 60 * 1000
@@ -83,6 +85,12 @@ object UpdateChecker {
         return release.takeIf { it.version > installed }
     }
 
+    /** The notes of every version between the installed one and the one offered, newest first. */
+    fun cachedChanges(context: Context): List<VersionNotes> {
+        val installed = installedVersion(context) ?: return emptyList()
+        return NotesStore.fromJson(prefs(context).getString("changes", null)).filter { it.version > installed }
+    }
+
     fun lastCheckedAt(context: Context): Long = prefs(context).getLong("last_success", 0L)
 
     /**
@@ -101,10 +109,12 @@ object UpdateChecker {
         p.edit().putLong("last_attempt", now).apply()
         return try {
             val releases = ReleaseFeed.parse(fetchFeed())
-            val newer = ReleaseFeed.newer(releases, installed)
+            val since = ReleaseFeed.since(releases, installed)
+            val newer = since.firstOrNull()
             p.edit()
                 .putLong("last_success", now)
                 .putString("latest", newer?.let { ReleaseStore.toJson(it) })
+                .putString("changes", NotesStore.toJson(since.map { VersionNotes(it.version, it.notes) }))
                 .apply()
             newer?.let { Result.Available(it, installed) } ?: Result.Current(installed)
         } catch (e: Exception) {
@@ -114,7 +124,7 @@ object UpdateChecker {
     }
 
     private fun fetchFeed(): String {
-        val conn = URL("https://api.github.com/repos/${ReleaseFeed.REPO}/releases?per_page=10").openConnection() as HttpURLConnection
+        val conn = URL("https://api.github.com/repos/${ReleaseFeed.REPO}/releases?per_page=30").openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000
             conn.readTimeout = 15_000
@@ -130,48 +140,73 @@ object UpdateChecker {
         }
     }
 
-    /**
-     * From the periodic refresh: check if one is due and, if there is a new version the user has not yet
-     * been told about, say so — once per version. Quiet when notifications are not allowed.
-     */
-    fun checkAndNotify(context: Context) {
-        val result = check(context, force = false)
-        if (result !is Result.Available) return
-        val p = prefs(context)
-        if (p.getString("notified_tag", null) == result.release.tag) return
-        if (!WeatherNotifier.hasPermission(context)) return
-        notify(context, result.release)
-        p.edit().putString("notified_tag", result.release.tag).apply()
+    /** From [UpdateWorker]: checks if a check is due and tells the user about a new version, once (see [UpdateWatch]). */
+    fun checkAndNotify(context: Context): UpdateWatch.Outcome = UpdateWatch.run(object : UpdateWatch.Phone {
+        override fun check() = check(context, force = false)
+        override val inUse get() = UpdateRequest.appOnScreen
+        override val allowed get() = notificationsAllowed(context)
+        override var said: String?
+            get() = prefs(context).getString("notified_tag", null)
+            set(tag) = prefs(context).edit().putString("notified_tag", tag).apply()
+
+        override fun say(release: Release) = notify(context, release)
+        override fun clear() = clearNotification(context)
+    })
+
+    /** Android's permission, its switch for the whole app and the one for this channel. */
+    fun notificationsAllowed(context: Context): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        return WeatherNotifier.hasPermission(context) && manager.areNotificationsEnabled() &&
+            manager.getNotificationChannelCompat(CHANNEL)?.importance != NotificationManagerCompat.IMPORTANCE_NONE
     }
 
-    private fun notify(context: Context, release: Release) {
+    /** The user has met the new version in the app, so a notification about it would only repeat it. */
+    fun markKnown(context: Context) {
+        val release = cachedAvailable(context) ?: return
+        prefs(context).edit().putString("notified_tag", release.tag).apply()
+        clearNotification(context)
+    }
+
+    /** Shows what changed since the installed version and an "Update" button. False when Android did not take it. */
+    private fun notify(context: Context, release: Release): Boolean {
         val texts = CapacitorStorage.lang(context).texts
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, texts.channelUpdates.first, NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = texts.channelUpdates.second
-                setShowBadge(false)
-            },
+        val manager = NotificationManagerCompat.from(context)
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                .setName(texts.channelUpdates.first)
+                .setDescription(texts.channelUpdates.second)
+                .setShowBadge(false)
+                .build(),
         )
-        val open = PendingIntent.getActivity(
-            context, 7_300,
-            Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val changes = cachedChanges(context).flatMap { ReleaseFeed.changeLines(it.body) }.distinct()
+        val text = if (changes.isEmpty()) texts.updateAvailableText else UpdateWatch.summary(changes, MAX_TEXT, texts::updateMoreChanges)
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_update)
             .setContentTitle(texts.updateAvailableTitle(release.version.toString()))
-            .setContentText(texts.updateAvailableText)
-            .setContentIntent(open)
+            .setContentText(text.replace('\n', ' '))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open(context, install = false))
+            .addAction(0, texts.updateAction, open(context, install = true))
             .setAutoCancel(true)
+            .setSilent(UpdateWatch.quietHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)))
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-        try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build())
+        return try {
+            manager.notify(NOTIFICATION_ID, builder.build())
+            true
         } catch (e: SecurityException) {
-            // permission revoked between the check and the call
+            false // permission revoked between the check and the call
         }
     }
+
+    /** One request code per target: extras alone do not tell two pending intents apart. */
+    private fun open(context: Context, install: Boolean): PendingIntent = PendingIntent.getActivity(
+        context, if (install) 7_301 else 7_300,
+        Intent(context, UpdateOpenActivity::class.java)
+            .putExtra(UpdateOpenActivity.EXTRA_INSTALL, install)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     /** Removes the "new version" notification (the user is on the update screen, or has updated). */
     fun clearNotification(context: Context) {

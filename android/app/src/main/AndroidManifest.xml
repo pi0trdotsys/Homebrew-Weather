@@ -13,7 +13,7 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
-            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:theme="@style/Theme.App.Splash"
             android:launchMode="singleTask"
             android:exported="true">
 
@@ -110,6 +110,24 @@
         <receiver
             android:name=".update.UpdateStatusReceiver"
             android:exported="false" />
+
+        <!-- Where the "new version" notification leads; it only passes the choice on to MainActivity. -->
+        <activity
+            android:name=".update.UpdateOpenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- After an update: removes the notification about it and plans the next checks. -->
+        <receiver
+            android:name=".update.UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".widget.BootReceiver"

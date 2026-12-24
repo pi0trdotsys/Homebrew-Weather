@@ -179,8 +179,9 @@ The app finds, downloads and installs its own new versions (`update/`): `AppVers
 version; betas only for someone already on a beta; the APK link must be under
 `https://github.com/pi0trdotsys/Homebrew-Weather/releases/download/`), `UpdateChecker` (one GET of
 `api.github.com/repos/<repo>/releases`, with a User-Agent naming only the feature and nothing about the person;
-at most every 12 hours, 1 hour after a failure; one "new version" notification per version, from the periodic
-refresh) and `UpdateInstaller` (download into the cache with a size cap, SHA-256 against the `digest` GitHub reports
+at most every 12 hours, 1 hour after a failure; one "new version" notification per version, with the changes since the installed one,
+from `UpdateWorker`: work of its own, because the widgets' refresh runs only while a widget is placed; the rules are in
+`UpdateWatch`; its button goes through `UpdateOpenActivity`, not exported, so no other app can start a download) and `UpdateInstaller` (download into the cache with a size cap, SHA-256 against the `digest` GitHub reports
 for the asset, then package name, version, a version code above the installed one and the **same signing key**
 before `PackageInstaller` is asked; Android still shows its confirmation, and asks once to allow installs from the app).
 The screen is `UpdatePanel` in ./settings and `UpdateBanner` on the dashboard; the setting is
@@ -199,10 +200,11 @@ scan, which is not something to accept on a test device by reflex.
 `docs/img/` holds the pictures the README shows. The widgets in them are real: the debug build's
 `WidgetPreviewDebugActivity` builds each from a made-up forecast through the production code and shows it
 alone in a window (`--es shot <name>`; `--ez export true` renders them offscreen, which lets a few text
-views go missing, so the window route is the one to use). `scripts/readme-shots.py` drives an emulator
-through all of them and composes `hero.png`, `looks.png` and `quiet.png` (it needs Pillow and a 480 dpi
-emulator, and its docstring says how to put English and the clean tone into the app's prefs first).
-`app.png` is a screenshot of the dashboard and `notifications.png` the status bar chip and the two
+views go missing, so the window route is the one to use). `scripts/readme-shots.py` composes `hero.png`,
+`looks.png` and `quiet.png` from them. The quick way, `--from tests/widget-baselines`, cuts the widgets out of the
+reference screenshots of the Visual check, so it needs only Pillow. Without the option it drives a 480 dpi emulator
+through all of them (its docstring says how to put English and the clean tone into the app's prefs first).
+`app.png` and `app-forecast.png` are screenshots of the dashboard with a made-up winter forecast, and `notifications.png` the status bar chip and the two
 notifications, made by hand: `adb shell am broadcast -n <debug package>/.widget.DebugLiveReceiver --es mode rain`
 posts them from a made-up forecast. Keep other apps' notifications out of the crop.
 

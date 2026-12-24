@@ -92,7 +92,9 @@ class WidgetPreviewDebugActivity : Activity() {
 
         // `--es shot <name>` shows that one README picture in a real window, at (SHOT_LEFT_DP, SHOT_TOP_DP), on
         // black, so it can be screenshotted and cropped (the offscreen export below lets a few text views go
-        // missing, which a real window does not).
+        // missing, which a real window does not). `--ei w 300 --ei h 220` draws it at another size, `--ef font 1.5` with
+        // another system font size, `--es lang pl|en` in another language and the `raining*` ones with `--ei temp -12` at
+        // another temperature, all without touching the phone's settings.
         intent.getStringExtra("shot")?.let { name ->
             showShot(name)
             return
@@ -261,6 +263,10 @@ class WidgetPreviewDebugActivity : Activity() {
         val appearance: WidgetAppearance = WidgetAppearance.DARK,
         val backdrop: WidgetBackdrop = WidgetBackdrop.NONE,
         val compact: CompactKind? = null,
+        /** The system font size to draw it with. */
+        val font: Float = 1f,
+        /** Drawn while the rain was still to come, then brought up to date by the minute tick, on top of that render. */
+        val tick: Boolean = false,
     )
 
     private fun weatherFor(data: Data): WeatherApi.WeatherData = when (data) {
@@ -275,7 +281,13 @@ class WidgetPreviewDebugActivity : Activity() {
         Data.FOGGY -> CALM_DAY.copy(currentWeatherCode = 45)
         Data.RAIN_SOON -> CALM_DAY.copy(
             currentWeatherCode = 3, currentTemperature = 14.0, apparentTemperature = 12.0, utcOffsetSeconds = 0,
-            nowcast = rainInTwentyMinutes(), daily = realDates(CALM_DAY.daily),
+            nowcast = quarterHours(wet = 2..11), daily = realDates(CALM_DAY.daily),
+        )
+        // the longest sentence under the temperature, with the air quality beside it; no hours, because the calm day's are
+        // long past and the last of them would be taken for the current weather
+        Data.RAINING -> CALM_DAY.copy(
+            currentWeatherCode = 61, currentTemperature = intent.getIntExtra("temp", 4).toDouble(), apparentTemperature = 0.0,
+            usAqi = 62, utcOffsetSeconds = 0, hourly = emptyList(), nowcast = quarterHours(wet = 0..2), daily = realDates(CALM_DAY.daily),
         )
         // the sun sets at this very minute (UTC clock, offset 0), so the golden-hour glow is at full strength
         Data.SUNSET -> CALM_DAY.copy(
@@ -372,13 +384,30 @@ class WidgetPreviewDebugActivity : Activity() {
             Shot("strip", 360, 72, Data.RAIN_SOON, compact = CompactKind.STRIP),
             Shot("strip-sunny", 360, 72, Data.SUNNY, appearance = WidgetAppearance.PAPER, compact = CompactKind.STRIP),
             Shot("strip-night", 360, 72, Data.COLD_NIGHT, compact = CompactKind.STRIP),
+            Shot("raining", 368, 176, Data.RAINING),
+            Shot("raining-tick", 368, 220, Data.RAINING, tick = true),
+            Shot("raining-large-font", 368, 176, Data.RAINING, font = 1.5f),
+            Shot("raining-small", 250, 110, Data.RAINING),
+            Shot("wide-raining", 410, 96, Data.RAINING),
+            Shot("strip-raining", 250, 72, Data.RAINING, compact = CompactKind.STRIP),
         )
 
     private fun showShot(name: String) {
         val all = readmeShots()
-        val shot = all.first { it.name == name }
+        val named = all.first { it.name == name }
+        val shot = named.copy(
+            widthDp = intent.getIntExtra("w", named.widthDp),
+            heightDp = intent.getIntExtra("h", named.heightDp),
+            font = intent.getFloatExtra("font", named.font),
+        )
+        intent.getStringExtra("lang")?.let {
+            getSharedPreferences("CapacitorStorage", MODE_PRIVATE).edit().putString("settings:lang", it).commit()
+        }
+        val context = applicationContext.createConfigurationContext(
+            android.content.res.Configuration(resources.configuration).apply { fontScale = shot.font },
+        )
         // A different fake widget per picture: the footer line varies with the widget id, like it does between real widgets.
-        val widgetId = FAKE_WIDGET_ID - all.indexOf(shot) * 3
+        val widgetId = FAKE_WIDGET_ID - all.indexOf(named) * 3
         WeatherWidgetProvider.debugForceOfflineCache = true
         try {
             WidgetPrefs.setCity(this, widgetId, WidgetCity(lat = 51.1079, lon = 17.0385, name = "Wrocław", isLive = false))
@@ -391,21 +420,46 @@ class WidgetPreviewDebugActivity : Activity() {
             // `--ei places N` shows the header's place dots (N places, the second one current)
             val n = intent.getIntExtra("places", 1)
             WidgetPrefs.setPlaceState(this, widgetId, Places.State(List(n) { here }, if (n > 1) 1 else 0))
-            if (shot.data != Data.NONE) WidgetPrefs.setCachedWeather(this, widgetId, weatherFor(shot.data))
-            val rv = if (shot.compact != null) CompactWidgets.build(applicationContext, widgetId, shot.compact)
-            else WeatherWidgetProvider.buildRemoteViews(applicationContext, widgetId)
+            val weather = weatherFor(shot.data)
+            val first = if (!shot.tick) weather
+            else weather.copy(currentWeatherCode = 3, nowcast = weatherFor(Data.RAIN_SOON).nowcast)
+            if (shot.data != Data.NONE) WidgetPrefs.setCachedWeather(this, widgetId, first)
+            val rv = if (shot.compact != null) CompactWidgets.build(context, widgetId, shot.compact)
+            else WeatherWidgetProvider.buildRemoteViews(context, widgetId)
             if (shot.compact == null) rv.setViewVisibility(R.id.widget_status_banner, View.GONE)
             val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
             val box = FrameLayout(this)
-            box.addView(rv.apply(applicationContext, box))
+            box.addView(rv.apply(context, box))
+            if (shot.tick) {
+                WidgetPrefs.setCachedWeather(this, widgetId, weather)
+                WeatherWidgetProvider.tickViews(context, widgetId, cursorOn = true, frame = 0).reapply(context, box.getChildAt(0))
+            }
             root.addView(box, FrameLayout.LayoutParams(dp(shot.widthDp), dp(shot.heightDp)).apply {
                 leftMargin = dp(SHOT_LEFT_DP)
                 topMargin = dp(SHOT_TOP_DP)
             })
             setContentView(root)
+            box.post { logCuts(shot, box) }
         } finally {
             WeatherWidgetProvider.debugForceOfflineCache = false
         }
+    }
+
+    /** Logs (tag HbwShot) each text that lost its end and each row that left the widget: easy to miss in a picture. */
+    private fun logCuts(shot: Shot, box: ViewGroup) {
+        val cuts = mutableListOf<String>()
+        fun visit(v: View) {
+            if (!v.isShown) return
+            if (v is TextView) v.layout?.let { l -> if ((0 until l.lineCount).any { l.getEllipsisCount(it) > 0 }) cuts += "'${v.text}' is cut" }
+            if (v is ViewGroup) (0 until v.childCount).forEach { visit(v.getChildAt(it)) }
+        }
+        visit(box)
+        box.findViewById<ViewGroup>(R.id.widget_content)?.let { content ->
+            val last = (0 until content.childCount).map { content.getChildAt(it) }.filter { it.isShown }.maxOf { it.bottom }
+            val over = last - (content.height - content.paddingBottom)
+            if (over > 0) cuts += "the rows are ${"%.1f".format(over / resources.displayMetrics.density)}dp too tall"
+        }
+        android.util.Log.i("HbwShot", "${shot.name} ${shot.widthDp}x${shot.heightDp} font ${shot.font}: ${cuts.joinToString().ifEmpty { "whole" }}")
     }
 
     /**
@@ -451,7 +505,7 @@ class WidgetPreviewDebugActivity : Activity() {
         )
     }
 
-    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, COLD_NIGHT, SNOWING, SIGNALS, NONE, SUNSET }
+    private enum class Data { CALM, EVENTFUL, EVENING, STORM, CLEAR_NIGHT, SUNNY, OVERCAST, FOGGY, RAIN_SOON, RAINING, COLD_NIGHT, SNOWING, SIGNALS, NONE, SUNSET }
 
     private data class Preview(
         val label: String,
@@ -579,23 +633,25 @@ class WidgetPreviewDebugActivity : Activity() {
             },
         )
 
-        /** Fifteen-minute steps from the real clock: dry for the next ~20 minutes, then wet. */
-        private fun rainInTwentyMinutes(): List<RainNowcast.Step> {
+        /** Three hours in fifteen-minute steps from the real clock, raining in the [wet] ones; step 0 is the one we are in. */
+        private fun quarterHours(wet: IntRange): List<RainNowcast.Step> {
             val now = System.currentTimeMillis()
             val quarter = now - now % (15 * 60_000L)
             return (0 until 12).map { i ->
-                RainNowcast.Step(WeatherApi.localMinuteIso(quarter + i * 15 * 60_000L, 0), if (i < 2) 0.0 else 1.2)
+                RainNowcast.Step(WeatherApi.localMinuteIso(quarter + i * 15 * 60_000L, 0), if (i in wet) 1.2 else 0.0)
             }
         }
 
         private val SIZES = listOf(
             Preview("1x1 temperature, a warning to show", 72, 72, compact = CompactKind.TEMP),
             Preview("1x1 temperature, rain in 20 min", 72, 72, data = Data.RAIN_SOON, compact = CompactKind.TEMP),
+            Preview("1x1 temperature, raining", 72, 72, data = Data.RAINING, compact = CompactKind.TEMP),
             Preview("1x1 temperature, quiet day", 72, 72, data = Data.CALM, compact = CompactKind.TEMP),
             Preview("1x1 temperature, cold night", 72, 72, data = Data.COLD_NIGHT, compact = CompactKind.TEMP),
             Preview("1x1 temperature on paper, 110dp", 110, 110, data = Data.RAIN_SOON, appearance = WidgetAppearance.PAPER, compact = CompactKind.TEMP),
             Preview("4x1 strip, a lot going on", 300, 72, compact = CompactKind.STRIP),
             Preview("4x1 strip, rain in 20 min", 368, 72, data = Data.RAIN_SOON, compact = CompactKind.STRIP),
+            Preview("4x1 strip, raining", 250, 72, data = Data.RAINING, compact = CompactKind.STRIP),
             Preview("4x1 strip, quiet day, narrow", 250, 56, data = Data.CALM, compact = CompactKind.STRIP),
             Preview("4x1 strip on paper", 368, 72, data = Data.SUNNY, appearance = WidgetAppearance.PAPER, compact = CompactKind.STRIP),
             Preview("4x1 strip, cold night", 300, 72, data = Data.COLD_NIGHT, compact = CompactKind.STRIP),
@@ -617,6 +673,8 @@ class WidgetPreviewDebugActivity : Activity() {
             Preview("evening at minResize", 180, 90, data = Data.EVENING),
             Preview("evening, narrow square", 170, 170, data = Data.EVENING),
             Preview("real device, ordinary day", 368, 176, data = Data.CALM),
+            Preview("real device, raining", 368, 176, data = Data.RAINING),
+            Preview("raining, the sentence on its own row", 300, 176, data = Data.RAINING),
             Preview("real device, everything happening at once", 368, 176),
             Preview("real device, every readout", 368, 176, density = WidgetDensity.FULL),
             Preview("real device, several places (n/m + setup button)", 368, 176, places = true),

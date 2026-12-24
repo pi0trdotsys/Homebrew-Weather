@@ -84,6 +84,13 @@ interface Texts {
     fun nowcastStart(kind: RainWindow.Kind, minutes: Int): String
     fun nowcastOngoing(kind: RainWindow.Kind, endsInMinutes: Int?): String
 
+    /** The same two in fewer words, for a line with no room for them. Still whole sentences. */
+    fun nowcastStartShort(kind: RainWindow.Kind, minutes: Int): String
+    fun nowcastOngoingShort(kind: RainWindow.Kind, endsInMinutes: Int): String
+
+    /** The least that can be said of rain that is still to come: "deszcz wkrótce". [noun] is [rainNoun] or [nounFor]. */
+    fun rainSoon(noun: String): String
+
     // ---- pollen -------------------------------------------------------------------
     fun pollenName(species: Pollen.Species): String
     fun pollenShort(species: Pollen.Species, veryHigh: Boolean): String
@@ -140,6 +147,8 @@ interface Texts {
     fun oneFrost(minC: Int): String
     /** The notification for [CommuteAlert]. */
     fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int): String
+    /** The same trip as a few words the rain countdown goes on showing. */
+    fun onTrip(from: Int, to: Int): String
 
     /** "od 18.11 19:00 do 19.11 01:00" — [from] and [to] are local ISO times. */
     fun officialValidity(from: String, to: String): String
@@ -230,12 +239,18 @@ interface Texts {
     val channelUpdates: Pair<String, String>
     fun updateAvailableTitle(version: String): String
     val updateAvailableText: String
+    val updateAction: String
+    fun updateMoreChanges(count: Int): String
 
     /** Title of the countdown card before rain: [minutes] is rounded for speech, 0 meaning "any moment". */
     fun liveRainStartTitle(minutes: Int): String
 
     /** Title while it rains; [endsInMinutes] is null when the forecast shows no end. */
     fun liveRainOngoingTitle(endsInMinutes: Int?): String
+
+    /** What the status bar chip says, next to its icon, while it rains or snows with no end in sight, so nothing to count
+     * down to. The system shows up to six letters whole; a longer text it may cut, or leave out altogether. */
+    val liveRainChip: String
 
     /** "about 1.2 mm", for the line under the title ([amount] is already formatted). */
     fun liveRainAmount(amount: String): String
@@ -358,6 +373,11 @@ object PlTexts : Texts {
         if (minutes <= 0) "${rainNoun(kind)} za chwilę" else "${rainNoun(kind)} za ok. $minutes min"
     override fun nowcastOngoing(kind: RainWindow.Kind, endsInMinutes: Int?) =
         if (endsInMinutes == null) rainOngoing(kind) else "${rainOngoing(kind)}, koniec za ok. ${maxOf(5, endsInMinutes)} min"
+    override fun nowcastStartShort(kind: RainWindow.Kind, minutes: Int) =
+        if (minutes <= 0) rainSoon(rainNoun(kind)) else "${rainNoun(kind)} za ~$minutes min"
+    override fun nowcastOngoingShort(kind: RainWindow.Kind, endsInMinutes: Int) =
+        "${rainOngoing(kind)} jeszcze ~${maxOf(5, endsInMinutes)} min"
+    override fun rainSoon(noun: String) = "$noun wkrótce"
 
     override fun pollenName(species: Pollen.Species) = when (species) {
         Pollen.Species.ALDER -> "olcha"
@@ -437,6 +457,7 @@ object PlTexts : Texts {
         CommuteAlert.Kind.SNOW -> "Śnieg w drodze, $from-$to. Zaplanuj zapas czasu."
         CommuteAlert.Kind.STORM -> "Burza w drodze, $from-$to. Rozważ inną porę."
     }
+    override fun onTrip(from: Int, to: Int) = "w drodze $from–$to"
     override fun officialValidity(from: String, to: String) = "od ${shortDateTime(from)} do ${shortDateTime(to)}"
 
     override fun inMinutes(min: Int) = "za $min min"
@@ -463,8 +484,8 @@ object PlTexts : Texts {
         return when {
             ongoing && end != null -> "${rainOngoing(kind)} do ~$end"
             ongoing -> "${rainOngoing(kind)} na dłużej"
-            soon && end != null -> "$noun wkrótce, do ~$end"
-            soon -> "$noun wkrótce"
+            soon && end != null -> "${rainSoon(noun)}, do ~$end"
+            soon -> rainSoon(noun)
             end != null -> "$noun $start–$end"
             else -> "$noun od $start"
         }
@@ -572,15 +593,23 @@ object PlTexts : Texts {
     override val channelSevere = "Ostrzeżenia" to "Burza, grad, silny wiatr i upał — od razu, zawsze poważnie"
     override val channelStatusTemperature = "Temperatura w pasku" to "Aktualna temperatura jako mała liczba w pasku stanu"
     override val channelLiveRain = "Odliczanie do deszczu" to "Na żywo: ile minut do deszczu i kiedy przestanie"
-    override val channelUpdates = "Nowe wersje" to "Kiedy pojawi się nowa wersja aplikacji"
-    override fun updateAvailableTitle(version: String) = "Nowa wersja $version"
+    override val channelUpdates = "Aktualizacje" to "Kiedy pojawi się nowa wersja aplikacji"
+    override fun updateAvailableTitle(version: String) = "Homebrew Weather: nowa wersja $version"
     override val updateAvailableText = "Otwórz aplikację, żeby ją zaktualizować."
+    override val updateAction = "Zaktualizuj"
+    override fun updateMoreChanges(count: Int) = when {
+        count == 1 -> "…i jeszcze 1 zmiana"
+        count % 10 in 2..4 && count % 100 !in 12..14 -> "…i jeszcze $count zmiany"
+        else -> "…i jeszcze $count zmian"
+    }
 
     override fun liveRainStartTitle(minutes: Int) =
         if (minutes <= 0) "Deszcz za moment" else "Deszcz za ok. $minutes min"
 
     override fun liveRainOngoingTitle(endsInMinutes: Int?) =
         if (endsInMinutes == null) "Pada" else "Pada, koniec za ok. $endsInMinutes min"
+
+    override val liveRainChip = "pada"
 
     override fun liveRainAmount(amount: String) = "ok. $amount mm"
     override val testPrefix = "[test] "
@@ -706,6 +735,11 @@ object EnTexts : Texts {
         if (minutes <= 0) "${rainNoun(kind)} any moment" else "${rainNoun(kind)} in about $minutes min"
     override fun nowcastOngoing(kind: RainWindow.Kind, endsInMinutes: Int?) =
         if (endsInMinutes == null) rainOngoing(kind) else "${rainOngoing(kind)}, ends in about ${maxOf(5, endsInMinutes)} min"
+    override fun nowcastStartShort(kind: RainWindow.Kind, minutes: Int) =
+        if (minutes <= 0) rainSoon(rainNoun(kind)) else "${rainNoun(kind)} in ~$minutes min"
+    override fun nowcastOngoingShort(kind: RainWindow.Kind, endsInMinutes: Int) =
+        "${rainNoun(kind)} ends in ~${maxOf(5, endsInMinutes)} min"
+    override fun rainSoon(noun: String) = "$noun soon"
 
     override fun pollenName(species: Pollen.Species) = when (species) {
         Pollen.Species.ALDER -> "alder"
@@ -786,6 +820,7 @@ object EnTexts : Texts {
         CommuteAlert.Kind.SNOW -> "Snow on your way, $from-$to. Allow extra time."
         CommuteAlert.Kind.STORM -> "Storm on your way, $from-$to. Consider another time."
     }
+    override fun onTrip(from: Int, to: Int) = "on your way $from–$to"
     override fun officialValidity(from: String, to: String) = "from ${shortDateTime(from)} to ${shortDateTime(to)}"
 
     override fun inMinutes(min: Int) = "in $min min"
@@ -812,8 +847,8 @@ object EnTexts : Texts {
         return when {
             ongoing && end != null -> "${rainOngoing(kind)} until ~$end"
             ongoing -> "${rainOngoing(kind)} for a while"
-            soon && end != null -> "$noun soon, until ~$end"
-            soon -> "$noun soon"
+            soon && end != null -> "${rainSoon(noun)}, until ~$end"
+            soon -> rainSoon(noun)
             end != null -> "$noun $start–$end"
             else -> "$noun from $start"
         }
@@ -921,15 +956,19 @@ object EnTexts : Texts {
     override val channelSevere = "Warnings" to "Storm, hail, strong wind and extreme heat — immediate, always serious"
     override val channelStatusTemperature = "Temperature in the status bar" to "The current temperature as a small number in the status bar"
     override val channelLiveRain = "Rain countdown" to "Live: how many minutes to the rain, and when it stops"
-    override val channelUpdates = "New versions" to "When a new version of the app is out"
-    override fun updateAvailableTitle(version: String) = "New version $version"
+    override val channelUpdates = "Updates" to "When a new version of the app is out"
+    override fun updateAvailableTitle(version: String) = "Homebrew Weather: new version $version"
     override val updateAvailableText = "Open the app to update it."
+    override val updateAction = "Update"
+    override fun updateMoreChanges(count: Int) = if (count == 1) "…and 1 more change" else "…and $count more changes"
 
     override fun liveRainStartTitle(minutes: Int) =
         if (minutes <= 0) "Rain any moment" else "Rain in about $minutes min"
 
     override fun liveRainOngoingTitle(endsInMinutes: Int?) =
         if (endsInMinutes == null) "Raining" else "Raining, ends in about $endsInMinutes min"
+
+    override val liveRainChip = "now"
 
     override fun liveRainAmount(amount: String) = "about $amount mm"
     override val testPrefix = "[test] "

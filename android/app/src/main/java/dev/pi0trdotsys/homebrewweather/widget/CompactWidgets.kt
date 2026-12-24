@@ -71,7 +71,7 @@ abstract class CompactWidgetProvider : android.appwidget.AppWidgetProvider() {
             WidgetPrefs.setLastKnownMinWidthDp(context, appWidgetId, size.widthDp)
             WidgetPrefs.setLastKnownMinHeightDp(context, appWidgetId, size.heightDp)
         }
-        WeatherWidgetProvider.refreshWidget(context, appWidgetManager, appWidgetId, announce = false)
+        WeatherWidgetProvider.refreshWidget(context, appWidgetManager, appWidgetId)
     }
 }
 
@@ -388,7 +388,7 @@ object CompactWidgets {
         val dim = pal.dim(theme.dimColorRes)
         val primary = pal.color(theme.primaryColorRes)
         // What the sky is doing gets the larger type; the place is a smaller line above it.
-        val heroScale = CompactArt.rowScale(listOf(content.heroLine), layout.text.w, layout.rowScale)
+        val (heroLine, heroScale) = CompactArt.fitLine(content.heroLines, layout.text.w, layout.rowScale)
         val cityScale = CompactArt.rowScale(listOf(cityName), layout.text.w, maxOf(2, heroScale - 1), minScale = 2)
         val metaScale = cityScale
         val gap = maxOf(1, cityScale)
@@ -400,7 +400,7 @@ object CompactWidgets {
         var y = layout.text.y + (layout.text.h - (heights.sum() + (heights.size - 1) * gap)) / 2
         PixelFont.draw(canvas, CompactArt.ellipsize(cityName, layout.text.w, cityScale), layout.text.x, y, dim, cityScale)
         y += heights[0] + gap
-        PixelFont.draw(canvas, CompactArt.ellipsize(content.heroLine, layout.text.w, heroScale), layout.text.x, y, primary, heroScale)
+        PixelFont.draw(canvas, heroLine, layout.text.x, y, primary, heroScale)
         if (layout.rows == 3) {
             y += heights[1] + gap
             MetaLineArt.render(readouts, layout.text.w, heights[2]) { pal.meta(it) }?.let {
@@ -467,7 +467,7 @@ object CompactWidgets {
         PixelFont.draw(canvas, tempText, s.temperature.x, s.temperature.y, if (dimmed) HighContrast.dim(base, pal.background) else base, s.tempScale)
         val dim = pal.dim(theme.dimColorRes)
         val primary = pal.color(theme.primaryColorRes)
-        val heroScale = CompactArt.rowScale(listOf(content.heroLine), s.text.w, s.rowScale)
+        val (heroLine, heroScale) = CompactArt.fitLine(content.heroLines, s.text.w, s.rowScale)
         val cityScale = CompactArt.rowScale(listOf(cityName), s.text.w, maxOf(2, heroScale - 1), minScale = 2)
         val gap = maxOf(1, cityScale)
         val heights = buildList {
@@ -478,7 +478,7 @@ object CompactWidgets {
         var y = s.text.y + (s.text.h - (heights.sum() + (heights.size - 1) * gap)) / 2
         PixelFont.draw(canvas, CompactArt.ellipsize(cityName, s.text.w, cityScale), s.text.x, y, dim, cityScale)
         y += heights[0] + gap
-        PixelFont.draw(canvas, CompactArt.ellipsize(content.heroLine, s.text.w, heroScale), s.text.x, y, primary, heroScale)
+        PixelFont.draw(canvas, heroLine, s.text.x, y, primary, heroScale)
         if (s.rows == 3) {
             y += heights[1] + gap
             MetaLineArt.render(readouts, s.text.w, heights[2]) { pal.meta(it) }?.let { canvas.drawBitmap(it, s.text.x.toFloat(), y.toFloat(), null) }
