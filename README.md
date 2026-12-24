@@ -110,7 +110,7 @@ a line of its own along the bottom. The widget adds a line only when it has earn
 
 <div align="center">
 
-<img src="docs/img/quiet.png" width="92%" alt="Two 4×2 widgets side by side: one says that rain is coming in a few minutes, the other shows an ordinary sunny day on the light paper look" />
+<img src="docs/img/quiet.png" width="92%" alt="Two 4×2 widgets side by side: one says that rain is about 25 minutes away, the other shows an ordinary sunny day on the light paper look" />
 
 <sub>a rain heads-up &nbsp;·&nbsp; an ordinary sunny day</sub>
 
@@ -157,7 +157,7 @@ warm before you read a digit. Tap any widget to open the app on its city; on the
 
 <img src="docs/img/looks.png" width="92%" alt="Six 4×2 widgets: the light paper look, a storm with rain streaks, a golden sunset, a clear night with stars and the moon, a sunny day, and a skyline behind the numbers" />
 
-<sub>paper &nbsp;·&nbsp; a storm &nbsp;·&nbsp; a clear night &nbsp;·&nbsp; the city behind it</sub>
+<sub>paper &nbsp;·&nbsp; a storm &nbsp;·&nbsp; a sunset &nbsp;·&nbsp; a clear night &nbsp;·&nbsp; a sunny day &nbsp;·&nbsp; the city behind it</sub>
 
 </div>
 
@@ -175,7 +175,7 @@ The moving backgrounds are opt-in per widget, so a quiet home screen stays quiet
 
 <div align="center">
 
-<img src="docs/img/notifications.png" width="62%" alt="A status bar chip counting down to the rain, and two notifications: rain in a few minutes, and the current temperature" />
+<img src="docs/img/notifications.png" width="62%" alt="A status bar chip counting down to the rain, and two notifications: rain in about 15 minutes, and the current temperature" />
 
 </div>
 

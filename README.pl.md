@@ -110,7 +110,7 @@ linijkę na dole. Kolejny wiersz pojawia się dopiero wtedy, gdy sobie na to zas
 
 <div align="center">
 
-<img src="docs/img/quiet.png" width="92%" alt="Dwa widgety 4×2 obok siebie: jeden zapowiada deszcz za kilkanaście minut, drugi pokazuje zwykły słoneczny dzień w jasnym wyglądzie papieru" />
+<img src="docs/img/quiet.png" width="92%" alt="Dwa widgety 4×2 obok siebie: jeden zapowiada deszcz za około 25 minut, drugi pokazuje zwykły słoneczny dzień w jasnym wyglądzie papieru" />
 
 <sub>zapowiedź deszczu &nbsp;·&nbsp; zwykły słoneczny dzień</sub>
 
@@ -158,7 +158,7 @@ godziny.
 
 <img src="docs/img/looks.png" width="92%" alt="Sześć widgetów 4×2: jasny wygląd papieru, burza ze smugami deszczu, złoty zachód słońca, pogodna noc z gwiazdami i księżycem, słoneczny dzień i panorama miasta za liczbami" />
 
-<sub>papier &nbsp;·&nbsp; burza &nbsp;·&nbsp; pogodna noc &nbsp;·&nbsp; miasto w tle</sub>
+<sub>papier &nbsp;·&nbsp; burza &nbsp;·&nbsp; zachód słońca &nbsp;·&nbsp; pogodna noc &nbsp;·&nbsp; słoneczny dzień &nbsp;·&nbsp; miasto w tle</sub>
 
 </div>
 
@@ -176,7 +176,7 @@ Ruchome tła włącza się osobno dla każdego widgetu, więc spokojny ekran gł
 
 <div align="center">
 
-<img src="docs/img/notifications.png" width="62%" alt="Znacznik w pasku stanu odliczający do deszczu i dwa powiadomienia: deszcz za kilkanaście minut oraz aktualna temperatura" />
+<img src="docs/img/notifications.png" width="62%" alt="Znacznik w pasku stanu odliczający do deszczu i dwa powiadomienia: deszcz za około 15 minut oraz aktualna temperatura" />
 
 </div>
 
