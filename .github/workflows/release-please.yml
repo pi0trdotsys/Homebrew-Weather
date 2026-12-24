@@ -58,6 +58,29 @@ jobs:
           git commit -am "chore: bump versionCode to $((here + 1))"
           git push
 
+  # GitHub holds the pull_request runs of a PR opened with GITHUB_TOKEN until someone clicks "Approve
+  # workflows to run", so the release PR would wait for its required checks. workflow_dispatch runs start
+  # without that click and report the same job names on the same commit. bump-version-code goes first,
+  # because it pushes the last commit of the PR.
+  trigger-checks:
+    needs: [release-please, bump-version-code]
+    if: needs.release-please.outputs.prs_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # starts the workflows below
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+    steps:
+      - name: Start CI, CodeQL and the workflow lint on the release branch
+        run: |
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh workflow run codeql.yml --ref "$BRANCH"
+          gh workflow run lint-workflows.yml --ref "$BRANCH"
+
   release:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'

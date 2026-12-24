@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # release-please.yml starts it on the release PR
 
 permissions:
   contents: read
