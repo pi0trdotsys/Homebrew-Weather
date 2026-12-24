@@ -224,6 +224,18 @@ object CompactArt {
     }
 
     /**
+     * The first of [wordings] (the same thing, the fullest first) that fits a row [maxWidthPx] wide whole, as the font will
+     * draw it, and the largest scale up to [maxScale] it fits at. Only a text with no shorter wording is ever shortened with "..".
+     */
+    fun fitLine(wordings: List<String>, maxWidthPx: Int, maxScale: Int, minScale: Int = 2): Pair<String, Int> {
+        for (scale in listOf(min(minScale, maxScale), 1).distinct()) {
+            val line = wordings.map { PixelFont.sanitize(it).trim() }.firstOrNull { PixelFont.widthUnits(it) * scale <= maxWidthPx } ?: continue
+            return line to rowScale(listOf(line), maxWidthPx, maxScale, scale)
+        }
+        return ellipsize(wordings.lastOrNull().orEmpty(), maxWidthPx, 1) to 1
+    }
+
+    /**
      * The scale for rows of [texts] in a block [maxWidthPx] wide: the largest up to [maxScale] at
      * which the longest fits whole, but not below [minScale], where the rest is shortened instead.
      */

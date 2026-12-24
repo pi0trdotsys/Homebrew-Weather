@@ -76,6 +76,7 @@ object WidgetPrefs {
     private fun appearanceKey(appWidgetId: Int) = "appearance_$appWidgetId"
     private fun minWidthKey(appWidgetId: Int) = "min_width_$appWidgetId"
     private fun minHeightKey(appWidgetId: Int) = "min_height_$appWidgetId"
+    private fun drawnLayoutKey(appWidgetId: Int) = "drawn_layout_$appWidgetId"
 
     // Match res/xml/weather_widget_info.xml's minWidth/minHeight — the sizes a
     // widget instance renders at until the host first reports real granted
@@ -166,6 +167,7 @@ object WidgetPrefs {
             .remove(appearanceKey(appWidgetId))
             .remove(minWidthKey(appWidgetId))
             .remove(minHeightKey(appWidgetId))
+            .remove(drawnLayoutKey(appWidgetId))
             .apply()
     }
 
@@ -255,6 +257,17 @@ object WidgetPrefs {
     fun setLastKnownMinHeightDp(context: Context, appWidgetId: Int, dp: Int) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putInt(minHeightKey(appWidgetId), dp).apply()
+    }
+
+    /** The layout the last full render drew (see [WidgetMetrics.Rows.layout]), or null before the first one. */
+    fun getDrawnLayout(context: Context, appWidgetId: Int): Int? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getInt(drawnLayoutKey(appWidgetId), -1).takeIf { it >= 0 }
+    }
+
+    fun setDrawnLayout(context: Context, appWidgetId: Int, layout: Int) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putInt(drawnLayoutKey(appWidgetId), layout).apply()
     }
 
     /**

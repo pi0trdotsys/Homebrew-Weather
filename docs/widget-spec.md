@@ -991,7 +991,7 @@ rozmiaru widgetu (`centerCrop`), więc RemoteViews przenosi mało pamięci.
 - **Hero:** gdy deszcz zacznie się w ciągu godziny (i spadnie co najmniej 0,3 mm), linia pod
   temperaturą mówi „deszcz za ok. 10 min”; gdy pada i koniec jest w zasięgu 90 minut, „pada,
   koniec za ok. 20 min”. Przy każdym tyknięciu `BlinkAlarm` ten tekst jest przeliczany z
-  zegara (sam tekst, bez przeliczania wierszy), więc odliczanie się porusza między odświeżeniami.
+  zegara (sam tekst i jego rozmiar, bez zmiany wierszy), więc odliczanie się porusza między odświeżeniami.
   Bez danych 15-minutowych zostaje okno godzinowe.
 - **Linia meta** (najwyżej trzy odczyty, w tej kolejności): ostrzeżenie IMGW („IMGW: silny wiatr
   1°”), słońce, pyłki („pylenie: brzoza”), ilość opadów, porywy, UV, odczuwalna, wiatr, wilgotność.
@@ -1036,3 +1036,22 @@ rozmiaru widgetu (`centerCrop`), więc RemoteViews przenosi mało pamięci.
   wyłączone, zdjęcie go palcem wyłącza ustawienie. Na ekranie blokady tylko liczba, bez miasta.
 - **Odliczanie do deszczu:** „Deszcz za ok. 10 min” z licznikiem wstecz tykającym samym systemem, od godziny przed deszczem
   do jego końca; „Pada, koniec za ok. 20 min”, gdy pada. Android 16+: live update z chipem w pasku stanu.
+
+## Zdanie pod temperaturą w całości (`HeroLine.kt`)
+
+- **Zasada:** zdanie („pada, koniec za ok. 25 min”) nigdy nie traci końca, w żadnym rozmiarze, języku ani przy żadnym
+  rozmiarze czcionki w telefonie. Żaden zapis nie liczy na wielokropek.
+- **Miejsce:** domyślnie obok ikony, pod temperaturą. Gdy musiałoby tam zejść poniżej 90% swojego rozmiaru (zwykle przez kolumnę
+  z jakością powietrza), dostaje własny wiersz pod ikoną, od lewej krawędzi do prawej (`widget_now_row`), a wysokość widgetu
+  jest liczona od nowa.
+- **Krótsze zapisy** dopiero wtedy, gdy i cały wiersz to za mało: „pada, koniec za ok. 25 min” → „pada jeszcze ~25 min” → „pada”.
+  Deszcz, którego jeszcze nie ma, kończy na „deszcz wkrótce”, nigdy na samym „deszcz”. Pasek 4×1 i układ szeroki korzystają
+  z tych samych zapisów (`CompactArt.fitLine`), zamiast ucinać „..”.
+- **Tyknięcie co minutę** dopasowuje zdanie od nowa, ale w układzie, który jest na ekranie (`WidgetPrefs.getDrawnLayout`):
+  wiersze przestawia tylko pełne odświeżenie. Wcześniej tyknięcie zmieniało sam tekst, w rozmiarze policzonym dla krótszego
+  zdania, i stąd brało się „pada, koniec za o…”.
+- **Czcionka systemowa:** rozmiary są w dp i liczone razem z `fontScale`. Większa czcionka powiększa tekst tak, jak pozwala
+  miejsce, bez utraty wierszy; wcześniej `sp` rosły poza policzoną wysokość.
+- **Pusta kolumna** (pasek opadów, AQI, sync) nie zabiera miejsca: istnieje tylko wtedy, gdy ma co pokazać.
+- **Chip w pasku stanu** (Android 16+) mówi „pada”, gdy nie widać końca deszczu i nie ma czego odliczać.
+- Podgląd: `raining*` w `WidgetPreviewDebugActivity`; aktywność wypisuje w logu (`HbwShot`) każdy ucięty tekst.

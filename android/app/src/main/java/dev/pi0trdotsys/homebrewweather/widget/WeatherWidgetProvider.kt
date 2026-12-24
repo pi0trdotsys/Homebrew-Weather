@@ -223,68 +223,77 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             weatherWidgetIds(context).forEach { id ->
                 // A widget drawn in the wide layout has none of these views: its picture is redrawn by the next render.
                 if (CompactWidgets.useWide(context, id)) return@forEach
-                val rv = RemoteViews(context.packageName, R.layout.weather_widget)
-                rv.setViewVisibility(R.id.widget_cursor, if (cursorOn) View.VISIBLE else View.GONE)
-
-                // Same metrics the last full render used, so a tick's icons come
-                // back at the size they were — an ImageView sized by its bitmap
-                // (see WidgetGraphics.sized) would otherwise resize the row on
-                // every blink if this used a different ladder. The ladder now
-                // depends on which rows the content shows, so rebuild that
-                // content from the same cached forecast the last render wrote.
-                // Read against the real clock, like the full render does.
-                val weather = WidgetPrefs.getCachedWeather(context, id)?.rebasedTo(System.currentTimeMillis())
-                val content = weather?.let {
-                    WidgetContent.build(it, WidgetPrefs.getDensity(context, id), offline = false, texts = CapacitorStorage.lang(context).texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context))
-                }
-                val pal = paletteFor(context, id, weather?.isDay)
-                val rows = content?.rows() ?: WidgetMetrics.Rows.ALL
-                val m = WidgetSize.resolve(context, id).metrics(rows)
-                val iconPx = dpToPx(context, m.dayIconDp)
-                val nowIconPx = dpToPx(context, m.heroIconDp)
-                // The meta line may carry a countdown ("zachód za 40 min"): keep it
-                // honest between refreshes. Text only — if that line appears or
-                // disappears the rows change, and that waits for the next full render.
-                content?.metaReadouts?.takeIf { it.isNotEmpty() }?.let { r ->
-                    metaBitmap(context, r, m, pal)?.let { rv.setImageViewBitmap(R.id.widget_meta_line, it) }
-                }
-                // The weather scene moves only while it rains, snows or storms; on any
-                // other sky there is nothing to re-draw (see WidgetScene).
-                if (weather != null && WidgetPrefs.getBackdrop(context, id) == WidgetBackdrop.SCENE) {
-                    val kind = WidgetScene.kindOf(Wmo.wmoToKind(weather.currentWeatherCode), weather.isDay)
-                    if (WidgetScene.animated(kind)) {
-                        val name = WidgetPrefs.getCity(context, id)?.name ?: ""
-                        sceneBitmap(context, weather, name, m.widthDp, m.heightDp, frame, pal)
-                            ?.let {
-                                rv.setImageViewBitmap(R.id.widget_backdrop, it)
-                                rv.setViewVisibility(R.id.widget_backdrop, View.VISIBLE)
-                            }
-                    }
-                }
-                // ...and so can the hero's rain sentence ("deszcz za ok. 10 min").
-                content?.heroLine?.let { rv.setTextViewText(R.id.widget_now_line, it) }
-                // Re-render each day's icon at the new frame from cached weather codes
-                // only — no network call, matching the "no new battery cost" tradeoff.
-                if (weather != null) {
-                    val offset = content?.dayOffset ?: 0
-                    for (i in 0 until 4) {
-                        val entry = weather.daily.getOrNull(offset + i) ?: continue
-                        val kind = Wmo.wmoToKind(entry.weatherCode)
-                        rv.setImageViewBitmap(ICON_IDS[i], WidgetGraphics.icon(context, kind, iconPx, frame, pal.paper))
-                    }
-                    // Keep the "now" line's icon animating in lockstep with the
-                    // day-grid icons on every blink tick too (same kind-resolution
-                    // rule as the full buildRemoteViews() path below).
-                    val nowKind = Wmo.wmoToKind(weather.currentWeatherCode)
-                    val nowIconKind = if (!weather.isDay && (nowKind == "sun" || nowKind == "partly")) "moon" else nowKind
-                    rv.setImageViewBitmap(R.id.widget_now_icon, WidgetGraphics.icon(context, nowIconKind, nowIconPx, frame, pal.paper))
-                }
+                val rv = tickViews(context, id, cursorOn, frame)
                 try {
                     appWidgetManager.partiallyUpdateAppWidget(id, rv)
                 } catch (e: Exception) {
                     // best-effort, continue with the next widget
                 }
             }
+        }
+
+        /** What one tick changes in the main widget: the cursor, the animated icons, and the lines that count time. Internal
+         * for the debug preview, which puts it on top of a full render the way a launcher does. */
+        internal fun tickViews(context: Context, id: Int, cursorOn: Boolean, frame: Int): RemoteViews {
+            val rv = RemoteViews(context.packageName, R.layout.weather_widget)
+            rv.setViewVisibility(R.id.widget_cursor, if (cursorOn) View.VISIBLE else View.GONE)
+
+            // Same metrics the last full render used, so a tick's icons come
+            // back at the size they were — an ImageView sized by its bitmap
+            // (see WidgetGraphics.sized) would otherwise resize the row on
+            // every blink if this used a different ladder. The ladder depends on
+            // which rows are shown, so that render leaves a note of them; what
+            // they say is rebuilt from the same cached forecast it wrote.
+            // Read against the real clock, like the full render does.
+            val weather = WidgetPrefs.getCachedWeather(context, id)?.rebasedTo(System.currentTimeMillis())
+            val content = weather?.let {
+                WidgetContent.build(it, WidgetPrefs.getDensity(context, id), offline = false, texts = CapacitorStorage.lang(context).texts, pollen = CapacitorStorage.pollenEnabled(context), extras = CapacitorStorage.extras(context))
+            }
+            val pal = paletteFor(context, id, weather?.isDay)
+            val rows = content?.rows() ?: WidgetMetrics.Rows.ALL
+            val drawn = WidgetPrefs.getDrawnLayout(context, id)
+            val m = WidgetSize.resolve(context, id).metrics(context, if (drawn != null) rows.inLayout(drawn) else rows)
+            val iconPx = dpToPx(context, m.dayIconDp)
+            val nowIconPx = dpToPx(context, m.heroIconDp)
+            // The meta line may carry a countdown ("zachód za 40 min"): keep it
+            // honest between refreshes. Text only — if that line appears or
+            // disappears the rows change, and that waits for the next full render.
+            content?.metaReadouts?.takeIf { it.isNotEmpty() }?.let { r ->
+                metaBitmap(context, r, m, pal)?.let { rv.setImageViewBitmap(R.id.widget_meta_line, it) }
+            }
+            // The weather scene moves only while it rains, snows or storms; on any
+            // other sky there is nothing to re-draw (see WidgetScene).
+            if (weather != null && WidgetPrefs.getBackdrop(context, id) == WidgetBackdrop.SCENE) {
+                val kind = WidgetScene.kindOf(Wmo.wmoToKind(weather.currentWeatherCode), weather.isDay)
+                if (WidgetScene.animated(kind)) {
+                    val name = WidgetPrefs.getCity(context, id)?.name ?: ""
+                    sceneBitmap(context, weather, name, m.widthDp, m.heightDp, frame, pal)
+                        ?.let {
+                            rv.setImageViewBitmap(R.id.widget_backdrop, it)
+                            rv.setViewVisibility(R.id.widget_backdrop, View.VISIBLE)
+                        }
+                }
+            }
+            // ...and so can the hero's rain sentence ("deszcz za ok. 10 min"). When the rain starts it becomes a longer
+            // one ("pada, koniec za ok. 40 min"), so it is fitted again, in the place the last render gave it.
+            if (content != null) setHeroLine(rv, m)
+            // Re-render each day's icon at the new frame from cached weather codes
+            // only — no network call, matching the "no new battery cost" tradeoff.
+            if (weather != null) {
+                val offset = content?.dayOffset ?: 0
+                for (i in 0 until 4) {
+                    val entry = weather.daily.getOrNull(offset + i) ?: continue
+                    val kind = Wmo.wmoToKind(entry.weatherCode)
+                    rv.setImageViewBitmap(ICON_IDS[i], WidgetGraphics.icon(context, kind, iconPx, frame, pal.paper))
+                }
+                // Keep the "now" line's icon animating in lockstep with the
+                // day-grid icons on every blink tick too (same kind-resolution
+                // rule as the full buildRemoteViews() path below).
+                val nowKind = Wmo.wmoToKind(weather.currentWeatherCode)
+                val nowIconKind = if (!weather.isDay && (nowKind == "sun" || nowKind == "partly")) "moon" else nowKind
+                rv.setImageViewBitmap(R.id.widget_now_icon, WidgetGraphics.icon(context, nowIconKind, nowIconPx, frame, pal.paper))
+            }
+            return rv
         }
 
         private fun dpToPx(context: Context, dp: Int): Int =
@@ -645,11 +654,14 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             footer = true,
             pop = false,
             curve = false,
-            stats = false,
+            bars = false,
+            aqi = false,
+            sync = false,
         )
 
-        private fun sp(rv: RemoteViews, id: Int, size: Float) =
-            rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, size)
+        /** Sizes are dp, not sp: [WidgetMetrics] has already counted the system font size in, and made room for it. */
+        private fun textSize(rv: RemoteViews, id: Int, dp: Float) =
+            rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, dp)
 
         private fun vis(rv: RemoteViews, id: Int, show: Boolean) =
             rv.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
@@ -689,28 +701,27 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val pad = dpToPx(context, m.padDp)
             rv.setViewPadding(R.id.widget_content, pad, pad, pad, pad)
 
-            sp(rv, R.id.widget_header_label, m.headerSp)
-            sp(rv, R.id.widget_cursor, m.headerSp)
-            sp(rv, R.id.widget_cfg_btn, m.headerSp)
+            textSize(rv, R.id.widget_header_label, m.headerTextDp)
+            textSize(rv, R.id.widget_cursor, m.headerTextDp)
+            textSize(rv, R.id.widget_cfg_btn, m.headerTextDp)
             sizeDp(rv, R.id.widget_online_dot, m.dotDp.toFloat())
             sizeDp(rv, R.id.widget_refresh_box, m.refreshDp.toFloat())
 
-            sp(rv, R.id.widget_hero_unit, m.heroUnitSp)
-            sp(rv, R.id.widget_now_line, m.nowLineSp)
-            sp(rv, R.id.widget_sparkline, m.sparkSp)
-            sp(rv, R.id.widget_pop_max, m.statSp)
-            sp(rv, R.id.widget_aqi_line, m.statSp)
-            sp(rv, R.id.widget_sync_line, m.statSp)
+            textSize(rv, R.id.widget_hero_unit, m.heroUnitTextDp)
+            setHeroLine(rv, m)
+            textSize(rv, R.id.widget_sparkline, m.sparkTextDp)
+            textSize(rv, R.id.widget_pop_max, m.statTextDp)
+            textSize(rv, R.id.widget_aqi_line, m.statTextDp)
+            textSize(rv, R.id.widget_sync_line, m.statTextDp)
 
             for (i in 0 until 4) {
-                sp(rv, DAY_LABEL_IDS[i], m.dayLabelSp)
-                sp(rv, TEMP_IDS[i], m.dayTempSp)
+                textSize(rv, DAY_LABEL_IDS[i], m.dayLabelTextDp)
+                textSize(rv, TEMP_IDS[i], m.dayTempTextDp)
             }
 
-            sp(rv, R.id.widget_footer_joke, m.footerSp)
-            sp(rv, R.id.widget_status_banner, m.bannerSp)
+            textSize(rv, R.id.widget_footer_joke, m.footerTextDp)
+            textSize(rv, R.id.widget_status_banner, m.bannerTextDp)
 
-            vis(rv, R.id.widget_now_line, m.showNowLine)
             vis(rv, R.id.widget_hero_stats, m.showStats)
             vis(rv, R.id.widget_sync_line, m.showSync)
             vis(rv, R.id.widget_meta_line, m.showMeta)
@@ -719,6 +730,20 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 vis(rv, DAY_LABEL_IDS[i], m.showDayLabel)
                 vis(rv, POP_IDS[i], m.showPop)
             }
+        }
+
+        /**
+         * Writes the hero's sentence. Its wording, size and place only make sense together (see [HeroLine]), so nothing
+         * else sets any of them: the minute tick used to change the text alone, and a sentence longer than the one the
+         * size was made for was cut until the next full render.
+         */
+        private fun setHeroLine(rv: RemoteViews, m: WidgetMetrics) {
+            val line = m.heroLine
+            val used = if (line.ownRow) R.id.widget_now_row else R.id.widget_now_line
+            rv.setTextViewText(used, line.text)
+            textSize(rv, used, line.textDp)
+            vis(rv, R.id.widget_now_row, m.showNowLine && line.ownRow)
+            vis(rv, R.id.widget_now_line, m.showNowLine && !line.ownRow)
         }
 
         /** Builds the full RemoteViews for one widget instance. Performs a blocking network
@@ -761,7 +786,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             ICON_FLIP_IDS.forEach { rv.removeAllViews(it) }
             rv.setViewVisibility(R.id.widget_scene_flipper, View.GONE)
             rv.setViewVisibility(R.id.widget_backdrop, View.GONE)
-            applyMetrics(context, rv, size.metrics(PLACEHOLDER_ROWS))
+            applyMetrics(context, rv, size.metrics(context, PLACEHOLDER_ROWS))
             val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
             // Tapping the body opens the app.
@@ -843,6 +868,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 rv.setTextColor(R.id.widget_footer_joke, pal.color(R.color.widget_amber))
                 rv.setTextColor(R.id.widget_cursor, pal.color(primaryColorRes))
                 rv.setTextColor(R.id.widget_now_line, pal.color(primaryColorRes))
+                rv.setTextColor(R.id.widget_now_row, pal.color(primaryColorRes))
                 DAY_LABEL_IDS.forEach { rv.setTextColor(it, pal.color(primaryColorRes)) }
             }
 
@@ -954,11 +980,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
             if (weather == null) {
                 // The skeleton of a forecast: dashes where the numbers will be, so it reads "nothing yet", not "broken".
-                val sm = size.metrics(PLACEHOLDER_ROWS)
+                val sm = size.metrics(context, PLACEHOLDER_ROWS.copy(heroLines = listOf(texts.noDataLine)))
                 val quiet = pal.dim(R.color.widget_cyan_dim)
                 rv.setImageViewBitmap(R.id.widget_hero_temp, HeroTemp.render(context, "––°", sm.heroTempSp, sm.heroTempMaxWidthDp, quiet, quiet))
                 rv.setImageViewBitmap(R.id.widget_now_icon, WidgetGraphics.icon(context, "fog", dpToPx(context, sm.heroIconDp), 0, pal.paper))
-                rv.setTextViewText(R.id.widget_now_line, texts.noDataLine)
+                setHeroLine(rv, sm)
                 for (i in 0 until 4) {
                     rv.setTextViewText(DAY_LABEL_IDS[i], "––")
                     rv.setTextViewText(TEMP_IDS[i], "––/––")
@@ -1036,13 +1062,13 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val content = if (travel != null && built.metaReadouts.size < WidgetContent.NOTABLE_MAX) {
                 built.copy(metaReadouts = listOf(travel) + built.metaReadouts)
             } else built
-            val metrics = size.metrics(content.rows())
+            val metrics = size.metrics(context, content.rows())
             applyMetrics(context, rv, metrics)
+            WidgetPrefs.setDrawnLayout(context, appWidgetId, content.rows().layout(metrics.heroLine.ownRow))
 
             vis(rv, R.id.widget_online_dot, content.showOnlineDot)
-            vis(rv, R.id.widget_sync_line, metrics.showSync && content.showSync)
-            vis(rv, R.id.widget_sparkline, metrics.showStats && content.showSparkline)
-            vis(rv, R.id.widget_pop_max, metrics.showStats && content.showPopMax)
+            vis(rv, R.id.widget_sparkline, metrics.showBars && content.showSparkline)
+            vis(rv, R.id.widget_pop_max, metrics.showBars && content.showPopMax)
 
             val iconPx = dpToPx(context, metrics.dayIconDp)
             // Use whatever frame the blink tick last persisted so a manual
@@ -1168,7 +1194,6 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     metrics.heroTempSp, metrics.heroTempMaxWidthDp, heroTempColor(pal, weather.currentTemperature, dimmed), pal.dim(R.color.widget_cyan_dim),
                 ),
             )
-            rv.setTextViewText(R.id.widget_now_line, content.heroLine)
 
             // Full density: the next 24 hours as a temperature curve with the rain
             // against it (replaced the per-day range bars).

@@ -220,6 +220,16 @@ object RainWindow {
     fun short(w: Window, texts: Texts = PlTexts): String =
         texts.rainShort(w.kind, w.ongoing, w.startsInHours == 0, hourOf(w.start), w.end?.let { endHourLabel(it) }, w.intensity)
 
+    /** [short], then the same without its hours, for a line that has no room for them: "pada do ~19", "pada". */
+    fun wordings(w: Window, texts: Texts = PlTexts): List<String> = listOfNotNull(
+        short(w, texts),
+        when {
+            w.ongoing -> texts.rainOngoing(w.kind)
+            w.startsInHours == 0 -> texts.rainSoon(texts.nounFor(w.kind, w.intensity))
+            else -> null // "deszcz 15–19" has nothing to leave out: without the hours it would say that it rains now
+        },
+    ).distinct()
+
     /**
      * Full-sentence form for notifications, where there's room to say it the
      * way a person would.

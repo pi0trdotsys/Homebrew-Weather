@@ -84,6 +84,13 @@ interface Texts {
     fun nowcastStart(kind: RainWindow.Kind, minutes: Int): String
     fun nowcastOngoing(kind: RainWindow.Kind, endsInMinutes: Int?): String
 
+    /** The same two in fewer words, for a line with no room for them. Still whole sentences. */
+    fun nowcastStartShort(kind: RainWindow.Kind, minutes: Int): String
+    fun nowcastOngoingShort(kind: RainWindow.Kind, endsInMinutes: Int): String
+
+    /** The least that can be said of rain that is still to come: "deszcz wkrótce". [noun] is [rainNoun] or [nounFor]. */
+    fun rainSoon(noun: String): String
+
     // ---- pollen -------------------------------------------------------------------
     fun pollenName(species: Pollen.Species): String
     fun pollenShort(species: Pollen.Species, veryHigh: Boolean): String
@@ -237,6 +244,10 @@ interface Texts {
     /** Title while it rains; [endsInMinutes] is null when the forecast shows no end. */
     fun liveRainOngoingTitle(endsInMinutes: Int?): String
 
+    /** What the status bar chip says, next to its icon, while it rains or snows with no end in sight, so nothing to count
+     * down to. The system shows up to six letters whole; a longer text it may cut, or leave out altogether. */
+    val liveRainChip: String
+
     /** "about 1.2 mm", for the line under the title ([amount] is already formatted). */
     fun liveRainAmount(amount: String): String
     val testPrefix: String
@@ -358,6 +369,11 @@ object PlTexts : Texts {
         if (minutes <= 0) "${rainNoun(kind)} za chwilę" else "${rainNoun(kind)} za ok. $minutes min"
     override fun nowcastOngoing(kind: RainWindow.Kind, endsInMinutes: Int?) =
         if (endsInMinutes == null) rainOngoing(kind) else "${rainOngoing(kind)}, koniec za ok. ${maxOf(5, endsInMinutes)} min"
+    override fun nowcastStartShort(kind: RainWindow.Kind, minutes: Int) =
+        if (minutes <= 0) rainSoon(rainNoun(kind)) else "${rainNoun(kind)} za ~$minutes min"
+    override fun nowcastOngoingShort(kind: RainWindow.Kind, endsInMinutes: Int) =
+        "${rainOngoing(kind)} jeszcze ~${maxOf(5, endsInMinutes)} min"
+    override fun rainSoon(noun: String) = "$noun wkrótce"
 
     override fun pollenName(species: Pollen.Species) = when (species) {
         Pollen.Species.ALDER -> "olcha"
@@ -463,8 +479,8 @@ object PlTexts : Texts {
         return when {
             ongoing && end != null -> "${rainOngoing(kind)} do ~$end"
             ongoing -> "${rainOngoing(kind)} na dłużej"
-            soon && end != null -> "$noun wkrótce, do ~$end"
-            soon -> "$noun wkrótce"
+            soon && end != null -> "${rainSoon(noun)}, do ~$end"
+            soon -> rainSoon(noun)
             end != null -> "$noun $start–$end"
             else -> "$noun od $start"
         }
@@ -581,6 +597,8 @@ object PlTexts : Texts {
 
     override fun liveRainOngoingTitle(endsInMinutes: Int?) =
         if (endsInMinutes == null) "Pada" else "Pada, koniec za ok. $endsInMinutes min"
+
+    override val liveRainChip = "pada"
 
     override fun liveRainAmount(amount: String) = "ok. $amount mm"
     override val testPrefix = "[test] "
@@ -706,6 +724,11 @@ object EnTexts : Texts {
         if (minutes <= 0) "${rainNoun(kind)} any moment" else "${rainNoun(kind)} in about $minutes min"
     override fun nowcastOngoing(kind: RainWindow.Kind, endsInMinutes: Int?) =
         if (endsInMinutes == null) rainOngoing(kind) else "${rainOngoing(kind)}, ends in about ${maxOf(5, endsInMinutes)} min"
+    override fun nowcastStartShort(kind: RainWindow.Kind, minutes: Int) =
+        if (minutes <= 0) rainSoon(rainNoun(kind)) else "${rainNoun(kind)} in ~$minutes min"
+    override fun nowcastOngoingShort(kind: RainWindow.Kind, endsInMinutes: Int) =
+        "${rainNoun(kind)} ends in ~${maxOf(5, endsInMinutes)} min"
+    override fun rainSoon(noun: String) = "$noun soon"
 
     override fun pollenName(species: Pollen.Species) = when (species) {
         Pollen.Species.ALDER -> "alder"
@@ -812,8 +835,8 @@ object EnTexts : Texts {
         return when {
             ongoing && end != null -> "${rainOngoing(kind)} until ~$end"
             ongoing -> "${rainOngoing(kind)} for a while"
-            soon && end != null -> "$noun soon, until ~$end"
-            soon -> "$noun soon"
+            soon && end != null -> "${rainSoon(noun)}, until ~$end"
+            soon -> rainSoon(noun)
             end != null -> "$noun $start–$end"
             else -> "$noun from $start"
         }
@@ -930,6 +953,8 @@ object EnTexts : Texts {
 
     override fun liveRainOngoingTitle(endsInMinutes: Int?) =
         if (endsInMinutes == null) "Raining" else "Raining, ends in about $endsInMinutes min"
+
+    override val liveRainChip = "now"
 
     override fun liveRainAmount(amount: String) = "about $amount mm"
     override val testPrefix = "[test] "
