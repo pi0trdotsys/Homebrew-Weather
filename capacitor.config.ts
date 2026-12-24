@@ -6,6 +6,10 @@ const config: CapacitorConfig = {
   webDir: "capacitor-www",
   // The page's own black, shown until it has drawn: otherwise the WebView flashes white after the splash screen.
   backgroundColor: "#000000",
+  plugins: {
+    // White icons on the black system bars, also when the phone uses its light theme.
+    SystemBars: { style: "DARK" },
+  },
 };
 
 export default config;

@@ -13,5 +13,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Shows behind the system bars. The app is dark in every theme, so the bars are black, not grey or white. -->
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 </resources>
