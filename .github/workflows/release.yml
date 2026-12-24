@@ -16,8 +16,8 @@
 #
 # Besides the APK the release carries a CycloneDX SBOM of the JavaScript dependencies
 # (homebrew-weather-vX.Y.Z.sbom.cdx.json) and a build provenance attestation for the APK, which
-# docs/DEVELOPMENT.md ("Verify a release") shows how to check. The APK is signed exactly as before;
-# attestation and SBOM only read it.
+# docs/DEVELOPMENT.md ("Verify a release") shows how to check; it is also attached as
+# homebrew-weather-vX.Y.Z.intoto.jsonl. The APK is signed exactly as before; attestation and SBOM only read it.
 #
 # Secrets: ANDROID_KEYSTORE_BASE64 (the .jks, base64), ANDROID_KEYSTORE_PASSWORD,
 # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. GitHub secrets can't be read back, so
@@ -169,6 +169,7 @@ jobs:
           echo "path=$apk" >> "$GITHUB_OUTPUT"
 
       - name: Provenance attestation for the APK
+        id: provenance
         if: env.TAG != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -184,17 +185,20 @@ jobs:
         if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          PROVENANCE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
           apk="${{ steps.apk.outputs.path }}"
           sbom="${apk%.apk}.sbom.cdx.json"
           cp "$RUNNER_TEMP/sbom.cdx.json" "$sbom"
+          provenance="${apk%.apk}.intoto.jsonl"
+          cp "$PROVENANCE" "$provenance"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # A release made by hand first: keep its notes, add (or replace) the APK and the SBOM.
-            gh release upload "$TAG" "$apk" "$sbom" --clobber
+            # A release made by hand first: keep its notes, add (or replace) the APK, the SBOM and the provenance.
+            gh release upload "$TAG" "$apk" "$sbom" "$provenance" --clobber
           else
             flags=(--generate-notes)
             case "$TAG" in *-*) flags+=(--prerelease) ;; esac
-            gh release create "$TAG" "$apk" "$sbom" --title "Homebrew Weather $TAG" "${flags[@]}"
+            gh release create "$TAG" "$apk" "$sbom" "$provenance" --title "Homebrew Weather $TAG" "${flags[@]}"
           fi
 
       - name: Remove the signing key
