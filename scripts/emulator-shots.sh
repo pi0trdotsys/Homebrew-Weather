@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 # the shot names are the ones the activity knows (its `shots` list)
-SHOTS="full calm rain paper paper-sunny live-storm live-night live-sun live-sunset city wide wide-curve full-signals standard-signals no-data wide-paper wide-night temp-rain temp-quiet temp-cold temp-paper strip strip-sunny strip-night"
+SHOTS="full calm rain paper paper-sunny live-storm live-night live-sun live-sunset city wide wide-curve full-signals standard-signals no-data wide-paper wide-night temp-rain temp-quiet temp-cold temp-paper strip strip-sunny strip-night raining raining-tick raining-large-font raining-small wide-raining strip-raining"
 
 # True when the picture is mostly white: the activity had not drawn yet (the widget screens are dark or cream, never white)
 blank() {

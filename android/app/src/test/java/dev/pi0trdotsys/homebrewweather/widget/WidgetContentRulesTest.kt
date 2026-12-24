@@ -139,7 +139,7 @@ class WidgetContentRulesTest {
         assertFalse(rows.curve)
         assertFalse(rows.stats)
         assertTrue(rows.footer)
-        assertEquals("słonecznie".length, rows.heroLineCells)
+        assertEquals(listOf("słonecznie"), rows.heroLines)
     }
 
     @Test

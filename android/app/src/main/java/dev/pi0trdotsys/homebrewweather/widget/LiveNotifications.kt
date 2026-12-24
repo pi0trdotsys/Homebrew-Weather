@@ -311,7 +311,8 @@ object LiveNotifications {
                     .setUsesChronometer(true)
                     .setChronometerCountDown(true)
             } else {
-                builder.setShowWhen(false)
+                // Nothing to count down to: without a text of its own the chip would be an icon only.
+                builder.setShowWhen(false).setShortCriticalText(texts.liveRainChip)
             }
             // Android 16+: ask to be a "live update", which gets a chip in the status bar.
             builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
