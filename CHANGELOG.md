@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.6.0-beta.40](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.39...v0.6.0-beta.40) (2026-12-24)
+
+
+### Features
+
+* animowany ekran startowy z logo studia ([f2fcff8](https://github.com/pi0trdotsys/Homebrew-Weather/commit/f2fcff8c006114ce3652e907cff02c0f44ec422f))
+* notify about a new version in the background, with the list of changes ([930c532](https://github.com/pi0trdotsys/Homebrew-Weather/commit/930c532f09fe479b645eb0a14b3c97ba8620d7ae))
+
+
+### Bug Fixes
+
+* czarne paski u góry i u dołu ekranu zamiast szarych ([3d18b88](https://github.com/pi0trdotsys/Homebrew-Weather/commit/3d18b889ad789dc22dc0bf3d76b9649d286f5117))
+* keep the day's rain amount at the right edge ([7d3394e](https://github.com/pi0trdotsys/Homebrew-Weather/commit/7d3394efaf815f049c7b7b749f2e91049c78763a))
+* let a storm ring hours after an official warning ([d789e5e](https://github.com/pi0trdotsys/Homebrew-Weather/commit/d789e5e222ca934f3a300e1e3cc5f0150b22c097))
+* send one notification for one weather event ([6439926](https://github.com/pi0trdotsys/Homebrew-Weather/commit/643992616bd96c6c754dd7240705099e80e41f16))
+* show the day list's sentence in full ([bedabbc](https://github.com/pi0trdotsys/Homebrew-Weather/commit/bedabbc288bf2e6df0736eb81c64b3202c51f65c))
+* show the rain sentence on the widget in full ([287f2aa](https://github.com/pi0trdotsys/Homebrew-Weather/commit/287f2aa4e2f21aabcf81c1f2f61bc4b9a7c934a5))
+
 ## [0.6.0-beta.39](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.38...v0.6.0-beta.39) (2026-12-17)
 
 
