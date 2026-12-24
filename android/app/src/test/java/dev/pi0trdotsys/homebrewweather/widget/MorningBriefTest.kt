@@ -70,6 +70,34 @@ class MorningBriefTest {
     }
 
     @Test
+    fun `what has just rung on its own is not said again`() {
+        val official = WeatherApi.OfficialWarning("Sk1", "Upał", 2, "2026-09-24T12:00", "2026-09-24T20:00", "Prognozuje się upały.")
+        val w = quiet.copy(
+            daily = listOf(day(34.0, 14.0, 80, 61).copy(windGustMaxKmh = 82.0), day(33.0, 13.0)),
+            hourly = (7..23).map { WeatherApi.HourlyEntry("2026-09-24T%02d:00".format(it), if (it in 7..8) 90 else 0, if (it in 7..8) 61 else 0) },
+            currentWeatherCode = 61, official = listOf(official),
+        )
+        val windy = thresholds.copy(gustEnabled = true, gustThreshold = 60.0)
+        fun full(told: MorningBrief.Told) = MorningBrief.compose("Tolox", w, windy, { "sensitive" }, null, told = told)!!.full
+        val everything = full(MorningBrief.Told.NOTHING)
+        listOf("pada", "upał, do 34°", "porywy", "IMGW").forEach { assertTrue("$it in: $everything", it in everything) }
+        assertEquals("34°/14° · deszcz", full(MorningBrief.Told(rain = true, wind = true, heat = true, official = setOf("Sk1"))))
+        val another = full(MorningBrief.Told(rain = true, wind = true, heat = true, official = setOf("Sk0")))
+        assertTrue("a warning that has not been said stays: $another", "IMGW" in another)
+    }
+
+    @Test
+    fun `rain still to come is said when only the first one has rung`() {
+        val wet = setOf(7, 8, 15, 16)
+        val w = quiet.copy(
+            daily = listOf(day(24.0, 14.0, 90, 61), day(25.0, 13.0)), currentWeatherCode = 61,
+            hourly = (7..30).map { WeatherApi.HourlyEntry("2026-09-%02dT%02d:00".format(24 + it / 24, it % 24), if (it in wet) 90 else 0, if (it in wet) 61 else 0) },
+        )
+        val brief = MorningBrief.compose("Tolox", w, thresholds, { "sensitive" }, null, told = MorningBrief.Told(rain = true))!!
+        assertEquals("24°/14°\ndeszcz od 15:00 do ok. 17:00", brief.full)
+    }
+
+    @Test
     fun `possible rain without a likely window is still mentioned`() {
         val w = quiet.copy(daily = listOf(day(24.0, 14.0, pop = 40), day(25.0, 13.0)))
         assertTrue(compose(w).full.contains("możliwe opady (40%)"))

@@ -50,6 +50,21 @@ object MorningBrief {
         val pollenEnabled: Boolean = false,
     )
 
+    /**
+     * What an alert of its own has only just said ([AlertLog]); the brief that comes minutes later leaves it out. The day
+     * line still names the weather. [official] holds the official warnings said, by [ImgwWarnings.keyOf].
+     */
+    data class Told(
+        val rain: Boolean = false,
+        val wind: Boolean = false,
+        val heat: Boolean = false,
+        val official: Set<String> = emptySet(),
+    ) {
+        companion object {
+            val NOTHING = Told()
+        }
+    }
+
     data class Brief(
         val title: String,
         /** Collapsed notification text: the day line and the most important item. */
@@ -76,6 +91,7 @@ object MorningBrief {
         aqiLabel: (Int) -> String,
         tail: String?,
         texts: Texts = PlTexts,
+        told: Told = Told.NOTHING,
     ): Brief? {
         val today = weather.daily.getOrNull(0) ?: return null
         val tomorrow = weather.daily.getOrNull(1)
@@ -83,6 +99,7 @@ object MorningBrief {
         val min = today.tempMin.roundToInt()
 
         val window = RainWindow.today(weather.hourly, weather.currentWeatherCode)
+            .let { if (told.rain && it != null) nextToday(weather, it) else it }
         // With a rain sentence coming, the day's condition word would only
         // repeat it ("deszcz · deszcz od 09:00...").
         val dayLine = if (window != null) "$max°/$min°"
@@ -91,11 +108,12 @@ object MorningBrief {
         // Ordered by how much each one should change what you do today.
         val items = mutableListOf<String>()
         // An official warning outranks everything the forecast infers.
-        weather.official.firstOrNull()?.let {
+        weather.official.firstOrNull { ImgwWarnings.keyOf(it) !in told.official }?.let {
             items += "${texts.officialShort(it.event, it.degree)}, ${texts.officialValidity(it.from, it.to)}"
         }
         when {
             window != null -> items += RainWindow.long(window, texts)
+            told.rain -> Unit
             today.precipitationProbabilityMax >= POSSIBLE_RAIN_POP -> {
                 val mm = today.precipitationSumMm
                 items += if (!mm.isNaN() && mm >= MIN_POSSIBLE_RAIN_MM) {
@@ -105,9 +123,9 @@ object MorningBrief {
                 }
             }
         }
-        if (thresholds.highEnabled && today.tempMax >= thresholds.highThreshold) items += texts.hot(max)
+        if (thresholds.highEnabled && today.tempMax >= thresholds.highThreshold && !told.heat) items += texts.hot(max)
         if (thresholds.lowEnabled && today.tempMin <= thresholds.lowThreshold) items += texts.cold(min)
-        if (thresholds.gustEnabled && !today.windGustMaxKmh.isNaN() && today.windGustMaxKmh >= thresholds.gustThreshold) {
+        if (thresholds.gustEnabled && !today.windGustMaxKmh.isNaN() && today.windGustMaxKmh >= thresholds.gustThreshold && !told.wind) {
             items += texts.briefGusts(today.windGustMaxKmh.roundToInt())
         }
         if (thresholds.uvEnabled && !today.uvIndexMax.isNaN() && today.uvIndexMax >= thresholds.uvThreshold) {
@@ -127,6 +145,13 @@ object MorningBrief {
         val summary = listOfNotNull(dayLine, items.firstOrNull()).joinToString(" · ")
         val full = (listOf(dayLine) + items).joinToString("\n") + (tail?.let { "\n\n$it" } ?: "")
         return Brief(title = texts.briefTitle(cityName), summary = summary, full = full)
+    }
+
+    /** The next rain today after [window] has ended, if there is any. */
+    private fun nextToday(weather: WeatherApi.WeatherData, window: RainWindow.Window): RainWindow.Window? {
+        val later = weather.hourly.drop(window.endsInHours ?: weather.hourly.size)
+        fun date(h: WeatherApi.HourlyEntry?) = h?.time?.substringBefore('T')
+        return if (date(later.firstOrNull()) == date(weather.hourly.firstOrNull())) RainWindow.today(later, currentWeatherCode = 0) else null
     }
 }
 

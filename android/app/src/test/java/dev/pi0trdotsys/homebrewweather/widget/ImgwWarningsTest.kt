@@ -73,13 +73,35 @@ class ImgwWarningsTest {
     }
 
     @Test
-    fun `official events map onto the hazards the app derives itself`() {
-        assertEquals(SevereWeather.Kind.WIND, ImgwWarnings.kindOf("Silny wiatr"))
-        assertEquals(SevereWeather.Kind.HEAT, ImgwWarnings.kindOf("Upał"))
-        assertEquals(SevereWeather.Kind.STORM, ImgwWarnings.kindOf("Burze"))
-        assertEquals(SevereWeather.Kind.HAIL, ImgwWarnings.kindOf("Burze z gradem"))
-        assertNull(ImgwWarnings.kindOf("Silny mróz"))
-        assertNull(ImgwWarnings.kindOf("Mgła"))
+    fun `official events map onto what the other alerts speak of`() {
+        assertEquals(Topic.WIND, ImgwWarnings.topicOf("Silny wiatr"))
+        assertEquals(Topic.HEAT, ImgwWarnings.topicOf("Upał"))
+        assertEquals(Topic.STORM, ImgwWarnings.topicOf("Burze"))
+        assertEquals(Topic.STORM, ImgwWarnings.topicOf("Burze z gradem"))
+        assertEquals(Topic.COLD, ImgwWarnings.topicOf("Silny mróz"))
+        assertEquals(Topic.COLD, ImgwWarnings.topicOf("Przymrozki"))
+        assertEquals(Topic.FOG, ImgwWarnings.topicOf("Gęsta mgła"))
+        assertEquals(Topic.ICE, ImgwWarnings.topicOf("Oblodzenie"))
+        assertEquals(Topic.ICE, ImgwWarnings.topicOf("Opady marznące"))
+        assertEquals(Topic.OTHER, ImgwWarnings.topicOf("Intensywne opady śniegu"))
+    }
+
+    @Test
+    fun `a storm warning speaks for hail and gusts only when it names them`() {
+        fun warning(event: String, text: String, id: String = "Sk1") = WeatherApi.OfficialWarning(id, event, 1, "2026-07-18T14:00", "2026-07-18T19:00", text)
+        val storm = warning("Burze", "Prognozowane są burze z opadami do 30 mm oraz porywami wiatru do 70 km/h, lokalnie 85 km/h.")
+        assertEquals(85, ImgwWarnings.gustKmh(storm))
+        assertFalse(ImgwWarnings.speaksOfHail(storm))
+        assertTrue(ImgwWarnings.speaksOfHail(warning("Burze z gradem", "Prognozowane są burze.")))
+        assertTrue(ImgwWarnings.speaksOfHail(warning("Burze", "Prognozowane są burze. Miejscami grad.")))
+        assertNull(ImgwWarnings.gustKmh(warning("Burze", "Prognozowane są burze z opadami do 30 mm.")))
+    }
+
+    @Test
+    fun `a warning without a number is still told from the others`() {
+        fun warning(id: String, event: String) = WeatherApi.OfficialWarning(id, event, 1, "2026-07-18T14:00", "2026-07-18T19:00", "")
+        assertEquals("Sk1", ImgwWarnings.keyOf(warning("Sk1", "Burze")))
+        assertTrue(ImgwWarnings.keyOf(warning("", "Burze")) != ImgwWarnings.keyOf(warning("", "Silny wiatr")))
     }
 
     @Test

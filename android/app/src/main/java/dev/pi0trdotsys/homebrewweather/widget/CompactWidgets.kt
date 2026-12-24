@@ -71,7 +71,7 @@ abstract class CompactWidgetProvider : android.appwidget.AppWidgetProvider() {
             WidgetPrefs.setLastKnownMinWidthDp(context, appWidgetId, size.widthDp)
             WidgetPrefs.setLastKnownMinHeightDp(context, appWidgetId, size.heightDp)
         }
-        WeatherWidgetProvider.refreshWidget(context, appWidgetManager, appWidgetId, announce = false)
+        WeatherWidgetProvider.refreshWidget(context, appWidgetManager, appWidgetId)
     }
 }
 

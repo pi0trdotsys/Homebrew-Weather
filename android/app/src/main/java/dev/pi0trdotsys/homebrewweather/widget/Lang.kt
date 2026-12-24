@@ -147,6 +147,8 @@ interface Texts {
     fun oneFrost(minC: Int): String
     /** The notification for [CommuteAlert]. */
     fun commuteAlert(kind: CommuteAlert.Kind, from: Int, to: Int): String
+    /** The same trip as a few words the rain countdown goes on showing. */
+    fun onTrip(from: Int, to: Int): String
 
     /** "od 18.11 19:00 do 19.11 01:00" — [from] and [to] are local ISO times. */
     fun officialValidity(from: String, to: String): String
@@ -453,6 +455,7 @@ object PlTexts : Texts {
         CommuteAlert.Kind.SNOW -> "Śnieg w drodze, $from-$to. Zaplanuj zapas czasu."
         CommuteAlert.Kind.STORM -> "Burza w drodze, $from-$to. Rozważ inną porę."
     }
+    override fun onTrip(from: Int, to: Int) = "w drodze $from–$to"
     override fun officialValidity(from: String, to: String) = "od ${shortDateTime(from)} do ${shortDateTime(to)}"
 
     override fun inMinutes(min: Int) = "za $min min"
@@ -809,6 +812,7 @@ object EnTexts : Texts {
         CommuteAlert.Kind.SNOW -> "Snow on your way, $from-$to. Allow extra time."
         CommuteAlert.Kind.STORM -> "Storm on your way, $from-$to. Consider another time."
     }
+    override fun onTrip(from: Int, to: Int) = "on your way $from–$to"
     override fun officialValidity(from: String, to: String) = "from ${shortDateTime(from)} to ${shortDateTime(to)}"
 
     override fun inMinutes(min: Int) = "in $min min"
