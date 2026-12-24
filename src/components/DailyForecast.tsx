@@ -27,6 +27,15 @@ export const RAIN_COLOR = {
  * today's figure counts only the hours still ahead. In the evening today's row
  * fades, because by then its max and min are both history.
  *
+ * The sentence is never cut. It used to have a grid column of its own, and on a
+ * phone that column was 15 px wide next to the amount and the temperatures, or
+ * nothing at all with a large system font: "d…", with the weekday's column
+ * standing empty beside it. Now it follows the icon as plain text does: next to
+ * it when there is room before the figures (they float right), otherwise on a
+ * line of its own from the left edge, wrapping there if it has to. The figures
+ * are as tall as the first line, so an amount that finds no room beside the
+ * temperatures lands under them, at the right edge.
+ *
  * Each row opens that day's hours (DayDetail) — the same thing tapping a day
  * on the widget does.
  */
@@ -74,30 +83,37 @@ export function DailyForecast({
               onClick={() => onFocusDay(focused ? null : iso)}
               aria-pressed={focused}
               className={
-                "grid w-full grid-cols-[4.5rem_2.5rem_1fr_auto_auto] items-center gap-3 border-b border-[color:var(--phosphor-dim)]/30 py-1 text-left text-sm last:border-0 hover:bg-[color:var(--phosphor)]/5 " +
+                "block w-full border-b border-[color:var(--phosphor-dim)]/30 py-1 text-left text-sm last:border-0 hover:bg-[color:var(--phosphor)]/5 " +
                 (today && evening ? "opacity-50 " : "") +
                 (focused ? "bg-[color:var(--phosphor)]/10" : "")
               }
             >
-              <span className="text-[color:var(--phosphor-dim)]">{label}</span>
-              <PixelIcon kind={kind} size={24} />
-              {rain ? (
-                <span className={"truncate text-xs " + RAIN_COLOR[rain.kind]}>
-                  {describeDayRainWindow(rain, t)}
-                </span>
-              ) : (
-                <span className="truncate text-xs text-[color:var(--phosphor-dim)]">
-                  {wmoLabelIn(data.daily.weather_code[i], lang)}
-                </span>
-              )}
-              <span className="text-xs text-[color:var(--cyan)]">
-                {showPop ? `${pop}%` : ""}
-                {mmText && `${showPop ? " " : ""}${mmText}`}
+              <span className="inline-block min-w-[4.75rem] pr-2 align-middle text-[color:var(--phosphor-dim)]">
+                {label}
               </span>
-              <span className="font-mono tabular-nums">
+              <span className="inline-block pr-2 align-middle">
+                <PixelIcon kind={kind} size={24} />
+              </span>
+              <span className="float-right pl-3 font-mono leading-5 tabular-nums">
                 <span className="text-[color:var(--amber)]">{max}°</span>
                 <span className="text-[color:var(--phosphor-dim)]"> / </span>
                 <span>{min}°</span>
+              </span>
+              {(showPop || mmText) && (
+                <span className="float-right pl-3 text-xs leading-5 text-[color:var(--cyan)]">
+                  {showPop ? `${pop}%` : ""}
+                  {mmText && `${showPop ? " " : ""}${mmText}`}
+                </span>
+              )}
+              <span
+                className={
+                  "inline-block max-w-full align-middle text-xs " +
+                  (rain ? RAIN_COLOR[rain.kind] : "text-[color:var(--phosphor-dim)]")
+                }
+              >
+                {rain
+                  ? describeDayRainWindow(rain, t)
+                  : wmoLabelIn(data.daily.weather_code[i], lang)}
               </span>
             </button>
           );

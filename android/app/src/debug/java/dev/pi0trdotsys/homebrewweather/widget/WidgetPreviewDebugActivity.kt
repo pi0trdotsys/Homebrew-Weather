@@ -93,7 +93,8 @@ class WidgetPreviewDebugActivity : Activity() {
         // `--es shot <name>` shows that one README picture in a real window, at (SHOT_LEFT_DP, SHOT_TOP_DP), on
         // black, so it can be screenshotted and cropped (the offscreen export below lets a few text views go
         // missing, which a real window does not). `--ei w 300 --ei h 220` draws it at another size, `--ef font 1.5` with
-        // another system font size and `--es lang pl|en` in another language, all without touching the phone's settings.
+        // another system font size, `--es lang pl|en` in another language and the `raining*` ones with `--ei temp -12` at
+        // another temperature, all without touching the phone's settings.
         intent.getStringExtra("shot")?.let { name ->
             showShot(name)
             return
@@ -282,10 +283,11 @@ class WidgetPreviewDebugActivity : Activity() {
             currentWeatherCode = 3, currentTemperature = 14.0, apparentTemperature = 12.0, utcOffsetSeconds = 0,
             nowcast = quarterHours(wet = 2..11), daily = realDates(CALM_DAY.daily),
         )
-        // the longest sentence under the temperature, with the air quality beside it
+        // the longest sentence under the temperature, with the air quality beside it; no hours, because the calm day's are
+        // long past and the last of them would be taken for the current weather
         Data.RAINING -> CALM_DAY.copy(
-            currentWeatherCode = 61, currentTemperature = 4.0, apparentTemperature = 0.0, usAqi = 62, utcOffsetSeconds = 0,
-            nowcast = quarterHours(wet = 0..2), daily = realDates(CALM_DAY.daily),
+            currentWeatherCode = 61, currentTemperature = intent.getIntExtra("temp", 4).toDouble(), apparentTemperature = 0.0,
+            usAqi = 62, utcOffsetSeconds = 0, hourly = emptyList(), nowcast = quarterHours(wet = 0..2), daily = realDates(CALM_DAY.daily),
         )
         // the sun sets at this very minute (UTC clock, offset 0), so the golden-hour glow is at full strength
         Data.SUNSET -> CALM_DAY.copy(
