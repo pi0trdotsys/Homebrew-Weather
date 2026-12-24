@@ -156,7 +156,7 @@ godziny.
 
 <div align="center">
 
-<img src="docs/img/looks.png" width="92%" alt="Cztery widgety 4×2: jasny wygląd papieru, burza ze smugami deszczu, pogodna noc z gwiazdami i panorama miasta za liczbami" />
+<img src="docs/img/looks.png" width="92%" alt="Sześć widgetów 4×2: jasny wygląd papieru, burza ze smugami deszczu, złoty zachód słońca, pogodna noc z gwiazdami i księżycem, słoneczny dzień i panorama miasta za liczbami" />
 
 <sub>papier &nbsp;·&nbsp; burza &nbsp;·&nbsp; pogodna noc &nbsp;·&nbsp; miasto w tle</sub>
 
@@ -197,7 +197,9 @@ Ostrzeżenia o burzy, gradzie, wichurze i upale są zawsze rzeczowe i przychodz�
 
 <div align="center">
 
-<img src="docs/img/app.png" width="34%" alt="Ekran główny aplikacji: miasto, aktualna temperatura, wykres 24 godzin z zacienioną nocą i zaznaczonym słońcem oraz prognoza na siedem dni" />
+<img src="docs/img/app.png" width="34%" alt="Ekran główny aplikacji: zapisane miasta, jeden stopień i zapowiedź śniegu od 16:00 oraz wykres 24 godzin z zacienioną nocą i zaznaczonym śniegiem" />
+&nbsp;
+<img src="docs/img/app-forecast.png" width="34%" alt="Dalsza część ekranu głównego: prognoza na siedem dni i szczegóły bieżącej pogody wypisane jak wynik polecenia w terminalu" />
 
 </div>
 

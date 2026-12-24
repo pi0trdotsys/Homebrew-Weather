@@ -155,7 +155,7 @@ warm before you read a digit. Tap any widget to open the app on its city; on the
 
 <div align="center">
 
-<img src="docs/img/looks.png" width="92%" alt="Four 4×2 widgets: the light paper look, a storm with rain streaks, a clear night with stars, and a skyline behind the numbers" />
+<img src="docs/img/looks.png" width="92%" alt="Six 4×2 widgets: the light paper look, a storm with rain streaks, a golden sunset, a clear night with stars and the moon, a sunny day, and a skyline behind the numbers" />
 
 <sub>paper &nbsp;·&nbsp; a storm &nbsp;·&nbsp; a clear night &nbsp;·&nbsp; the city behind it</sub>
 
@@ -196,7 +196,9 @@ Warnings about storms, hail, gales and extreme heat are always plain and immedia
 
 <div align="center">
 
-<img src="docs/img/app.png" width="34%" alt="The dashboard: the city, the current temperature, a 24-hour chart with the night shaded and the sun marked, and the seven-day forecast" />
+<img src="docs/img/app.png" width="34%" alt="The dashboard: saved cities, one degree with snow expected from 16:00, and a 24-hour chart with the night shaded and the snow marked" />
+&nbsp;
+<img src="docs/img/app-forecast.png" width="34%" alt="Further down the dashboard: the seven-day forecast and the details of the current weather printed like a terminal command" />
 
 </div>
 

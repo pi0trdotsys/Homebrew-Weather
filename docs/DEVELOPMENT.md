@@ -199,10 +199,11 @@ scan, which is not something to accept on a test device by reflex.
 `docs/img/` holds the pictures the README shows. The widgets in them are real: the debug build's
 `WidgetPreviewDebugActivity` builds each from a made-up forecast through the production code and shows it
 alone in a window (`--es shot <name>`; `--ez export true` renders them offscreen, which lets a few text
-views go missing, so the window route is the one to use). `scripts/readme-shots.py` drives an emulator
-through all of them and composes `hero.png`, `looks.png` and `quiet.png` (it needs Pillow and a 480 dpi
-emulator, and its docstring says how to put English and the clean tone into the app's prefs first).
-`app.png` is a screenshot of the dashboard and `notifications.png` the status bar chip and the two
+views go missing, so the window route is the one to use). `scripts/readme-shots.py` composes `hero.png`,
+`looks.png` and `quiet.png` from them. The quick way, `--from tests/widget-baselines`, cuts the widgets out of the
+reference screenshots of the Visual check, so it needs only Pillow. Without the option it drives a 480 dpi emulator
+through all of them (its docstring says how to put English and the clean tone into the app's prefs first).
+`app.png` and `app-forecast.png` are screenshots of the dashboard with a made-up winter forecast, and `notifications.png` the status bar chip and the two
 notifications, made by hand: `adb shell am broadcast -n <debug package>/.widget.DebugLiveReceiver --es mode rain`
 posts them from a made-up forecast. Keep other apps' notifications out of the crop.
 
