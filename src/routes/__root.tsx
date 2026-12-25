@@ -146,10 +146,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      {
-        name: "viewport",
-        content: "width=device-width, initial-scale=1, viewport-fit=cover",
-      },
+      // No "viewport-fit=cover": with it Capacitor draws the page under the clock and the navigation bar, and the page
+      // leaves no room for them (capacitor-entry.html has the same line).
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Homebrew Weather — Pixel-art forecast for devs" },
       {
         name: "description",
