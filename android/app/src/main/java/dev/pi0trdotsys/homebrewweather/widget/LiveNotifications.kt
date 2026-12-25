@@ -1,7 +1,5 @@
 package dev.pi0trdotsys.homebrewweather.widget
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -69,19 +68,20 @@ object LiveNotifications {
     }
 
     internal fun ensureChannels(context: Context, texts: Texts) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val nm = NotificationManagerCompat.from(context)
         listOf(CHANNEL_STATUS to texts.channelStatusTemperature, CHANNEL_LIVE_RAIN to texts.channelLiveRain).forEach { (id, label) ->
             // Default importance, but with no sound, vibration or light: that is what puts the small icon in the
             // status bar. A low-importance ("silent") notification is kept out of it by recent Android versions,
             // and the whole point of these two is to be seen there.
             nm.createNotificationChannel(
-                NotificationChannel(id, label.first, NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = label.second
-                    setShowBadge(false)
-                    setSound(null, null)
-                    enableVibration(false)
-                    enableLights(false)
-                },
+                NotificationChannelCompat.Builder(id, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                    .setName(label.first)
+                    .setDescription(label.second)
+                    .setShowBadge(false)
+                    .setSound(null, null)
+                    .setVibrationEnabled(false)
+                    .setLightsEnabled(false)
+                    .build(),
             )
         }
     }

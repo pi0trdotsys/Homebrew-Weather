@@ -1,13 +1,12 @@
 package dev.pi0trdotsys.homebrewweather.widget
 
 import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -137,9 +136,10 @@ object WeatherNotifier {
     private fun hourNow(): Int = clock().get(Calendar.HOUR_OF_DAY)
 
     /** Creating a channel that exists updates its name and description, so
-     * this also relabels them when the language changes. */
+     * this also relabels them when the language changes. Through the compat classes: Android 7
+     * has no channels, and there these calls do nothing instead of crashing. */
     private fun ensureChannels(context: Context, texts: Texts) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val nm = NotificationManagerCompat.from(context)
         listOf(
             CHANNEL_RAIN to texts.channelRain,
             CHANNEL_BRIEF to texts.channelBrief,
@@ -152,11 +152,12 @@ object WeatherNotifier {
             CHANNEL_SEVERE to texts.channelSevere,
         ).forEach { (id, label) ->
             // A warning is the one notification that should be allowed to make a sound.
-            val importance = if (id == CHANNEL_SEVERE) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT
+            val importance = if (id == CHANNEL_SEVERE) NotificationManagerCompat.IMPORTANCE_HIGH else NotificationManagerCompat.IMPORTANCE_DEFAULT
             nm.createNotificationChannel(
-                NotificationChannel(id, label.first, importance).apply {
-                    description = label.second
-                },
+                NotificationChannelCompat.Builder(id, importance)
+                    .setName(label.first)
+                    .setDescription(label.second)
+                    .build(),
             )
         }
     }
