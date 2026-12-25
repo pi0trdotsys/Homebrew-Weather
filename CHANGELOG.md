@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0-beta.41](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.40...v0.6.0-beta.41) (2026-12-25)
+
+
+### Bug Fixes
+
+* Back in the settings returns to the forecast ([dc72b92](https://github.com/pi0trdotsys/Homebrew-Weather/commit/dc72b92bd646c6410bdebc70570b2c74d821cf24))
+* keep the title below the clock and the splash logo still ([#55](https://github.com/pi0trdotsys/Homebrew-Weather/issues/55)) ([12063f1](https://github.com/pi0trdotsys/Homebrew-Weather/commit/12063f1a86ce66403d28f573eb2b76759e37dcae))
+* weather alerts no longer crash on Android 7 ([d8f8aa4](https://github.com/pi0trdotsys/Homebrew-Weather/commit/d8f8aa428fe5d1fdb1f06df7f3d3229bd2e5eabd))
+
 ## [0.6.0-beta.40](https://github.com/pi0trdotsys/Homebrew-Weather/compare/v0.6.0-beta.39...v0.6.0-beta.40) (2026-12-24)
 
 
