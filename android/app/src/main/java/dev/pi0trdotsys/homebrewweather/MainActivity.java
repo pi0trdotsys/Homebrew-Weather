@@ -50,6 +50,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HbwPlugin.class);
         AppSplash.show(this);
         super.onCreate(savedInstanceState);
+        if (getBridge() != null) BackButton.install(this, getBridge().getWebView());
     }
 
     @Override
